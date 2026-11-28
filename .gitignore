@@ -1,0 +1,15 @@
+# Généré
+node_modules/
+apps-script/dist/
+
+# Identifiants clasp : ne jamais publier
+.clasp.json
+.clasprc.json
+
+# Outils locaux
+.claude/
+
+# Hors périmètre du dépôt GéoPilot
+JApprendsALire/
+Gemini/
+*.docx

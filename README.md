@@ -1,0 +1,65 @@
+# GéoPilot
+
+Gestion des projets géotechniques (missions NF P 94-500, sondages, laboratoire, planning, finances) et suite de calcul intégrée :
+
+| Module | Objet | Norme |
+|---|---|---|
+| **GéoLab** | essais d'identification et classification des sols | NF P 11-300 (GTR) |
+| **GéoPressio** | dépouillement de l'essai pressiométrique Ménard | NF EN ISO 22476-4 |
+| **GéoFond** | fondations superficielles : portance, excentrement, tassement | NF P 94-261 |
+| **GéoPieu** | fondations profondes : pointe, frottement, compression et traction | NF P 94-262 |
+
+> ⚠️ **Valeurs de norme à confirmer.** Les coefficients des tableaux normatifs ont été programmés sans confrontation au texte officiel. La liste figure dans [`validation/points-norme.js`](validation/points-norme.js) et dans la section 5 du dossier de validation. Les résultats sont une aide au dimensionnement, à valider par un ingénieur.
+
+## Deux façons d'utiliser GéoPilot
+
+1. **Page autonome :** ouvrir [`g_opilot_application_de_gestion_g_otechnique.html`](g_opilot_application_de_gestion_g_otechnique.html) dans un navigateur.
+   - Fonctionne hors ligne, grâce au dossier `lib/`.
+   - Les données restent dans ce navigateur.
+2. **Application web Google Apps Script :** une base partagée par toute l'équipe sur Google Drive, avec fusion des modifications simultanées et une sauvegarde par jour.
+   - Installation : [`apps-script/INSTALLATION.md`](apps-script/INSTALLATION.md).
+
+## Organisation du dépôt
+
+```
+g_opilot_application_de_gestion_g_otechnique.html   application (interface)
+geolab.js · geopressio.js · geofond.js · geopieu.js  moteurs de calcul (sans interface, testés sous Node)
+lib/                                                  Tailwind, Chart.js, Lucide (copies locales)
+apps-script/src/                                      serveur Apps Script (Code.gs), synchronisation (cloud.js, sync.js)
+build/apps-script.js                                  construit apps-script/dist/ (un seul Index.html)
+tests/                                                tests node:test
+validation/                                           cas de vérification et dossier de validation
+.github/workflows/                                    tests à chaque envoi, déploiement Apps Script à chaque version publiée
+```
+
+## Commandes
+
+Il faut Node 20 ou plus récent. Aucune dépendance n'est nécessaire pour les tests.
+
+```powershell
+npm test
+```
+
+Lance tous les tests : moteurs, dossier de validation, serveur Apps Script simulé, fusion, construction.
+
+```powershell
+npm run validation
+```
+
+Régénère `validation/dossier-validation.html`.
+
+```powershell
+npm run build
+```
+
+Construit `apps-script/dist/`.
+
+## Publier une version
+
+1. Mettre à jour `version` dans `package.json`.
+2. Envoyer les modifications sur GitHub : le workflow **Tests** doit être vert.
+3. Dans l'onglet **Releases**, publier une version avec le tag correspondant (ex. `v2.5.0`). Le workflow **Déploiement Apps Script** met alors à jour l'application web, après avoir relancé tous les tests.
+
+## Licence
+
+Logiciel propriétaire, tous droits réservés.

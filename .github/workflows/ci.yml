@@ -1,0 +1,28 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Tests des moteurs, de la synchronisation et de la construction Apps Script
+        run: npm test
+      - name: Dossier de validation (échoue au moindre écart)
+        run: npm run validation
+      - name: Publier le dossier de validation et la version Apps Script
+        uses: actions/upload-artifact@v4
+        with:
+          name: geopilot-${{ github.sha }}
+          path: |
+            validation/dossier-validation.html
+            apps-script/dist/

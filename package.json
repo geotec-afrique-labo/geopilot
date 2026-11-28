@@ -1,0 +1,19 @@
+{
+  "name": "geopilot",
+  "version": "2.5.0",
+  "private": true,
+  "description": "GéoPilot : gestion des projets géotechniques et suite de calcul (GéoLab, GéoPressio, GéoFond, GéoPieu), en page web autonome et en application Google Apps Script.",
+  "license": "UNLICENSED",
+  "scripts": {
+    "test": "node --test tests/geolab.test.js tests/geofond.test.js tests/geopressio.test.js tests/geopieu.test.js tests/validation.test.js tests/sync.test.js tests/build.test.js",
+    "validation": "node validation/run.js",
+    "build": "node build/apps-script.js",
+    "push": "npm run build && clasp push -f"
+  },
+  "devDependencies": {
+    "@google/clasp": "2.4.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

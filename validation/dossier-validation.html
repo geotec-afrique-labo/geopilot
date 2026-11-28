@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dossier de validation GéoPilot</title>
+<style>
+    :root { --ink:#1e293b; --muted:#64748b; --line:#e2e8f0; --brand:#1e4b7a; --ok:#047857; --okbg:#d1fae5; --ko:#be123c; --kobg:#ffe4e6; --warn:#92400e; --warnbg:#fef3c7; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:#f1f5f9; color:var(--ink); font:13px/1.5 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif; }
+    main { max-width: 900px; margin: 24px auto; background:#fff; padding: 40px 48px; border:1px solid var(--line); border-radius: 12px; }
+    h1 { font-size: 24px; margin: 0 0 4px; color: var(--brand); }
+    h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .05em; color: var(--brand); border-bottom: 2px solid var(--brand); padding-bottom: 4px; margin: 32px 0 12px; }
+    h3 { font-size: 14px; margin: 24px 0 8px; }
+    h4 { font-size: 13px; margin: 0; flex: 1; }
+    p { margin: 6px 0; }
+    .sub { color: var(--muted); }
+    .cover { display:flex; justify-content:space-between; gap:24px; border-bottom:1px solid var(--line); padding-bottom:16px; }
+    .verdict { padding: 12px 16px; border-radius: 10px; font-weight: 600; margin: 16px 0; }
+    .verdict.ok { background: var(--okbg); color: var(--ok); }
+    .verdict.ko { background: var(--kobg); color: var(--ko); }
+    .verdict.warn { background: var(--warnbg); color: var(--warn); }
+    table { width: 100%; border-collapse: collapse; margin: 6px 0; }
+    th { text-align: left; background: #f8fafc; color: #475569; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; }
+    th, td { padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    .n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .u, .small { color: var(--muted); font-size: 11px; }
+    tr.bad td { background: var(--kobg); }
+    .cas { border:1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 12px 0; break-inside: avoid; }
+    .cas-ko { border-color: var(--ko); }
+    .cas header { display:flex; align-items:center; gap:10px; }
+    .id { font-family: Consolas, monospace; font-weight: 700; color: var(--brand); white-space: nowrap; }
+    .meta { color: var(--muted); font-size: 11px; margin-top: 2px; }
+    .b { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+    .b.ok { background: var(--okbg); color: var(--ok); } .b.ko { background: var(--kobg); color: var(--ko); }
+    .entrees { display:grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 8px 0; }
+    .entrees dt { color: var(--muted); } .entrees dd { margin: 0; }
+    .lbl { font-weight: 600; margin-top: 8px; }
+    .calc { margin: 4px 0 8px; padding-left: 20px; font-family: Consolas, 'Courier New', monospace; font-size: 11.5px; }
+    .err { color: var(--ko); font-weight: 600; }
+    .todo td:first-child { white-space: nowrap; }
+    .foot { margin-top: 32px; color: var(--muted); font-size: 11px; border-top: 1px solid var(--line); padding-top: 8px; }
+    code { font-family: Consolas, monospace; background:#f1f5f9; padding: 1px 4px; border-radius: 4px; }
+    @media (max-width: 640px) { main { margin: 0; padding: 20px 16px; border-radius: 0; } .cover { flex-direction: column; } .calc { font-size: 11px; overflow-wrap: anywhere; } table { font-size: 12px; } table.vals, table.todo { display: block; overflow-x: auto; } }
+    @media print { @page { size: A4; margin: 14mm; } body { background:#fff; } main { margin:0; padding:0; border:0; max-width:none; } h2 { break-after: avoid; } }
+</style></head>
+<body><main>
+    <div class="cover">
+        <div>
+            <p class="sub">GéoPilot — suite de calcul géotechnique</p>
+            <h1>Dossier de validation</h1>
+            <p>Modules <strong>GéoLab</strong> (identification et classification GTR, NF P 11-300), <strong>GéoPressio</strong> (essai pressiométrique Ménard, NF EN ISO 22476-4), <strong>GéoFond</strong> (fondations superficielles, NF P 94-261) et <strong>GéoPieu</strong> (fondations profondes, NF P 94-262)</p>
+        </div>
+        <div class="sub" style="text-align:right;white-space:nowrap">Édité le 19 novembre 2026<br>geolab.js <code>651c2a2d506a</code><br>geofond.js <code>75ba2939c45c</code><br>geopressio.js <code>7de64c97a87f</code><br>geopieu.js <code>015514a9fc5b</code></div>
+    </div>
+
+    <div class="verdict ok">56 cas sur 56 conformes : le code reproduit tous les calculs de référence dans les tolérances fixées.</div>
+    <div class="verdict warn">32 valeur(s) de norme sur 32 restent à confronter au texte officiel (section 5). Tant qu'elles ne le sont pas, ce dossier prouve que le code applique correctement les formules et seuils programmés, pas que ces valeurs sont exactes.</div>
+
+    <h2>1. Objet et méthode</h2>
+    <p>Ce dossier vérifie que les moteurs de calcul produisent les résultats attendus sur des cas dont la solution est établie indépendamment du logiciel.</p>
+    <ul>
+        <li><strong>Calculs manuels indépendants</strong> : chaque cas est résolu à la main, étape par étape (détail reproduit ci-dessous). Les valeurs attendues ne sont jamais recopiées depuis le logiciel.</li>
+        <li><strong>Seuils de classification</strong> : pour chaque frontière du tableau GTR, un sol est placé exactement sur le seuil puis juste au-delà, afin de vérifier le sens des inégalités.</li>
+        <li><strong>Cas publiés</strong> : confrontation à des exemples tirés d'ouvrages ou de rapports, avec leur référence (section 4).</li>
+    </ul>
+    <p>Les tolérances sont absolues et correspondent à l'arrondi du calcul manuel. Le dossier est régénéré par la commande <code>node validation/run.js</code> ; les empreintes ci-dessus identifient la version exacte des moteurs validés.</p>
+
+    <h2>2. Synthèse</h2>
+    <table><thead><tr><th>Partie</th><th class="n">Cas</th><th class="n">Conformes</th><th class="n">Écarts</th></tr></thead><tbody><tr><td>GéoLab — Essais</td><td class="n">5</td><td class="n">5</td><td class="n">0</td></tr><tr><td>GéoLab — Seuils GTR</td><td class="n">40</td><td class="n">40</td><td class="n">0</td></tr><tr><td>GéoFond — Portance</td><td class="n">2</td><td class="n">2</td><td class="n">0</td></tr><tr><td>GéoFond — Cas complets</td><td class="n">3</td><td class="n">3</td><td class="n">0</td></tr><tr><td>GéoPressio — Dépouillement</td><td class="n">3</td><td class="n">3</td><td class="n">0</td></tr><tr><td>GéoPieu — Portance axiale</td><td class="n">3</td><td class="n">3</td><td class="n">0</td></tr>
+        <tr><td><strong>Total</strong></td><td class="n"><strong>56</strong></td><td class="n"><strong>56</strong></td><td class="n"><strong>0</strong></td></tr></tbody></table>
+
+    <h2>3. Cas de vérification</h2>
+    
+        <section>
+            <h3>GéoLab — Essais</h3>
+            <article class="cas ">
+        <header><span class="id">L-01</span><h4>Teneur en eau par pesées</h4><span class="b ok">Conforme</span></header>
+        <p class="meta">NF P 94-050 · Calcul manuel indépendant</p>
+        <dl class="entrees"><dt>Humide + tare</dt><dd>245,6 g</dd><dt>Sec + tare</dt><dd>210,3 g</dd><dt>Tare</dt><dd>45,1 g</dd></dl>
+        <p class="lbl">Calcul manuel</p><ol class="calc"><li>Masse d&#39;eau = 245,6 − 210,3 = 35,3 g</li><li>Masse sèche = 210,3 − 45,1 = 165,2 g</li><li>w = 35,3 / 165,2 × 100 = 21,368 %</li></ol>
+        <table class="vals"><thead><tr><th>Grandeur</th><th class="n">Attendu</th><th class="n">Obtenu</th><th class="n">Écart</th><th class="n">Tolérance</th><th></th></tr></thead><tbody>
+        <tr class=""><td>w <span class="u">(%)</span></td>
+            <td class="n">21,368</td><td class="n">21,368039</td>
+            <td class="n">0,000039</td>
+            <td class="n">± 0,002</td><td>✓</td></tr>
+    </tbody></table>
+    </article><article class="cas ">
+        <header><span class="id">L-02</span><h4>Courbe granulométrique : passants, D10, D30, D60, Cu, Cc</h4><span class="b ok">Conforme</span></header>
+        <p class="meta">NF P 94-056 · Calcul manuel indépendant</p>
+        <dl class="entrees"><dt>Masse sèche totale</dt><dd>2 000 g</dd><dt>Refus cumulés</dt><dd>20 mm : 0 · 10 : 300 · 5 : 700 · 2 : 1 100 · 0,4 : 1 500 · 0,08 : 1 800 g</dd></dl>
+        <p class="lbl">Calcul manuel</p><ol class="calc"><li>Passants = 100 × (1 − refus / 2 000) : 100 ; 85 ; 65 ; 45 ; 25 ; 10 %</li><li>Dmax = 20 mm (premier tamis à 100 %) ; passant 2 mm = 45 % ; passant 80 µm = 10 %</li><li>D10 = 0,08 mm (passant exactement 10 %)</li><li>D60 entre 2 mm (45 %) et 5 mm (65 %) : t = 15/20 = 0,75 ; log D60 = 0,30103 + 0,75 × 0,39794 = 0,59949 → D60 = 3,976 mm</li><li>D30 entre 0,4 mm (25 %) et 2 mm (45 %) : t = 0,25 ; log D30 = −0,39794 + 0,25 × 0,69897 = −0,22320 → D30 = 0,5981 mm</li><li>Cu = 3,976 / 0,08 = 49,70 ; Cc = 0,5981² / (0,08 × 3,976) = 1,1247</li></ol>
+        <table class="vals"><thead><tr><th>Grandeur</th><th class="n">Attendu</th><th class="n">Obtenu</th><th class="n">Écart</th><th class="n">Tolérance</th><th></th></tr></thead><tbody>
+        <tr class=""><td>Dmax <span class="u">(mm)</span></td>
+            <td class="n">20</td><td class="n">20</td>
+            <td class="n">0</td>
+            <td class="n">± 0</td><td>✓</td></tr><tr class=""><td>Passant 2 mm <span class="u">(%)</span></td>
+            <td class="n">45</td><td class="n">45</td>
+            <td class="n">0</td>
+            <td class="n">± 0,001</td><td>✓</td></tr><tr class=""><td>Passant 80 µm <span class="u">(%)</span></td>
+            <td class="n">10</td><td class="n">10</td>
+            <td class="n">0</td>
+            <td class="n">± 0,001</td><td>✓</td></tr><tr class=""><td>D10 <span class="u">(mm)</span></td>
+            <td class="n">0,08</td><td class="n">0,08</td>
+            <td class="n">0</td>
+            <td class="n">± 0,0001</td><td>✓</td></tr><tr class=""><td>D30 <span class="u">(mm)</span></td>
+            <td class="n">0,5981</td><td class="n">0,59814</td>
+            <td class="n">0,00004</td>
+            <td class="n">± 0,0005</td><td>✓</td></tr><tr class=""><td>D60 <span class="u">(mm)</span></td>
+            <td class="n">3,976</td><td class="n">3,976354</td>
+            <td class="n">0,000354</td>
+            <td class="n">± 0,002</td><td>✓</td></tr><tr class=""><td>Cu</td>
+            <td class="n">49,7</td><td class="n">49,704421</td>
+            <td class="n">0,004421</td>
+            <td class="n">± 0,03</td><td>✓</td></tr><tr class=""><td>Cc</td>
+            <td class="n">1,1247</td><td class="n">1,124683</td>
+            <td class="n">-0,000017</td>
+            <td class="n">± 0,001</td><td>✓</td></tr>
+    </tbody></table>
+    </article><article class="cas ">
+        <header><span class="id">L-03</span><h4>Limites d&#39;Atterberg : droite de Casagrande sur 3 points</h4><span class="b ok">Conforme</span></header>
+        <p class="meta">NF P 94-051 · Calcul manuel indépendant</p>
+        <dl class="entrees"><dt>Points (coups ; w)</dt><dd>16 ; 52,0 % · 22 ; 49,5 % · 30 ; 47,0 %</dd><dt>WP (3 rouleaux)</dt><dd>24,0 · 25,0 · 24,5 %</dd><dt>wn</dt><dd>30 %</dd></dl>
+        <p class="lbl">Calcul manuel</p><ol class="calc"><li>x = log10 N : 1,20412 ; 1,34242 ; 1,47712 → moyenne 1,34122 ; moyenne de w = 49,5 %</li><li>Sxy = 2,5 × (−0,13710) + 0 − 2,5 × 0,13590 = −0,68250 ; Sxx = 0,037267</li><li>Pente = −0,68250 / 0,037267 = −18,314</li><li>WL = 49,5 − 18,314 × (log10 25 − 1,34122) = 49,5 − 18,314 × 0,05672 = 48,461 %</li><li>WP = (24,0 + 25,0 + 24,5) / 3 = 24,5 % ; Ip = 23,961</li><li>Ic = (48,461 − 30) / 23,961 = 0,7705</li></ol>
+        <table class="vals"><thead><tr><th>Grandeur</th><th class="n">Attendu</th><th class="n">Obtenu</th><th class="n">Écart</th><th class="n">Tolérance</th><th></th></tr></thead><tbody>
+        <tr class=""><td>WL <span class="u">(%)</span></td>
+            <td class="n">48,461</td><td class="n">48,461261</td>
+            <td class="n">0,000261</td>
+            <td class="n">± 0,005</td><td>✓</td></tr><tr class=""><td>WP <span class="u">(%)</span></td>
+            <td class="n">24,5</td><td class="n">24,5</td>
+            <td class="n">0</td>
+            <td class="n">± 0,001</td><td>✓</td></tr><tr class=""><td>Ip</td>
+            <td class="n">23,961</td><td class="n">23,961261</td>
+            <td class="n">0,000261</td>
+            <td class="n">± 0,005</td><td>✓</td></tr><tr class=""><td>Ic</td>
+            <td class="n">0,7705</td><td class="n">0,770463</td>
+            <td class="n">-0,000037</td>
+            <td class="n">± 0,0005</td><td>✓</td></tr>
+    </tbody></table>
+    </article><article class="cas ">
+        <header><span class="id">L-04</span><h4>Valeur au bleu de méthylène</h4><span class="b ok">Conforme</span></header>
+        <p class="meta">NF P 94-068 · Calcul manuel indépendant</p>
+        <dl class="entrees"><dt>Volume de bleu V</dt><dd>45 cm³ (solution à 10 g/L)</dd><dt>m0</dt><dd>30 g</dd><dt>C (0/5 dans 0/50)</dt><dd>0,6</dd></dl>
+        <p class="lbl">Calcul manuel</p><ol class="calc"><li>B = 45 × 0,01 = 0,45 g</li><li>VBS = 0,45 / 30 × 0,6 × 100 = 0,90 g/100 g</li></ol>
+        <table class="vals"><thead><tr><th>Grandeur</th><th class="n">Attendu</th><th class="n">Obtenu</th><th class="n">Écart</th><th class="n">Tolérance</th><th></th></tr></thead><tbody>
+        <tr class=""><td>VBS <span class="u">(g/100 g)</span></td>
+            <td class="n">0,9</td><td class="n">0,9</td>
+            <td class="n">0</td>
+            <td class="n">± 0,0001</td><td>✓</td></tr>
+    </tbody></table>
+    </article><article class="cas ">
+        <header><span class="id">L-05</span><h4>Chaîne complète : Atterberg L-03 → classe et état hydrique</h4><span class="b ok">Conforme</span></header>
+        <p class="meta">NF P 11-300 · Calcul manuel indépendant</p>
+        <dl class="entrees"><dt>Dmax</dt><dd>2 mm</dd><dt>Passant 80 µm</dt><dd>90 %</dd><dt>Ip / Ic</dt><dd>issus de L-03 (23,96 / 0,770)</dd></dl>
+        <p class="lbl">Calcul manuel</p><ol class="calc"><li>Passant 80 µm = 90 % &gt; 35 % → sol fin A</li><li>12 &lt; Ip = 23,96 ≤ 25 → A2</li><li>Ic = 0,770 ≤ 0,9 → état très humide (th)</li><li>Classe attendue : A2th</li></ol>
+        <table class="vals"><thead><tr><th>Grandeur</th><th class="n">Attendu</th><th class="n">Obtenu</th><th class="n">Écart</th><th class="n">Tolérance</th><th></th></tr></thead><tbody>
+        <tr class=""><td>Classe</td>
+            <td class="n">A2th</td><td class="n">A2th</td>
+            <td class="n">—</td>
+            <td class="n">exact</td><td>✓</td></tr>
+    </tbody></table>
+    </article>
+        </section>
+        <section>
+            <h3>GéoLab — Seuils GTR</h3>
+            <p>Chaque ligne place le sol juste sur un seuil du tableau de classification, puis juste au-delà. La classe attendue est lue dans le tableau de la norme.</p><table class="vals"><thead><tr><th>N°</th><th>Situation testée</th><th>Entrées</th><th class="n">Attendu</th><th class="n">Obtenu</th><th></th></tr></thead><tbody>
+        <tr class=""><td class="id">L-S01</td><td>Passant 80 µm = 35 % : limite sols B / sols A</td>
+            <td class="small">dmax 10 · p80 35 · vbs 1</td>
+            <td class="n">B5</td><td class="n">B5</td><td>✓</td></tr><tr class=""><td class="id">L-S02</td><td>Passant 80 µm = 35,1 %</td>
+            <td class="small">dmax 10 · p80 35,1 · vbs 1</td>
+            <td class="n">A1</td><td class="n">A1</td><td>✓</td></tr><tr class=""><td class="id">L-S03</td><td>Ip = 12 : limite A1 / A2</td>
+            <td class="small">dmax 2 · p80 80 · ip 12</td>
+            <td class="n">A1</td><td class="n">A1</td><td>✓</td></tr><tr class=""><td class="id">L-S04</td><td>Ip = 12,1</td>
+            <td class="small">dmax 2 · p80 80 · ip 12,1</td>
+            <td class="n">A2</td><td class="n">A2</td><td>✓</td></tr><tr class=""><td class="id">L-S05</td><td>Ip = 25 : limite A2 / A3</td>
+            <td class="small">dmax 2 · p80 80 · ip 25</td>
+            <td class="n">A2</td><td class="n">A2</td><td>✓</td></tr><tr class=""><td class="id">L-S06</td><td>Ip = 25,1</td>
+            <td class="small">dmax 2 · p80 80 · ip 25,1</td>
+            <td class="n">A3</td><td class="n">A3</td><td>✓</td></tr><tr class=""><td class="id">L-S07</td><td>Ip = 40 : limite A3 / A4</td>
+            <td class="small">dmax 2 · p80 80 · ip 40</td>
+            <td class="n">A3</td><td class="n">A3</td><td>✓</td></tr><tr class=""><td class="id">L-S08</td><td>Ip = 40,1</td>
+            <td class="small">dmax 2 · p80 80 · ip 40,1</td>
+            <td class="n">A4</td><td class="n">A4</td><td>✓</td></tr><tr class=""><td class="id">L-S09</td><td>VBS = 2,5 (sans Ip) : limite A1 / A2</td>
+            <td class="small">dmax 2 · p80 80 · vbs 2,5</td>
+            <td class="n">A1</td><td class="n">A1</td><td>✓</td></tr><tr class=""><td class="id">L-S10</td><td>VBS = 2,6</td>
+            <td class="small">dmax 2 · p80 80 · vbs 2,6</td>
+            <td class="n">A2</td><td class="n">A2</td><td>✓</td></tr><tr class=""><td class="id">L-S11</td><td>VBS = 6 : limite A2 / A3</td>
+            <td class="small">dmax 2 · p80 80 · vbs 6</td>
+            <td class="n">A2</td><td class="n">A2</td><td>✓</td></tr><tr class=""><td class="id">L-S12</td><td>VBS = 6,1</td>
+            <td class="small">dmax 2 · p80 80 · vbs 6,1</td>
+            <td class="n">A3</td><td class="n">A3</td><td>✓</td></tr><tr class=""><td class="id">L-S13</td><td>VBS = 8 : limite A3 / A4</td>
+            <td class="small">dmax 2 · p80 80 · vbs 8</td>
+            <td class="n">A3</td><td class="n">A3</td><td>✓</td></tr><tr class=""><td class="id">L-S14</td><td>VBS = 8,1</td>
+            <td class="small">dmax 2 · p80 80 · vbs 8,1</td>
+            <td class="n">A4</td><td class="n">A4</td><td>✓</td></tr><tr class=""><td class="id">L-S15</td><td>Passant 80 µm = 12 % : limite B1–B4 / B5–B6</td>
+            <td class="small">dmax 10 · p80 12 · p2 80 · vbs 0,5</td>
+            <td class="n">B2</td><td class="n">B2</td><td>✓</td></tr><tr class=""><td class="id">L-S16</td><td>Passant 80 µm = 12,1 %</td>
+            <td class="small">dmax 10 · p80 12,1 · p2 80 · vbs 0,5</td>
+            <td class="n">B5</td><td class="n">B5</td><td>✓</td></tr><tr class=""><td class="id">L-S17</td><td>VBS = 1,5 : limite B5 / B6</td>
+            <td class="small">dmax 10 · p80 20 · vbs 1,5</td>
+            <td class="n">B5</td><td class="n">B5</td><td>✓</td></tr><tr class=""><td class="id">L-S18</td><td>VBS = 1,6</td>
+            <td class="small">dmax 10 · p80 20 · vbs 1,6</td>
+            <td class="n">B6</td><td class="n">B6</td><td>✓</td></tr><tr class=""><td class="id">L-S19</td><td>Ip = 12 (VBS ≤ 1,5) : limite B5 / B6</td>
+            <td class="small">dmax 10 · p80 20 · vbs 1 · ip 12</td>
+            <td class="n">B5</td><td class="n">B5</td><td>✓</td></tr><tr class=""><td class="id">L-S20</td><td>Ip = 12,1</td>
+            <td class="small">dmax 10 · p80 20 · vbs 1 · ip 12,1</td>
+            <td class="n">B6</td><td class="n">B6</td><td>✓</td></tr><tr class=""><td class="id">L-S21</td><td>VBS = 0,1, sable : limite D1 / B1</td>
+            <td class="small">dmax 5 · p80 5 · p2 80 · vbs 0,1</td>
+            <td class="n">D1</td><td class="n">D1</td><td>✓</td></tr><tr class=""><td class="id">L-S22</td><td>VBS = 0,11, sable</td>
+            <td class="small">dmax 5 · p80 5 · p2 80 · vbs 0,11</td>
+            <td class="n">B1</td><td class="n">B1</td><td>✓</td></tr><tr class=""><td class="id">L-S23</td><td>VBS = 0,2, sable : limite B1 / B2</td>
+            <td class="small">dmax 5 · p80 5 · p2 80 · vbs 0,2</td>
+            <td class="n">B1</td><td class="n">B1</td><td>✓</td></tr><tr class=""><td class="id">L-S24</td><td>VBS = 0,21, sable</td>
+            <td class="small">dmax 5 · p80 5 · p2 80 · vbs 0,21</td>
+            <td class="n">B2</td><td class="n">B2</td><td>✓</td></tr><tr class=""><td class="id">L-S25</td><td>Passant 2 mm = 70 % : limite grave / sable</td>
+            <td class="small">dmax 20 · p80 5 · p2 70 · vbs 0,15</td>
+            <td class="n">B3</td><td class="n">B3</td><td>✓</td></tr><tr class=""><td class="id">L-S26</td><td>Passant 2 mm = 70,1 %</td>
+            <td class="small">dmax 20 · p80 5 · p2 70,1 · vbs 0,15</td>
+            <td class="n">B1</td><td class="n">B1</td><td>✓</td></tr><tr class=""><td class="id">L-S27</td><td>VBS = 0,1, grave : limite D2 / B3</td>
+            <td class="small">dmax 20 · p80 5 · p2 40 · vbs 0,1</td>
+            <td class="n">D2</td><td class="n">D2</td><td>✓</td></tr><tr class=""><td class="id">L-S28</td><td>VBS = 0,21, grave : B4</td>
+            <td class="small">dmax 20 · p80 5 · p2 40 · vbs 0,21</td>
+            <td class="n">B4</td><td class="n">B4</td><td>✓</td></tr><tr class=""><td class="id">L-S29</td><td>Dmax = 50 mm : limite sols A-B-D / sols C</td>
+            <td class="small">dmax 50 · p80 5 · p2 40 · vbs 0,05</td>
+            <td class="n">D2</td><td class="n">D2</td><td>✓</td></tr><tr class=""><td class="id">L-S30</td><td>Dmax = 50,1 mm, propre : D3</td>
+            <td class="small">dmax 50,1 · p80 5 · vbs 0,05</td>
+            <td class="n">D3</td><td class="n">D3</td><td>✓</td></tr><tr class=""><td class="id">L-S31</td><td>Dmax &gt; 50, fraction 0/50 = 81 % : C1</td>
+            <td class="small">dmax 100 · p80 20 · p50 81 · vbs 2</td>
+            <td class="n">C1B6</td><td class="n">C1B6</td><td>✓</td></tr><tr class=""><td class="id">L-S32</td><td>Dmax &gt; 50, fraction 0/50 = 59 % : C2</td>
+            <td class="small">dmax 100 · p80 20 · p50 59 · vbs 2</td>
+            <td class="n">C2B6</td><td class="n">C2B6</td><td>✓</td></tr><tr class=""><td class="id">L-H1</td><td>État hydrique A1 pour w/wOPN = 1,25</td>
+            <td class="small">Classe A1 (Ip = 8) · w/wOPN 1,25</td>
+            <td class="n">th</td><td class="n">th</td><td>✓</td></tr><tr class=""><td class="id">L-H2</td><td>État hydrique A1 pour w/wOPN = 1,24</td>
+            <td class="small">Classe A1 (Ip = 8) · w/wOPN 1,24</td>
+            <td class="n">h</td><td class="n">h</td><td>✓</td></tr><tr class=""><td class="id">L-H3</td><td>État hydrique A1 pour w/wOPN = 1,1</td>
+            <td class="small">Classe A1 (Ip = 8) · w/wOPN 1,1</td>
+            <td class="n">h</td><td class="n">h</td><td>✓</td></tr><tr class=""><td class="id">L-H4</td><td>État hydrique A1 pour w/wOPN = 1,09</td>
+            <td class="small">Classe A1 (Ip = 8) · w/wOPN 1,09</td>
+            <td class="n">m</td><td class="n">m</td><td>✓</td></tr><tr class=""><td class="id">L-H5</td><td>État hydrique A1 pour w/wOPN = 0,9</td>
+            <td class="small">Classe A1 (Ip = 8) · w/wOPN 0,9</td>
+            <td class="n">m</td><td class="n">m</td><td>✓</td></tr><tr class=""><td class="id">L-H6</td><td>État hydrique A1 pour w/wOPN = 0,89</td>
+            <td class="small">Classe A1 (Ip = 8) · w/wOPN 0,89</td>
+            <td class="n">s</td><td class="n">s</td><td>✓</td></tr><tr class=""><td class="id">L-H7</td><td>État hydrique A1 pour w/wOPN = 0,5</td>
+            <td class="small">Classe A1 (Ip = 8) · w/wOPN 0,5</td>
+            <td class="n">s</td><td class="n">s</td><td>✓</td></tr><tr class=""><td class="id">L-H8</td><td>État hydrique A1 pour w/wOPN = 0,49</td>
+            <td class="small">Classe A1 (Ip = 8) · w/wOPN 0,49</td>
+            <td class="n">ts</td><td class="n">ts</td><td>✓</td></tr>
+    </tbody></table>
+        </section>
+        <section>
+            <h3>GéoFond — Portance</h3>
+            <article class="cas ">
+        <header><span class="id">F-01</span><h4>Facteur de portance kp pour chaque catégorie de sol</h4><span class="b ok">Conforme</span></header>
+        <p class="meta">NF P 94-261, annexe E (méthode pressiométrique) · Calcul manuel indépendant</p>
+        <dl class="entrees"><dt>Formule</dt><dd>kp = 0,8 + (a + b·De/B)(1 − e^(−c·De/B))</dd></dl>
+        <p class="lbl">Calcul manuel</p><ol class="calc"><li>Argiles, filante, De/B = 1 : 0,8 + 0,22 × (1 − e^−1,3) = 0,8 + 0,22 × 0,727468 = 0,960043</li><li>Argiles, carrée, De/B = 1 : 0,8 + 0,32 × (1 − e^−1,5) = 0,8 + 0,32 × 0,776870 = 1,048598</li><li>Argiles, B/L = 0,5 : (0,960043 + 1,048598) / 2 = 1,004321</li><li>Sables, carrée, De/B = 1 : 0,8 + 0,40 × (1 − e^−5) = 1,197305</li><li>Craies, filante, De/B = 0,5 : 0,8 + 0,39 × (1 − e^−1,4) = 1,093827</li><li>Marnes, carrée, De/B = 2 : 0,8 + 0,80 × (1 − e^−6) = 1,598017</li><li>Marnes, carrée, De/B = 3 : plafonné à De/B = 2 → 1,598017</li></ol>
+        <table class="vals"><thead><tr><th>Grandeur</th><th class="n">Attendu</th><th class="n">Obtenu</th><th class="n">Écart</th><th class="n">Tolérance</th><th></th></tr></thead><tbody>
+        <tr class=""><td>Argiles filante</td>
+            <td class="n">0,960043</td><td class="n">0,960043</td>
+            <td class="n">0</td>
+            <td class="n">± 0,00001</td><td>✓</td></tr><tr class=""><td>Argiles carrée</td>
+            <td class="n">1,048598</td><td class="n">1,048598</td>
+            <td class="n">0</td>
+            <td class="n">± 0,00001</td><td>✓</td></tr><tr class=""><td>Argiles B/L = 0,5</td>
+            <td class="n">1,004321</td><td class="n">1,004321</td>
+            <td class="n">0</td>
+            <td class="n">± 0,00001</td><td>✓</td></tr><tr class=""><td>Sables carrée</td>
+            <td class="n">1,197305</td><td class="n">1,197305</td>
+            <td class="n">0</td>
+            <td class="n">± 0,00001</td><td>✓</td></tr><tr class=""><td>Craies filante</td>
+            <td class="n">1,093827</td><td class="n">1,093827</td>
+            <td class="n">0</td>
+            <td class="n">± 0,00001</td><td>✓</td></tr><tr class=""><td>Marnes carrée</td>
+            <td class="n">1,598017</td><td class="n">1,598017</td>
+            <td class="n">0</td>
+            <td class="n">± 0,00001</td><td>✓</td></tr><tr class=""><td>Marnes De/B = 3</td>
+            <td class="n">1,598017</td><td class="n">1,598017</td>
+            <td class="n">0</td>
+            <td class="n">± 0,00001</td><td>✓</td></tr>
+    </tbody></table>
+    </article><article class="cas ">
+        <header><span class="id">F-02</span><h4>Inclinaison de la charge et surface comprimée</h4><span class="b ok">Conforme</span></header>
+        <p class="meta">NF P 94-261 · Calcul manuel indépendant</p>
+        <dl class="entrees"><dt>Inclinaison</dt><dd>δ = 15° sur argile</dd><dt>Semelle</dt><dd>2 × 3 m, eB = 0,4 m puis B/6</dd></dl>
+        <p class="lbl">Calcul manuel</p><ol class="calc"><li>iδ = (1 − 2δ/π)² = (1 − 30/180)² = 0,833333² = 0,694444</li><li>Meyerhof : B&#39; = 2 − 0,8 = 1,2 m ; A&#39; = 1,2 × 3 = 3,6 m² ; A&#39;/A = 0,6</li><li>Répartition linéaire, e = B/5 : part comprimée = 3 × (0,5 − 0,2) = 0,90</li><li>e = B/6 : semelle entièrement comprimée (1,00)</li></ol>
+        <table class="vals"><thead><tr><th>Grandeur</th><th class="n">Attendu</th><th class="n">Obtenu</th><th class="n">Écart</th><th class="n">Tolérance</th><th></th></tr></thead><tbody>
+        <tr class=""><td>iδ</td>
+            <td class="n">0,694444</td><td class="n">0,694444</td>
+            <td class="n">0</td>
+            <td class="n">± 0,000001</td><td>✓</td></tr><tr class=""><td>A&#39; <span class="u">(m²)</span></td>
+            <td class="n">3,6</td><td class="n">3,6</td>
+            <td class="n">0</td>
+            <td class="n">± 0</td><td>✓</td></tr><tr class=""><td>A&#39;/A</td>
+            <td class="n">0,6</td><td class="n">0,6</td>
+            <td class="n">0</td>
+            <td class="n">± 0</td><td>✓</td></tr><tr class=""><td>Comprimé e = B/5</td>
+            <td class="n">0,9</td><td class="n">0,9</td>
+            <td class="n">0</td>
+            <td class="n">± 0</td><td>✓</td></tr><tr class=""><td>Comprimé e = B/6</td>
+            <td class="n">1</td><td class="n">1</td>
+            <td class="n">0</td>
+            <td class="n">± 0</td><td>✓</td></tr>
+    </tbody></table>
+    </article>
+        </section>
+        <section>
+            <h3>GéoFond — Cas complets</h3>
+            <article class="cas ">
+        <header><span class="id">F-03</span><h4>Semelle filante B = 1 m sur argile : portance et tassement</h4><span class="b ok">Conforme</span></header>
+        <p class="meta">NF P 94-261, méthode pressiométrique et méthode de Ménard · Calcul manuel indépendant</p>
+        <dl class="entrees"><dt>Semelle</dt><dd>filante, B = 1,0 m, D = 1,0 m, γ = 18 kN/m³, pas de nappe</dd><dt>Profil</dt><dd>z = 0,5 m : EM 4 / p*l 0,4 · 1,0 : 5 / 0,5 · 2,0 : 8 / 0,8 · 2,5 à 10 m : 10 / 1,0 MPa</dd><dt>Charges</dt><dd>ELU centrée 500 kN/ml · ELU excentrée 300 kN/ml (eB = 0,1 m) · ELS qp 150 kN/ml · α = 0,5</dd></dl>
+        <p class="lbl">Calcul manuel</p><ol class="calc"><li>p*le : essais entre 1,0 et 2,5 m → (0,5 × 0,8 × 1,0)^(1/3) = 0,736806 MPa</li><li>∫ p*l de 0 à 1 m = 0,4 × 0,5 (constant au-dessus du 1er essai) + (0,4 + 0,5)/2 × 0,5 = 0,425 MN/m</li><li>De = 0,425 / 0,736806 = 0,576814 m ; De/B = 0,576814</li><li>kp = 0,8 + (0,2 + 0,02 × 0,576814)(1 − e^(−1,3 × 0,576814)) = 0,8 + 0,211536 × 0,527566 = 0,911599</li><li>q_net = 0,911599 × 736,806 = 671,67 kPa ; q₀ = 18 kPa</li><li>ELU centrée : Rv;d = 1 × 671,67 / (1,2 × 1,4) = 399,81 kN/ml ; Vd − R₀ = 482 → taux 1,2056, NON vérifié</li><li>ELU eB = 0,1 : B&#39; = 0,8 m ; Rv;d = 0,8 × 671,67 / 1,68 = 319,84 ; Vd − R₀ = 300 − 14,4 = 285,6 → taux 0,8929, vérifié</li><li>Tassement : q = 150 kPa ; q − σ&#39;v0 = 132 kPa ; tranches de 0,5 m, milieux à 1,25 ; 1,75 ; 2,25 ; 2,75 ; 3,25 m…</li><li>E1 = 5,75 ; E2 = 7,25 ; E3 = 9 ; E4 = E5 = 10 → E3,5 = 3 / (1/9 + 0,2) = 9,6429 ; E6,8 = E9,16 = 10 MPa</li><li>4/Ed = 1/5,75 + 1/(0,85 × 7,25) + 1/9,6429 + 1/25 + 1/25 = 0,519889 → Ed = 7,6939 MPa</li><li>Filante : λc = 1,5 ; λd = 2,65</li><li>sc = 0,5 / (9 × 5 750) × 132 × 1,5 × 1,0 = 1,913 mm</li><li>sd = 2 / (9 × 7 693,9) × 132 × 0,6 × (2,65 × 1,0 / 0,6)^0,5 = 0,0022875 × 2,10159 m = 4,807 mm ; s = 6,720 mm</li></ol>
+        <table class="vals"><thead><tr><th>Grandeur</th><th class="n">Attendu</th><th class="n">Obtenu</th><th class="n">Écart</th><th class="n">Tolérance</th><th></th></tr></thead><tbody>
+        <tr class=""><td>p*le <span class="u">(MPa)</span></td>
+            <td class="n">0,736806</td><td class="n">0,736806</td>
+            <td class="n">0</td>
+            <td class="n">± 0,00001</td><td>✓</td></tr><tr class=""><td>De <span class="u">(m)</span></td>
+            <td class="n">0,576814</td><td class="n">0,576814</td>
+            <td class="n">0</td>
+            <td class="n">± 0,0005</td><td>✓</td></tr><tr class=""><td>kp</td>
+            <td class="n">0,911599</td><td class="n">0,911599</td>
+            <td class="n">0</td>
+            <td class="n">± 0,0002</td><td>✓</td></tr><tr class=""><td>q_net <span class="u">(kPa)</span></td>
+            <td class="n">671,67</td><td class="n">671,672189</td>
+            <td class="n">0,002189</td>
+            <td class="n">± 0,2</td><td>✓</td></tr><tr class=""><td>Rv;d ELU <span class="u">(kN/ml)</span></td>
+            <td class="n">399,81</td><td class="n">399,804874</td>
+            <td class="n">-0,005126</td>
+            <td class="n">± 0,15</td><td>✓</td></tr><tr class=""><td>Taux ELU centrée</td>
+            <td class="n">1,2056</td><td class="n">1,205588</td>
+            <td class="n">-0,000012</td>
+            <td class="n">± 0,001</td><td>✓</td></tr><tr class=""><td>Verdict ELU centrée</td>
+            <td class="n">NON</td><td class="n">NON</td>
+            <td class="n">—</td>
+            <td class="n">exact</td><td>✓</td></tr><tr class=""><td>Rv;d ELU excentrée <span class="u">(kN/ml)</span></td>
+            <td class="n">319,84</td><td class="n">319,843899</td>
+            <td class="n">0,003899</td>
+            <td class="n">± 0,15</td><td>✓</td></tr><tr class=""><td>Verdict ELU excentrée</td>
+            <td class="n">OK</td><td class="n">OK</td>
+            <td class="n">—</td>
+            <td class="n">exact</td><td>✓</td></tr><tr class=""><td>Ed <span class="u">(MPa)</span></td>
+            <td class="n">7,6939</td><td class="n">7,693957</td>
+            <td class="n">0,000057</td>
+            <td class="n">± 0,001</td><td>✓</td></tr><tr class=""><td>sc <span class="u">(mm)</span></td>
+            <td class="n">1,913</td><td class="n">1,913043</td>
+            <td class="n">0,000043</td>
+            <td class="n">± 0,005</td><td>✓</td></tr><tr class=""><td>sd <span class="u">(mm)</span></td>
+            <td class="n">4,807</td><td class="n">4,8074</td>
+            <td class="n">0,0004</td>
+            <td class="n">± 0,005</td><td>✓</td></tr><tr class=""><td>s <span class="u">(mm)</span></td>
+            <td class="n">6,72</td><td class="n">6,720443</td>
+            <td class="n">0,000443</td>
+            <td class="n">± 0,01</td><td>✓</td></tr>
+    </tbody></table>
+    </article><article class="cas ">
+        <header><span class="id">F-04</span><h4>Semelle circulaire Ø 1,5 m sur sable homogène</h4><span class="b ok">Conforme</span></header>
+        <p class="meta">NF P 94-261, méthode pressiométrique et méthode de Ménard · Calcul manuel indépendant</p>
+        <dl class="entrees"><dt>Semelle</dt><dd>circulaire, B = 1,5 m, D = 0,5 m, γ = 20 kN/m³</dd><dt>Profil</dt><dd>EM = 15 MPa et p*l = 1,2 MPa tous les 0,5 m de 0,5 à 15 m</dd><dt>Charges</dt><dd>ELS qp 600 kN ; α = 1/3</dd></dl>
+        <p class="lbl">Calcul manuel</p><ol class="calc"><li>p*le = 1,2 MPa ; De = 1,2 × 0,5 / 1,2 = 0,5 m ; De/B = 0,3333</li><li>kp (sables, B/L = 1) = 0,8 + (0,22 + 0,18/3)(1 − e^(−5/3)) = 0,8 + 0,28 × 0,811124 = 1,027115</li><li>q_net = 1,027115 × 1 200 = 1 232,54 kPa ; A = π × 1,5² / 4 = 1,767146 m²</li><li>Rv;d ELS = 1,767146 × 1 232,54 / (1,2 × 2,3) = 789,17 kN</li><li>Tassement : q = 600 / 1,767146 = 339,53 kPa ; σ&#39;v0 = 10 kPa ; q − σ&#39;v0 = 329,53 kPa</li><li>Ed = 4 / (1/15 + 1/12,75 + 1/15 + 1/37,5 + 1/37,5) = 15,0888 MPa ; cercle : λc = λd = 1</li><li>sc = (1/3) / (9 × 15 000) × 329,53 × 1,5 = 1,2205 mm</li><li>sd = 2 / (9 × 15 088,8) × 329,53 × 0,6 × (1,5/0,6)^(1/3) = 0,0029119 × 1,357209 m = 3,952 mm ; s = 5,172 mm</li></ol>
+        <table class="vals"><thead><tr><th>Grandeur</th><th class="n">Attendu</th><th class="n">Obtenu</th><th class="n">Écart</th><th class="n">Tolérance</th><th></th></tr></thead><tbody>
+        <tr class=""><td>kp</td>
+            <td class="n">1,027115</td><td class="n">1,027115</td>
+            <td class="n">0</td>
+            <td class="n">± 0,00001</td><td>✓</td></tr><tr class=""><td>q_net <span class="u">(kPa)</span></td>
+            <td class="n">1 232,54</td><td class="n">1 232,537797</td>
+            <td class="n">-0,002203</td>
+            <td class="n">± 0,05</td><td>✓</td></tr><tr class=""><td>Rv;d ELS qp <span class="u">(kN)</span></td>
+            <td class="n">789,17</td><td class="n">789,157274</td>
+            <td class="n">-0,012726</td>
+            <td class="n">± 0,1</td><td>✓</td></tr><tr class=""><td>Ed <span class="u">(MPa)</span></td>
+            <td class="n">15,0888</td><td class="n">15,088757</td>
+            <td class="n">-0,000043</td>
+            <td class="n">± 0,001</td><td>✓</td></tr><tr class=""><td>sc <span class="u">(mm)</span></td>
+            <td class="n">1,2205</td><td class="n">1,220484</td>
+            <td class="n">-0,000016</td>
+            <td class="n">± 0,002</td><td>✓</td></tr><tr class=""><td>sd <span class="u">(mm)</span></td>
+            <td class="n">3,952</td><td class="n">3,952097</td>
+            <td class="n">0,000097</td>
+            <td class="n">± 0,003</td><td>✓</td></tr><tr class=""><td>s <span class="u">(mm)</span></td>
+            <td class="n">5,172</td><td class="n">5,172581</td>
+            <td class="n">0,000581</td>
+            <td class="n">± 0,005</td><td>✓</td></tr>
+    </tbody></table>
+    </article><article class="cas ">
+        <header><span class="id">F-05</span><h4>Coefficients de forme de Ménard et formules réduites de Ed</h4><span class="b ok">Conforme</span></header>
+        <p class="meta">Méthode de Ménard (NF P 94-261, annexe sur les tassements) · Calcul manuel indépendant</p>
+        <dl class="entrees"><dt>L/B</dt><dd>1 ; 2 ; 4 ; 20</dd><dt>Profil</dt><dd>EM = 10 MPa, essais de 1 à 9 m puis de 1 à 8 m, semelle B = 2 m à D = 1 m</dd></dl>
+        <p class="lbl">Calcul manuel</p><ol class="calc"><li>Tableau : L/B = 1 → λc 1,10 / λd 1,12 ; 2 → 1,20 / 1,53 ; 3 → 1,30 / 1,78 ; 5 → 1,40 / 2,14 ; 20 → 1,50 / 2,65</li><li>L/B = 4 : interpolation entre 3 et 5 → λd = (1,78 + 2,14) / 2 = 1,96</li><li>Essais jusqu&#39;à 9 m : tranches 1 à 8 connues (milieu de la 8e à 8,5 m) → 3,6/Ed = 1/10 + 1/8,5 + 1/10 + 1/25 = 0,357647 → Ed = 10,0658 MPa</li><li>Essais jusqu&#39;à 8 m : la 8e tranche manque → 3,2/Ed = 1/10 + 1/8,5 + 1/10 = 0,317647 → Ed = 10,0741 MPa</li></ol>
+        <table class="vals"><thead><tr><th>Grandeur</th><th class="n">Attendu</th><th class="n">Obtenu</th><th class="n">Écart</th><th class="n">Tolérance</th><th></th></tr></thead><tbody>
+        <tr class=""><td>λd L/B = 1</td>
+            <td class="n">1,12</td><td class="n">1,12</td>
+            <td class="n">0</td>
+            <td class="n">± 0</td><td>✓</td></tr><tr class=""><td>λd L/B = 2</td>
+            <td class="n">1,53</td><td class="n">1,53</td>
+            <td class="n">0</td>
+            <td class="n">± 0</td><td>✓</td></tr><tr class=""><td>λd L/B = 4</td>
+            <td class="n">1,96</td><td class="n">1,96</td>
+            <td class="n">0</td>
+            <td class="n">± 0</td><td>✓</td></tr><tr class=""><td>λd L/B = 20</td>
+            <td class="n">2,65</td><td class="n">2,65</td>
+            <td class="n">0</td>
+            <td class="n">± 0</td><td>✓</td></tr><tr class=""><td>Ed (formule 3,6) <span class="u">(MPa)</span></td>
+            <td class="n">10,0658</td><td class="n">10,065789</td>
+            <td class="n">-0,000011</td>
+            <td class="n">± 0,0005</td><td>✓</td></tr><tr class=""><td>Ed (formule 3,2) <span class="u">(MPa)</span></td>
+            <td class="n">10,0741</td><td class="n">10,074074</td>
+            <td class="n">-0,000026</td>
+            <td class="n">± 0,0005</td><td>✓</td></tr>
+    </tbody></table>
+    </article>
+        </section>
+        <section>
+            <h3>GéoPressio — Dépouillement</h3>
+            <article class="cas ">
+        <header><span class="id">P-01</span><h4>Corrections de pression (membrane, hydrostatique) et de volume</h4><span class="b ok">Conforme</span></header>
+        <p class="meta">NF EN ISO 22476-4 · Calcul manuel indépendant</p>
+        <dl class="entrees"><dt>Lecture</dt><dd>pr = 0,5 MPa ; V60 = 300 cm³ ; V30 = 298 cm³</dd><dt>Essai</dt><dd>z = 3 m ; manomètre 1 m au-dessus du sol</dd><dt>Étalonnages</dt><dd>a = 10 cm³/MPa ; membrane 0 MPa à 0 cm³, 0,07 MPa à 700 cm³</dd></dl>
+        <p class="lbl">Calcul manuel</p><ol class="calc"><li>V60 = 300 − 10 × 0,5 = 295 cm³ ; V30 = 298 − 5 = 293 cm³ ; fluage ΔV60/30 = 2 cm³</li><li>pe(295) = 0,07 × 295 / 700 = 0,0295 MPa</li><li>ph = 0,00981 × (3 + 1) = 0,03924 MPa</li><li>p = 0,5 + 0,03924 − 0,0295 = 0,50974 MPa</li></ol>
+        <table class="vals"><thead><tr><th>Grandeur</th><th class="n">Attendu</th><th class="n">Obtenu</th><th class="n">Écart</th><th class="n">Tolérance</th><th></th></tr></thead><tbody>
+        <tr class=""><td>V60 corrigé <span class="u">(cm³)</span></td>
+            <td class="n">295</td><td class="n">295</td>
+            <td class="n">0</td>
+            <td class="n">± 0</td><td>✓</td></tr><tr class=""><td>Fluage <span class="u">(cm³)</span></td>
+            <td class="n">2</td><td class="n">2</td>
+            <td class="n">0</td>
+            <td class="n">± 0</td><td>✓</td></tr><tr class=""><td>p corrigée <span class="u">(MPa)</span></td>
+            <td class="n">0,50974</td><td class="n">0,50974</td>
+            <td class="n">0</td>
+            <td class="n">± 0,000001</td><td>✓</td></tr>
+    </tbody></table>
+    </article><article class="cas ">
+        <header><span class="id">P-02</span><h4>Module EM, pression de fluage, pression limite par l&#39;inverse du volume</h4><span class="b ok">Conforme</span></header>
+        <p class="meta">NF EN ISO 22476-4 · Calcul manuel indépendant</p>
+        <dl class="entrees"><dt>Essai</dt><dd>z = 3 m ; Vs = 535 cm³ ; lectures déjà corrigées ; γ = 20 kN/m³, K0 = 0,5, pas de nappe</dd><dt>Paliers (MPa ; cm³)</dt><dd>0,025 ; 95 · 0,05 ; 140 · 0,10 ; 160 · 0,15 ; 172 · 0,20 ; 184 · 0,25 ; 196 · 0,30 ; 208 · 0,35 ; 220 · 0,5 ; 300 · 0,6 ; 400</dd></dl>
+        <p class="lbl">Calcul manuel</p><ol class="calc"><li>Pentes ΔV/Δp : 1 800 ; 400 ; puis 240 cm³/MPa de 0,10 à 0,35 MPa ; 533 ; 1 000 → phase pseudo-élastique = paliers 3 à 8</li><li>Vm = (160 + 220) / 2 = 190 cm³ ; EM = 2,66 × (535 + 190) × 0,25 / 60 = 8,0354 MPa</li><li>pf = fin de la phase pseudo-élastique = 0,35 MPa</li><li>VL = Vs + 2·V1 = 535 + 2 × 160 = 855 cm³</li><li>Droite p = a + b/V par (0,5 ; 300) et (0,6 ; 400) : b = 0,1 / (1/400 − 1/300) = −120 ; a = 0,6 + 120/400 = 0,9</li><li>pl = 0,9 − 120 / 855 = 0,75965 MPa</li><li>p0 = K0 × γ × z = 0,5 × 0,06 = 0,03 MPa ; p*l = 0,72965 MPa ; EM/p*l = 11,01</li></ol>
+        <table class="vals"><thead><tr><th>Grandeur</th><th class="n">Attendu</th><th class="n">Obtenu</th><th class="n">Écart</th><th class="n">Tolérance</th><th></th></tr></thead><tbody>
+        <tr class=""><td>Premier palier pseudo-élastique (indice)</td>
+            <td class="n">2</td><td class="n">2</td>
+            <td class="n">0</td>
+            <td class="n">± 0</td><td>✓</td></tr><tr class=""><td>Dernier palier pseudo-élastique (indice)</td>
+            <td class="n">7</td><td class="n">7</td>
+            <td class="n">0</td>
+            <td class="n">± 0</td><td>✓</td></tr><tr class=""><td>EM <span class="u">(MPa)</span></td>
+            <td class="n">8,0354</td><td class="n">8,035417</td>
+            <td class="n">0,000017</td>
+            <td class="n">± 0,0001</td><td>✓</td></tr><tr class=""><td>pf <span class="u">(MPa)</span></td>
+            <td class="n">0,35</td><td class="n">0,35</td>
+            <td class="n">0</td>
+            <td class="n">± 0</td><td>✓</td></tr><tr class=""><td>pl <span class="u">(MPa)</span></td>
+            <td class="n">0,75965</td><td class="n">0,759649</td>
+            <td class="n">-0,000001</td>
+            <td class="n">± 0,00001</td><td>✓</td></tr><tr class=""><td>p0 <span class="u">(MPa)</span></td>
+            <td class="n">0,03</td><td class="n">0,03</td>
+            <td class="n">0</td>
+            <td class="n">± 0</td><td>✓</td></tr><tr class=""><td>p*l <span class="u">(MPa)</span></td>
+            <td class="n">0,72965</td><td class="n">0,729649</td>
+            <td class="n">-0,000001</td>
+            <td class="n">± 0,00001</td><td>✓</td></tr><tr class=""><td>EM/p*l</td>
+            <td class="n">11,01</td><td class="n">11,012713</td>
+            <td class="n">0,002713</td>
+            <td class="n">± 0,01</td><td>✓</td></tr>
+    </tbody></table>
+    </article><article class="cas ">
+        <header><span class="id">P-03</span><h4>Pression limite atteinte pendant l&#39;essai et p0 sous la nappe</h4><span class="b ok">Conforme</span></header>
+        <p class="meta">NF EN ISO 22476-4 · Calcul manuel indépendant</p>
+        <dl class="entrees"><dt>Essai</dt><dd>paliers de P-02 prolongés par 0,7 MPa ; 600 cm³ et 0,75 MPa ; 900 cm³</dd><dt>p0</dt><dd>z = 6 m, nappe à 2 m, γ = 20 kN/m³, K0 = 0,5</dd></dl>
+        <p class="lbl">Calcul manuel</p><ol class="calc"><li>VL = 855 cm³ atteint entre 600 et 900 cm³ : pl = 0,7 + (855 − 600) × 0,05 / 300 = 0,7425 MPa</li><li>σv = 20 × 6 / 1 000 = 0,12 MPa ; u = 0,00981 × 4 = 0,03924 MPa</li><li>p0 = 0,5 × (0,12 − 0,03924) + 0,03924 = 0,07962 MPa</li></ol>
+        <table class="vals"><thead><tr><th>Grandeur</th><th class="n">Attendu</th><th class="n">Obtenu</th><th class="n">Écart</th><th class="n">Tolérance</th><th></th></tr></thead><tbody>
+        <tr class=""><td>pl <span class="u">(MPa)</span></td>
+            <td class="n">0,7425</td><td class="n">0,7425</td>
+            <td class="n">0</td>
+            <td class="n">± 0</td><td>✓</td></tr><tr class=""><td>p0 sous nappe <span class="u">(MPa)</span></td>
+            <td class="n">0,07962</td><td class="n">0,07962</td>
+            <td class="n">0</td>
+            <td class="n">± 0,000001</td><td>✓</td></tr>
+    </tbody></table>
+    </article>
+        </section>
+        <section>
+            <h3>GéoPieu — Portance axiale</h3>
+            <article class="cas ">
+        <header><span class="id">D-01</span><h4>Pieu foré simple dans une argile homogène</h4><span class="b ok">Conforme</span></header>
+        <p class="meta">NF P 94-262 · Calcul manuel indépendant</p>
+        <dl class="entrees"><dt>Pieu</dt><dd>foré simple (classe 1), circulaire B = 0,6 m, frottement de 0 à D = 10 m</dd><dt>Sol</dt><dd>argile de 0 à 15 m, p*l = 1,0 MPa constante</dd><dt>Charges</dt><dd>ELU fondamental 800 kN ; ELU accidentel −400 kN (traction) ; ELS car. 600 kN ; ELS qp 500 kN</dd></dl>
+        <p class="lbl">Calcul manuel</p><ol class="calc"><li>fsol = (0,003 × 1 + 0,04)(1 − e^−3,5) = 0,0417015 MPa ; qs = 1,1 × 41,70 = 45,87 kPa &lt; 90</li><li>P = π × 0,6 = 1,884956 m ; Rs = 1,884956 × 10 × 45,8717 = 864,66 kN</li><li>a = max(0,3 ; 0,5) = 0,5 m ; zone 9,5 à 11,5 m ; p*le = 1,0 MPa</li><li>hD = 10 B = 6 m ; Def = (1 MPa × 6 m) / 1 MPa = 6 m ; Def/B = 10 ≥ 5 → kp = kp,max (classe 1, argile) = 1,15</li><li>Ab = 0,2827433 m² ; Rb = 0,2827433 × 1150 = 325,15 kN</li><li>Rc;k = (325,15 + 864,66) / (1,15 × 1,1) = 1189,81 / 1,265 = 940,57 kN ; ELU : 940,57 / 1,1 = 855,06 kN</li><li>Rb;k = 257,04 ; Rs;k = 683,52 ; Rc;cr;k = 0,5 × 257,04 + 0,7 × 683,52 = 606,99 kN ; ELS car. : / 0,9 = 674,43 ; ELS qp : / 1,1 = 551,81</li><li>Rt;k = 864,66 / (1,4 × 1,1) = 561,47 kN ; ELU accidentel : / 1,05 = 534,73 kN</li></ol>
+        <table class="vals"><thead><tr><th>Grandeur</th><th class="n">Attendu</th><th class="n">Obtenu</th><th class="n">Écart</th><th class="n">Tolérance</th><th></th></tr></thead><tbody>
+        <tr class=""><td>Rs <span class="u">(kN)</span></td>
+            <td class="n">864,66</td><td class="n">864,660491</td>
+            <td class="n">0,000491</td>
+            <td class="n">± 0,01</td><td>✓</td></tr><tr class=""><td>kp</td>
+            <td class="n">1,15</td><td class="n">1,15</td>
+            <td class="n">0</td>
+            <td class="n">± 0</td><td>✓</td></tr><tr class=""><td>Rb <span class="u">(kN)</span></td>
+            <td class="n">325,15</td><td class="n">325,15484</td>
+            <td class="n">0,00484</td>
+            <td class="n">± 0,01</td><td>✓</td></tr><tr class=""><td>Rc;k <span class="u">(kN)</span></td>
+            <td class="n">940,57</td><td class="n">940,565479</td>
+            <td class="n">-0,004521</td>
+            <td class="n">± 0,01</td><td>✓</td></tr><tr class=""><td>Rc;d ELU fondamental <span class="u">(kN)</span></td>
+            <td class="n">855,06</td><td class="n">855,059526</td>
+            <td class="n">-0,000474</td>
+            <td class="n">± 0,01</td><td>✓</td></tr><tr class=""><td>Rc;cr;k <span class="u">(kN)</span></td>
+            <td class="n">606,99</td><td class="n">606,987956</td>
+            <td class="n">-0,002044</td>
+            <td class="n">± 0,01</td><td>✓</td></tr><tr class=""><td>Rc;d ELS caractéristique <span class="u">(kN)</span></td>
+            <td class="n">674,43</td><td class="n">674,431062</td>
+            <td class="n">0,001062</td>
+            <td class="n">± 0,01</td><td>✓</td></tr><tr class=""><td>Rc;d ELS quasi-permanent <span class="u">(kN)</span></td>
+            <td class="n">551,81</td><td class="n">551,807232</td>
+            <td class="n">-0,002768</td>
+            <td class="n">± 0,01</td><td>✓</td></tr><tr class=""><td>Rt;d ELU accidentel <span class="u">(kN)</span></td>
+            <td class="n">534,73</td><td class="n">534,731287</td>
+            <td class="n">0,001287</td>
+            <td class="n">± 0,01</td><td>✓</td></tr>
+    </tbody></table>
+    </article><article class="cas ">
+        <header><span class="id">D-02</span><h4>Écrêtement de p*l et kp interpolé (tarière creuse dans un sable)</h4><span class="b ok">Conforme</span></header>
+        <p class="meta">NF P 94-262 · Calcul manuel indépendant</p>
+        <dl class="entrees"><dt>Pieu</dt><dd>foré tarière creuse (classe 2), circulaire B = 0,5 m, D = 6 m</dd><dt>Sol</dt><dd>argile 0–4 m puis sable 4–12 m</dd><dt>p*l (MPa) à z = 1 … 8 m</dt><dd>0,5 · 0,5 · 0,6 · 0,8 · 1,5 · 2,0 · 4,0 · 1,2</dd></dl>
+        <p class="lbl">Calcul manuel</p><ol class="calc"><li>a = 0,5 m ; ancrage h = 2 m → b = 0,5 m ; zone de pointe 5,5 à 7,5 m</li><li>Moyenne brute : [0,9375 + 3 + 1,65] / 2 = 2,79375 MPa ; écrêtement à 1,3 × 2,79375 = 3,631875 MPa</li><li>Pic tronqué entre z = 6,81594 et 7,13147 m (hauteur 0,368125) : aire retirée 0,058079 → p*le = 5,529421 / 2 = 2,764711 MPa</li><li>Def : intégrale de 1 à 6 m (hD = 10 B = 5 m) = 0,5 + 0,55 + 0,7 + 1,15 + 1,75 = 4,65 → Def = 1,68191 m ; Def/B = 3,3638</li><li>kp,max (classe 2, sable) = 2,0 → kp = 1 + 1,0 × 3,3638 / 5 = 1,67276</li><li>qb = 1,67276 × 2,764711 = 4,62470 MPa ; Ab = 0,1963495 m² → Rb = 908,05 kN</li></ol>
+        <table class="vals"><thead><tr><th>Grandeur</th><th class="n">Attendu</th><th class="n">Obtenu</th><th class="n">Écart</th><th class="n">Tolérance</th><th></th></tr></thead><tbody>
+        <tr class=""><td>p*l moyenne brute <span class="u">(MPa)</span></td>
+            <td class="n">2,79375</td><td class="n">2,79375</td>
+            <td class="n">0</td>
+            <td class="n">± 0,000001</td><td>✓</td></tr><tr class=""><td>p*le écrêtée <span class="u">(MPa)</span></td>
+            <td class="n">2,764711</td><td class="n">2,76469</td>
+            <td class="n">-0,000021</td>
+            <td class="n">± 0,0005</td><td>✓</td></tr><tr class=""><td>Def <span class="u">(m)</span></td>
+            <td class="n">1,68191</td><td class="n">1,681925</td>
+            <td class="n">0,000015</td>
+            <td class="n">± 0,001</td><td>✓</td></tr><tr class=""><td>kp</td>
+            <td class="n">1,67276</td><td class="n">1,67277</td>
+            <td class="n">0,00001</td>
+            <td class="n">± 0,001</td><td>✓</td></tr><tr class=""><td>Rb <span class="u">(kN)</span></td>
+            <td class="n">908,05</td><td class="n">908,055758</td>
+            <td class="n">0,005758</td>
+            <td class="n">± 0,2</td><td>✓</td></tr>
+    </tbody></table>
+    </article><article class="cas ">
+        <header><span class="id">D-03</span><h4>Frottement plafonné, couche neutralisée et pieu en traction</h4><span class="b ok">Conforme</span></header>
+        <p class="meta">NF P 94-262 · Calcul manuel indépendant</p>
+        <dl class="entrees"><dt>Pieu</dt><dd>foré simple (classe 1), circulaire B = 0,8 m, D = 8 m</dd><dt>Sol</dt><dd>remblai 0–2 m (frottement négligé, saisi « argile ») puis craie 2–20 m, p*l = 5 MPa constante</dd><dt>Charge</dt><dd>ELU fondamental −1 500 kN (traction)</dd></dl>
+        <p class="lbl">Calcul manuel</p><ol class="calc"><li>fsol craie (5 MPa) = (0,04 + 0,08)(1 − e^−15) = 0,12 MPa ; α·fsol = 1,8 × 120 = 216 kPa &gt; qs,max = 200 → qs = 200 kPa</li><li>Rs = π × 0,8 × 6 × 200 = 3 015,93 kN (remblai : 0)</li><li>Def/B = (8 × 5 / 5) / 0,8 = 10 → kp = kp,max (classe 1, craie) = 1,45 ; Rb = 0,5026548 × 1,45 × 5 000 = 3 644,25 kN</li><li>Rt;k = 3 015,93 / 1,54 = 1 958,39 kN ; Rt;d = 1 958,39 / 1,15 = 1 702,95 kN ≥ 1 500 → vérifié</li></ol>
+        <table class="vals"><thead><tr><th>Grandeur</th><th class="n">Attendu</th><th class="n">Obtenu</th><th class="n">Écart</th><th class="n">Tolérance</th><th></th></tr></thead><tbody>
+        <tr class=""><td>Rs <span class="u">(kN)</span></td>
+            <td class="n">3 015,93</td><td class="n">3 015,928947</td>
+            <td class="n">-0,001053</td>
+            <td class="n">± 0,01</td><td>✓</td></tr><tr class=""><td>Rb <span class="u">(kN)</span></td>
+            <td class="n">3 644,25</td><td class="n">3 644,247478</td>
+            <td class="n">-0,002522</td>
+            <td class="n">± 0,01</td><td>✓</td></tr><tr class=""><td>Rt;k <span class="u">(kN)</span></td>
+            <td class="n">1 958,39</td><td class="n">1 958,39542</td>
+            <td class="n">0,00542</td>
+            <td class="n">± 0,01</td><td>✓</td></tr><tr class=""><td>Rt;d ELU fondamental <span class="u">(kN)</span></td>
+            <td class="n">1 702,95</td><td class="n">1 702,952539</td>
+            <td class="n">0,002539</td>
+            <td class="n">± 0,01</td><td>✓</td></tr><tr class=""><td>Vérification</td>
+            <td class="n">oui</td><td class="n">oui</td>
+            <td class="n">—</td>
+            <td class="n">exact</td><td>✓</td></tr>
+    </tbody></table>
+    </article>
+        </section>
+
+    <h2>4. Cas publiés</h2>
+    <p>Aucun cas publié n'a encore été saisi. Ils s'ajoutent dans <code>validation/cas-publies.js</code> avec leur référence exacte (ouvrage, édition, page) ; le dossier calcule alors l'écart entre le logiciel et la valeur publiée.</p>
+    <p>Sources à privilégier : exemples d'application de la norme NF P 94-261, ouvrages de référence sur le calcul des fondations, guide technique GTR (classification des matériaux), et notes de calcul ou rapports d'essais réels du bureau d'études, anonymisés.</p>
+
+    <h2>5. Valeurs de norme à confirmer</h2>
+    <p>0 sur 32 confirmées. Chaque ligne se coche dans <code>validation/points-norme.js</code> en indiquant la source.</p>
+    <table class="todo"><thead><tr><th>Module</th><th>Valeur programmée</th><th>Emplacement</th><th>État</th></tr></thead><tbody>
+        <tr><td>GéoLab</td><td>Seuils de classe A1 à A4 (Ip 12/25/40, VBS 2,5/6/8) et priorité de Ip sur VBS</td><td class="small">geolab.js — classeA()</td><td><span class="b ko" style="background:var(--warnbg);color:var(--warn)">À confirmer</span></td></tr><tr><td>GéoLab</td><td>Seuils B1 à B6 et D1 à D3 (80 µm 12/35 %, 2 mm 70 %, VBS 0,1/0,2/1,5, Ip 12)</td><td class="small">geolab.js — SEUILS</td><td><span class="b ko" style="background:var(--warnbg);color:var(--warn)">À confirmer</span></td></tr><tr><td>GéoLab</td><td>Limite C1 / C2 (fraction 0/50 entre 60 et 80 %) et traitement de la zone intermédiaire</td><td class="small">geolab.js — SEUILS.c1, c2</td><td><span class="b ko" style="background:var(--warnbg);color:var(--warn)">À confirmer</span></td></tr><tr><td>GéoLab</td><td>Bornes d&#39;état hydrique A1, A2, A3 (IPI, Ic, w/wOPN)</td><td class="small">geolab.js — ETATS</td><td><span class="b ko" style="background:var(--warnbg);color:var(--warn)">À confirmer</span></td></tr><tr><td>GéoLab</td><td>Bornes d&#39;état hydrique B2, B4, B5, B6</td><td class="small">geolab.js — ETATS</td><td><span class="b ko" style="background:var(--warnbg);color:var(--warn)">À confirmer</span></td></tr><tr><td>GéoLab</td><td>Sous-classes mécaniques (FS ≤ 60 ; LA et MDE ≤ 45) et classes concernées</td><td class="small">geolab.js — sousClasseMeca()</td><td><span class="b ko" style="background:var(--warnbg);color:var(--warn)">À confirmer</span></td></tr><tr><td>GéoLab</td><td>Définition retenue pour Dmax (plus petit tamis à 100 % de passant)</td><td class="small">geolab.js — analyseGranulo()</td><td><span class="b ko" style="background:var(--warnbg);color:var(--warn)">À confirmer</span></td></tr><tr><td>GéoLab</td><td>Édition de la norme et du guide GTR applicable (1992 ou révision ultérieure)</td><td class="small">ensemble du module</td><td><span class="b ko" style="background:var(--warnbg);color:var(--warn)">À confirmer</span></td></tr><tr><td>GéoPressio</td><td>Formule EM = 2(1 + ν)(Vs + Vm)·Δp/ΔV avec ν = 0,33, Δp et ΔV pris aux bornes de la phase pseudo-élastique</td><td class="small">geopressio.js — depouiller()</td><td><span class="b ko" style="background:var(--warnbg);color:var(--warn)">À confirmer</span></td></tr><tr><td>GéoPressio</td><td>Corrections : p = pr + ph − pe(V) et V = Vr − a·pr ; ph = γw·(z + hauteur du manomètre)</td><td class="small">geopressio.js — corriger()</td><td><span class="b ko" style="background:var(--warnbg);color:var(--warn)">À confirmer</span></td></tr><tr><td>GéoPressio</td><td>Pression limite conventionnelle au volume injecté VL = Vs + 2·V1 et extrapolation par l&#39;inverse du volume (4 derniers paliers au-delà de pf)</td><td class="small">geopressio.js — depouiller()</td><td><span class="b ko" style="background:var(--warnbg);color:var(--warn)">À confirmer</span></td></tr><tr><td>GéoPressio</td><td>pf prise à la fin de la phase pseudo-élastique (sinon saisie à partir de la courbe de fluage)</td><td class="small">geopressio.js — depouiller()</td><td><span class="b ko" style="background:var(--warnbg);color:var(--warn)">À confirmer</span></td></tr><tr><td>GéoPressio</td><td>p0 = K0·(σv − u) + u avec K0 = 0,5 par défaut</td><td class="small">geopressio.js — depouiller()</td><td><span class="b ko" style="background:var(--warnbg);color:var(--warn)">À confirmer</span></td></tr><tr><td>GéoPressio</td><td>Volume Vs = 535 cm³ par défaut (sonde Ø 60 mm) et critère de choix automatique de la phase pseudo-élastique (pente ≤ 1,5 × pente minimale)</td><td class="small">geopressio.js — VS_DEFAUT, phaseAuto()</td><td><span class="b ko" style="background:var(--warnbg);color:var(--warn)">À confirmer</span></td></tr><tr><td>GéoFond</td><td>Coefficients a, b, c de kp pour les 4 catégories de sol et kp0 = 0,8</td><td class="small">geofond.js — KP, KP0</td><td><span class="b ko" style="background:var(--warnbg);color:var(--warn)">À confirmer</span></td></tr><tr><td>GéoFond</td><td>Facteur de modèle γR;d;v = 1,2 (méthode pressiométrique)</td><td class="small">geofond.js — GAMMA_RDV</td><td><span class="b ko" style="background:var(--warnbg);color:var(--warn)">À confirmer</span></td></tr><tr><td>GéoFond</td><td>Facteurs γR;v : 1,4 (ELU fondamental), 1,2 (accidentel), 2,3 (ELS)</td><td class="small">geofond.js — COMBINAISONS</td><td><span class="b ko" style="background:var(--warnbg);color:var(--warn)">À confirmer</span></td></tr><tr><td>GéoFond</td><td>Surface comprimée minimale : 1/15 (ELU), 75 % (ELS caractéristique), 100 % (ELS quasi-permanent)</td><td class="small">geofond.js — COMBINAISONS</td><td><span class="b ko" style="background:var(--warnbg);color:var(--warn)">À confirmer</span></td></tr><tr><td>GéoFond</td><td>Terme R₀ = A&#39;·q₀ dans la vérification Vd − R₀ ≤ Rv;d</td><td class="small">geofond.js — calculer()</td><td><span class="b ko" style="background:var(--warnbg);color:var(--warn)">À confirmer</span></td></tr><tr><td>GéoFond</td><td>Zone de calcul de p*le (D à D + 1,5 B) et origine de l&#39;intégrale de De</td><td class="small">geofond.js — pressionEquivalente(), encastrementEquivalent()</td><td><span class="b ko" style="background:var(--warnbg);color:var(--warn)">À confirmer</span></td></tr><tr><td>GéoFond</td><td>Coefficient iδ = (1 − 2δ/π)² pour sols fins et roches</td><td class="small">geofond.js — inclinaison()</td><td><span class="b ko" style="background:var(--warnbg);color:var(--warn)">À confirmer</span></td></tr><tr><td>GéoFond</td><td>Tableau des coefficients de forme λc, λd et B0 = 0,6 m</td><td class="small">geofond.js — LAMBDA, B0</td><td><span class="b ko" style="background:var(--warnbg);color:var(--warn)">À confirmer</span></td></tr><tr><td>GéoFond</td><td>Tableau du coefficient rhéologique α selon le sol et EM/p*l</td><td class="small">geofond.js — ALPHA</td><td><span class="b ko" style="background:var(--warnbg);color:var(--warn)">À confirmer</span></td></tr><tr><td>GéoFond</td><td>Formules de Ed réduites (3,6 et 3,2) quand le profil est trop court</td><td class="small">geofond.js — modulesMenard()</td><td><span class="b ko" style="background:var(--warnbg);color:var(--warn)">À confirmer</span></td></tr><tr><td>GéoPieu</td><td>Tableau kp,max par classe de pieu (1 à 4) et par sol (6 familles)</td><td class="small">geopieu.js — KPMAX</td><td><span class="b ko" style="background:var(--warnbg);color:var(--warn)">À confirmer</span></td></tr><tr><td>GéoPieu</td><td>Loi kp = 1 + (kp,max − 1)·(Def/B)/5, plafonnée pour Def/B ≥ 5, et hauteur hD = 10 B</td><td class="small">geopieu.js — calculer(), HD_SUR_B, DEF_B_LIM</td><td><span class="b ko" style="background:var(--warnbg);color:var(--warn)">À confirmer</span></td></tr><tr><td>GéoPieu</td><td>Zone de pointe D − b à D + 3a avec a = max(B/2 ; 0,5 m), b = min(a ; h) et écrêtement à 1,3 × la moyenne</td><td class="small">geopieu.js — calculer(), ECRETEMENT</td><td><span class="b ko" style="background:var(--warnbg);color:var(--warn)">À confirmer</span></td></tr><tr><td>GéoPieu</td><td>Courbes fsol = (a·p*l + b)(1 − e^−c·p*l) : coefficients a, b, c des 6 familles de sol</td><td class="small">geopieu.js — FSOL</td><td><span class="b ko" style="background:var(--warnbg);color:var(--warn)">À confirmer</span></td></tr><tr><td>GéoPieu</td><td>Coefficients α pieu-sol et qs,max des 6 catégories programmées (FS, FB, FTR, FTC, VM, BPF) et classes associées</td><td class="small">geopieu.js — CATEGORIES</td><td><span class="b ko" style="background:var(--warnbg);color:var(--warn)">À confirmer</span></td></tr><tr><td>GéoPieu</td><td>Facteurs de modèle γR;d1 = 1,15 (compression) / 1,4 (traction) et γR;d2 = 1,1</td><td class="small">geopieu.js — GAMMA_RD1, GAMMA_RD2</td><td><span class="b ko" style="background:var(--warnbg);color:var(--warn)">À confirmer</span></td></tr><tr><td>GéoPieu</td><td>Facteurs γt et γs;t : 1,1 / 1,15 (ELU fondamental), 1,0 / 1,05 (accidentel), 0,9 / 1,1 (ELS car.), 1,1 / 1,5 (ELS qp)</td><td class="small">geopieu.js — COMBINAISONS</td><td><span class="b ko" style="background:var(--warnbg);color:var(--warn)">À confirmer</span></td></tr><tr><td>GéoPieu</td><td>Charge de fluage : 0,5·Rb;k + 0,7·Rs;k (sans refoulement), 0,7·Rb;k + 0,7·Rs;k (avec refoulement), 0,7·Rt;k en traction</td><td class="small">geopieu.js — FLUAGE</td><td><span class="b ko" style="background:var(--warnbg);color:var(--warn)">À confirmer</span></td></tr>
+    </tbody></table>
+
+    <h2>6. Limites du domaine validé</h2>
+    <ul>
+        <li>GéoLab : classes R (roches) et F (sols organiques, matériaux industriels) non traitées ; état hydrique des sols A4 renvoyé à une étude spécifique.</li>
+        <li>GéoPressio : sonde à cellule centrale de volume Vs constant ; pas de dépouillement des cycles de déchargement-rechargement ; choix automatique de la phase pseudo-élastique à valider sur la courbe.</li>
+        <li>GéoFond : méthode pressiométrique seule (pas de méthode pénétrométrique ni c-φ) ; inclinaison sur sols grenus et craies, proximité de talus et semelle circulaire excentrée non programmées.</li>
+        <li>GéoPieu : pieu isolé sous charge axiale, méthode pressiométrique seule ; six catégories de pieux sur les vingt de la norme ; frottement négatif, effets de groupe, charges transversales et tassement non traités.</li>
+    </ul>
+
+    <p class="foot">Dossier généré automatiquement le 19/11/2026 00:04:18 avec Node v24.18.0. Les résultats des logiciels sont une aide au dimensionnement et doivent être validés par un ingénieur.</p>
+</main></body></html>

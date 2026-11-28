@@ -1,0 +1,53 @@
+name: Déploiement Apps Script
+
+# Une version publiée sur GitHub (onglet Releases) met à jour l'application web Apps Script.
+# L'adresse de l'application ne change pas : le déploiement existant reçoit une nouvelle version.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploiement-apps-script
+  cancel-in-progress: false
+
+jobs:
+  deploiement:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Tests et construction (aucun déploiement si un test échoue)
+        run: npm test && npm run validation
+
+      - name: Identifiants clasp
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          SCRIPT_ID: ${{ secrets.APPS_SCRIPT_ID }}
+          DEPLOYMENT_ID: ${{ secrets.APPS_SCRIPT_DEPLOYMENT_ID }}
+        run: |
+          for v in CLASPRC_JSON SCRIPT_ID DEPLOYMENT_ID; do
+            if [ -z "${!v}" ]; then echo "::error::Secret manquant pour $v (voir apps-script/INSTALLATION.md)"; exit 1; fi
+          done
+          printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
+          printf '{"scriptId":"%s","rootDir":"apps-script/dist"}' "$SCRIPT_ID" > .clasp.json
+
+      - name: Envoi des fichiers vers Apps Script
+        run: npx --yes @google/clasp@2.4.2 push --force
+
+      - name: Nouvelle version de l'application web
+        env:
+          DEPLOYMENT_ID: ${{ secrets.APPS_SCRIPT_DEPLOYMENT_ID }}
+          DESCRIPTION: GéoPilot ${{ github.event.release.tag_name || github.sha }}
+        run: npx --yes @google/clasp@2.4.2 deploy --deploymentId "$DEPLOYMENT_ID" --description "$DESCRIPTION"
+
+      - name: Nettoyage des identifiants
+        if: always()
+        run: rm -f "$HOME/.clasprc.json" .clasp.json
