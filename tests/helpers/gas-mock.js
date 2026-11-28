@@ -4,11 +4,18 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-function creerServeur() {
+/**
+ * utilisateurs : lignes de la feuille « Utilisateurs » (sans l'en-tête),
+ * [Identifiant, Nom, Code, Rôle, Actif].
+ */
+function creerServeur({ utilisateurs = [['ADMIN', 'Admin Test', '1234', 'Administrateur', 'Oui']], html = {} } = {}) {
     let n = 0;
     const fichiers = new Map(); // id -> { nom, contenu, corbeille, dossier }
-    const dossiers = new Map(); // id -> nom
+    const dossiers = new Map(); // id -> { nom, parent }
     const proprietes = {};
+    const cache = new Map();
+    const feuilles = new Map(); // nom -> lignes
+    feuilles.set('Utilisateurs', [['Identifiant', 'Nom et prénom', "Code d'accès", 'Rôle', 'Actif'], ...utilisateurs.map(l => l.slice())]);
 
     const fichier = id => {
         const f = fichiers.get(id);
@@ -16,39 +23,70 @@ function creerServeur() {
             getId: () => id, getName: () => f.nom, getUrl: () => 'https://drive.example/' + id,
             isTrashed: () => f.corbeille, setTrashed: v => { f.corbeille = !!v; },
             getBlob: () => ({ getDataAsString: () => f.contenu }),
-            setContent: c => { f.contenu = String(c); }
+            setContent: c => { f.contenu = String(c); },
+            getParents: () => iterateur(f.dossier ? [dossierObj(f.dossier)] : [])
         };
     };
-    const creerFichier = (nom, contenu, dossier = null) => { const id = 'f' + (++n); fichiers.set(id, { nom, contenu: String(contenu), corbeille: false, dossier }); return fichier(id); };
+    const creerFichier = (nom, contenu, dossier) => { const id = 'f' + (++n); fichiers.set(id, { nom, contenu: String(contenu), corbeille: false, dossier }); return fichier(id); };
     const iterateur = list => { let i = 0; return { hasNext: () => i < list.length, next: () => list[i++] }; };
+    function dossierObj(id) {
+        return {
+            getId: () => id, getName: () => dossiers.get(id).nom,
+            createFile: (nom, contenu) => creerFichier(nom, contenu, id),
+            createFolder: nom => { const d = 'd' + (++n); dossiers.set(d, { nom, parent: id }); return dossierObj(d); },
+            getFolders: () => iterateur([...dossiers].filter(([, x]) => x.parent === id).map(([d]) => dossierObj(d))),
+            getFoldersByName: nom => iterateur([...dossiers].filter(([, x]) => x.parent === id && x.nom === nom).map(([d]) => dossierObj(d))),
+            getFiles: () => iterateur([...fichiers].filter(([, f]) => f.dossier === id && !f.corbeille).map(([fid]) => fichier(fid))),
+            getFilesByName: nom => iterateur([...fichiers].filter(([, f]) => f.dossier === id && f.nom === nom).map(([fid]) => fichier(fid)))
+        };
+    }
+
+    // Dossier de l'application et Google Sheet lié
+    const APP = 'd0';
+    dossiers.set(APP, { nom: 'GéoPilot', parent: null });
+    const SHEET = 'sheet1';
+    fichiers.set(SHEET, { nom: 'GéoPilot', contenu: '', corbeille: false, dossier: APP });
+    const feuilleObj = nom => ({
+        getDataRange: () => ({ getValues: () => feuilles.get(nom).map(l => l.slice()) }),
+        appendRow: l => { feuilles.get(nom).push(l); },
+        getRange: () => ({ setValues: v => { feuilles.get(nom).splice(0, 1, ...v); return { setFontWeight: () => {} }; } }),
+        setFrozenRows: () => {}
+    });
+    const classeur = {
+        getId: () => SHEET,
+        getSheetByName: nom => (feuilles.has(nom) ? feuilleObj(nom) : null),
+        insertSheet: nom => { feuilles.set(nom, [[]]); return feuilleObj(nom); }
+    };
 
     const ctx = {
         Logger: { log: () => {} },
         MimeType: { PLAIN_TEXT: 'text/plain' },
-        HtmlService: { createHtmlOutputFromFile: () => { const o = { setTitle: () => o, addMetaTag: () => o }; return o; } },
+        HtmlService: {
+            createHtmlOutputFromFile: nom => { const o = { setTitle: () => o, addMetaTag: () => o, getContent: () => html[nom] || `<html><head></head><body>${nom}</body></html>`, nom }; return o; }
+        },
         PropertiesService: { getScriptProperties: () => ({
             getProperty: k => (k in proprietes ? proprietes[k] : null),
             setProperty: (k, v) => { proprietes[k] = String(v); },
             setProperties: o => { Object.entries(o).forEach(([k, v]) => { proprietes[k] = String(v); }); }
         }) },
+        CacheService: { getScriptCache: () => ({
+            get: k => (cache.has(k) ? cache.get(k) : null),
+            put: (k, v) => { cache.set(k, String(v)); },
+            remove: k => { cache.delete(k); }
+        }) },
         LockService: { getScriptLock: () => ({ waitLock: () => {}, releaseLock: () => {} }) },
-        Utilities: { formatDate: (d) => ctx.__today || d.toISOString().slice(0, 10) },
+        Utilities: { formatDate: (d) => ctx.__today || d.toISOString().slice(0, 10), getUuid: () => 'jeton-' + (++n), sleep: () => {} },
+        SpreadsheetApp: { getActiveSpreadsheet: () => classeur, openById: () => classeur },
         DriveApp: {
             getFileById: id => { if (!fichiers.has(id)) throw new Error('introuvable'); return fichier(id); },
-            createFile: (nom, contenu) => creerFichier(nom, contenu),
-            getFoldersByName: nom => iterateur([...dossiers].filter(([, x]) => x === nom).map(([id]) => dossierObj(id))),
-            createFolder: nom => { const id = 'd' + (++n); dossiers.set(id, nom); return dossierObj(id); }
+            getRootFolder: () => dossierObj(APP)
         }
     };
-    function dossierObj(id) {
-        return {
-            createFile: (nom, contenu) => creerFichier(nom, contenu, id),
-            getFiles: () => iterateur([...fichiers].filter(([, f]) => f.dossier === id && !f.corbeille).map(([fid]) => fichier(fid)))
-        };
-    }
     vm.createContext(ctx);
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', '..', 'apps-script', 'src', 'Code.gs'), 'utf8'), ctx, { filename: 'Code.gs' });
-    return { ctx, fichiers, proprietes, sauvegardes: () => [...fichiers.values()].filter(f => f.dossier && !f.corbeille).map(f => f.nom).sort() };
+    const sauvegardes = () => [...fichiers.values()].filter(f => f.dossier && f.dossier !== APP && !f.corbeille).map(f => f.nom).sort();
+    const connecter = (id = 'ADMIN', code = '1234') => ctx.connexion(id, code, false).token;
+    return { ctx, fichiers, proprietes, cache, feuilles, sauvegardes, connecter, APP, deposer: (nom, contenu) => creerFichier(nom, contenu, APP) };
 }
 
 module.exports = { creerServeur };

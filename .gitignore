@@ -13,3 +13,6 @@ apps-script/dist/
 JApprendsALire/
 Gemini/
 *.docx
+
+# Site GitHub Pages (dépôt séparé)
+pages-site/

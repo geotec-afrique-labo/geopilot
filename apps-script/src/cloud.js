@@ -14,9 +14,20 @@
     if (!(window.google && google.script && google.script.run) || !window.GeoSync) return;
 
     const META_KEY = 'geopilot_cloud_meta';
-    const call = (fn, ...args) => new Promise((ok, ko) => google.script.run.withSuccessHandler(ok).withFailureHandler(ko)[fn](...args));
+    const TOKEN_KEY = 'geopilot_token';
+    const session = window.GEOPILOT_SESSION || { token: null, nom: '', role: '' };
+    const rawCall = (fn, ...args) => new Promise((ok, ko) => google.script.run.withSuccessHandler(ok).withFailureHandler(ko)[fn](...args));
+    const estSession = e => /SESSION_EXPIREE/.test((e && e.message) || String(e));
+    // Toute demande au serveur porte le jeton de session ; session expirée → nouveau code demandé, puis nouvel essai
+    async function call(fn, ...args) {
+        try { return await rawCall(fn, session.token, ...args); } catch (e) {
+            if (!estSession(e)) throw e;
+            await reconnexion(false);
+            return rawCall(fn, session.token, ...args);
+        }
+    }
     const clone = x => JSON.parse(JSON.stringify(x));
-    const st = { ready: false, rev: null, base: null, pending: false, saving: false, again: false, timer: null, retry: null };
+    const st = { ready: false, rev: null, base: null, pending: false, saving: false, again: false, timer: null, retry: null, poll: null, stopped: false };
     const localSave = saveDatabase; // écriture dans le navigateur, fournie par l'application
 
     // ---------- indicateur d'état ----------
@@ -32,6 +43,64 @@
         badge.textContent = txt;
         clearTimeout(hideTimer);
         if (!persist) hideTimer = setTimeout(() => { badge.style.opacity = '0'; }, 2500);
+    }
+
+    // ---------- connexion : session expirée et déconnexion ----------
+    let attente = null; // une seule fenêtre de connexion à la fois
+    function reconnexion(apresDeconnexion) {
+        if (attente) return attente;
+        attente = new Promise(resolve => {
+            const voile = document.createElement('div');
+            voile.style.cssText = 'position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.55);display:grid;place-items:center;padding:16px;font:15px/1.5 system-ui,sans-serif';
+            voile.innerHTML = `<form style="width:100%;max-width:340px;background:#fff;color:#1e293b;border-radius:14px;padding:24px;box-shadow:0 10px 30px rgba(0,0,0,.25)" autocomplete="off">
+                <div style="font-weight:700;font-size:18px;color:#1e4b7a">${apresDeconnexion ? 'Déconnecté' : 'Session expirée'}</div>
+                <p style="margin:4px 0 14px;color:#64748b;font-size:13px">${apresDeconnexion ? 'Saisissez un identifiant et un code pour rouvrir GéoPilot.' : 'Vos modifications sont gardées sur ce poste. Saisissez à nouveau votre code pour continuer.'}</p>
+                <label style="display:block;font-size:13px;font-weight:600;margin-bottom:4px">Identifiant</label>
+                <input name="ident" required style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit">
+                <label style="display:block;font-size:13px;font-weight:600;margin:12px 0 4px">Code d'accès</label>
+                <input name="code" type="password" required inputmode="numeric" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit">
+                <button style="width:100%;margin-top:18px;padding:11px;border:0;border-radius:8px;background:#1e4b7a;color:#fff;font:600 15px system-ui,sans-serif;cursor:pointer">Se connecter</button>
+                <div data-err role="alert" style="display:none;margin-top:12px;padding:8px 10px;border-radius:8px;background:#fff1f2;color:#be123c;font-size:13px"></div>
+            </form>`;
+            const form = voile.querySelector('form'), errBox = voile.querySelector('[data-err]'), btn = voile.querySelector('button');
+            if (!apresDeconnexion && session.id) form.ident.value = session.id;
+            form.addEventListener('submit', ev => {
+                ev.preventDefault();
+                btn.disabled = true; errBox.style.display = 'none';
+                rawCall('connexion', form.ident.value, form.code.value, false).then(r => {
+                    try { sessionStorage.setItem(TOKEN_KEY, r.token); } catch (e) { /* rien */ }
+                    Object.assign(session, { token: r.token, id: r.id, nom: r.nom, role: r.role });
+                    etiquette();
+                    voile.remove(); attente = null; resolve();
+                }).catch(e => {
+                    btn.disabled = false;
+                    errBox.textContent = (e && e.message) || String(e); errBox.style.display = 'block';
+                    form.code.select();
+                });
+            });
+            document.body.appendChild(voile);
+            (form.ident.value ? form.code : form.ident).focus();
+        });
+        return attente;
+    }
+    // Connexion demandée dans la page (déconnexion, ou page ouverte sans session) : la synchronisation repart de zéro
+    async function connecterPuisDemarrer() {
+        await reconnexion(true);
+        Object.assign(st, { ready: false, rev: null, base: null, pending: false, saving: false, again: false, stopped: false });
+        status('Connexion à la base partagée…', 'info', true);
+        start();
+    }
+    async function deconnecter() {
+        if ((st.pending || st.saving) && !confirm('Des modifications ne sont pas encore enregistrées sur le serveur et seront perdues. Se déconnecter quand même ?')) return;
+        st.stopped = true;
+        clearTimeout(st.timer); clearTimeout(st.retry); clearInterval(st.poll);
+        rawCall('deconnexion', session.token).catch(() => {});
+        // Aucune donnée ne reste dans ce navigateur après la déconnexion
+        try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(META_KEY); sessionStorage.removeItem(TOKEN_KEY); } catch (e) { /* rien */ }
+        session.token = null;
+        appData = normalizeData({ currency: appData.currency, projects: [], resources: [] });
+        try { rerender(); } catch (e) { /* rien */ }
+        connecterPuisDemarrer();
     }
 
     // ---------- mémoire locale de la synchronisation ----------
@@ -80,7 +149,7 @@
     };
 
     async function push() {
-        if (!st.ready || !st.pending) return;
+        if (st.stopped || !st.ready || !st.pending) return;
         if (st.saving) { st.again = true; return; }
         st.saving = true;
         clearTimeout(st.retry);
@@ -118,7 +187,7 @@
 
     // ---------- réception des modifications des collègues ----------
     async function refresh() {
-        if (!st.ready || st.pending || st.saving) return;
+        if (st.stopped || !st.ready || st.pending || st.saving) return;
         try {
             const rev = await call('getRev');
             if (rev === st.rev || st.pending || st.saving) return;
@@ -157,18 +226,33 @@
             st.ready = true;
             saveMeta();
             if (st.pending) push(); else status('Base partagée chargée', 'ok');
-            setInterval(refresh, 45000);
-            document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+            clearInterval(st.poll);
+            st.poll = setInterval(refresh, 45000);
+            if (!st.ecoute) { st.ecoute = true; document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); }); }
         } catch (e) {
             console.error('GéoPilot : base partagée inaccessible', e);
             status('Serveur inaccessible : travail sur la copie de ce poste', 'err', true);
-            setTimeout(start, 20000); // nouvel essai
+            if (!st.stopped) st.retry = setTimeout(start, 20000); // nouvel essai
         }
     }
 
+    // ---------- bouton de déconnexion ----------
+    const sortie = document.createElement('button');
+    sortie.type = 'button';
+    sortie.id = 'cloud-logout';
+    sortie.title = 'Se déconnecter';
+    sortie.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:61;display:flex;align-items:center;gap:6px;font:600 11px/1 system-ui,sans-serif;padding:7px 10px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;color:#1e4b7a;box-shadow:0 1px 4px rgba(0,0,0,.15);cursor:pointer';
+    sortie.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg><span></span>';
+    sortie.addEventListener('click', deconnecter);
+    badge.style.bottom = '48px';
+    function etiquette() { sortie.querySelector('span').textContent = session.nom ? session.nom + ' · Déconnexion' : 'Déconnexion'; }
+
     window.addEventListener('DOMContentLoaded', () => {
         booting = false; // ce gestionnaire passe après celui de l'application
+        etiquette();
         document.body.appendChild(badge);
+        document.body.appendChild(sortie);
+        if (!session.token) { connecterPuisDemarrer(); return; } // ouverte sans passer par la page de connexion
         status('Connexion à la base partagée…', 'info', true);
         start();
     });

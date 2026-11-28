@@ -16,7 +16,11 @@ Gestion des projets géotechniques (missions NF P 94-500, sondages, laboratoire,
 1. **Page autonome :** ouvrir [`g_opilot_application_de_gestion_g_otechnique.html`](g_opilot_application_de_gestion_g_otechnique.html) dans un navigateur.
    - Fonctionne hors ligne, grâce au dossier `lib/`.
    - Les données restent dans ce navigateur.
-2. **Application web Google Apps Script :** une base partagée par toute l'équipe sur Google Drive, avec fusion des modifications simultanées et une sauvegarde par jour.
+2. **Application web liée au Google Sheet « GéoPilot » :**
+   - Accès protégé par identifiant et code (feuille « Utilisateurs »).
+   - Une base partagée par toute l'équipe sur Google Drive.
+   - Fusion des modifications simultanées.
+   - Une sauvegarde par jour.
    - Installation : [`apps-script/INSTALLATION.md`](apps-script/INSTALLATION.md).
 
 ## Organisation du dépôt
@@ -25,11 +29,11 @@ Gestion des projets géotechniques (missions NF P 94-500, sondages, laboratoire,
 g_opilot_application_de_gestion_g_otechnique.html   application (interface)
 geolab.js · geopressio.js · geofond.js · geopieu.js  moteurs de calcul (sans interface, testés sous Node)
 lib/                                                  Tailwind, Chart.js, Lucide (copies locales)
-apps-script/src/                                      serveur Apps Script (Code.gs), synchronisation (cloud.js, sync.js)
+apps-script/src/                                      serveur Apps Script (Code.gs), connexion (Login.html), synchronisation (cloud.js, sync.js)
 build/apps-script.js                                  construit apps-script/dist/ (un seul Index.html)
 tests/                                                tests node:test
 validation/                                           cas de vérification et dossier de validation
-.github/workflows/                                    tests à chaque envoi, déploiement Apps Script à chaque version publiée
+.github/workflows/                                    tests à chaque envoi, déploiement Apps Script (manuel)
 ```
 
 ## Commandes
@@ -58,7 +62,7 @@ Construit `apps-script/dist/`.
 
 1. Mettre à jour `version` dans `package.json`.
 2. Envoyer les modifications sur GitHub : le workflow **Tests** doit être vert.
-3. Dans l'onglet **Releases**, publier une version avec le tag correspondant (ex. `v2.5.0`). Le workflow **Déploiement Apps Script** met alors à jour l'application web, après avoir relancé tous les tests.
+3. Mettre à jour l'application web avec `npm run build`, puis `clasp push` et `clasp deploy` (voir [`apps-script/INSTALLATION.md`](apps-script/INSTALLATION.md)).
 
 ## Licence
 

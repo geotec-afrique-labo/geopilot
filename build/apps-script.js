@@ -3,7 +3,8 @@
  * Construit la version Google Apps Script de GéoPilot dans apps-script/dist :
  *   - Index.html      : l'application, avec les moteurs de calcul et la synchronisation intégrés
  *                       (Apps Script ne sert qu'un seul fichier HTML, sans dossier lib)
- *   - Code.gs         : le serveur (base partagée sur Drive)
+ *   - Login.html      : la page de connexion par identifiant et code d'accès
+ *   - Code.gs         : le serveur (connexion, base partagée sur Drive)
  *   - appsscript.json : le manifeste
  * Usage : node build/apps-script.js   (ou npm run build)
  */
@@ -58,6 +59,7 @@ function construire() {
     fs.mkdirSync(DIST, { recursive: true });
     fs.writeFileSync(path.join(DIST, 'Index.html'), html, 'utf8');
     fs.copyFileSync(path.join(SRC, 'Code.gs'), path.join(DIST, 'Code.gs'));
+    fs.copyFileSync(path.join(SRC, 'Login.html'), path.join(DIST, 'Login.html'));
     fs.copyFileSync(path.join(SRC, 'appsscript.json'), path.join(DIST, 'appsscript.json'));
     return { html, taille: Buffer.byteLength(html), dist: DIST, version: pkg.version };
 }

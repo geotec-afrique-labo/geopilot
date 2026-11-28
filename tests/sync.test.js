@@ -36,28 +36,32 @@ test('fusion : rien de modifié ici → base du serveur telle quelle', () => {
 });
 
 test('serveur : base vide, enregistrement, version et conflit', () => {
-    const { ctx } = creerServeur();
-    assert.deepEqual(JSON.parse(JSON.stringify(ctx.loadDb())), { rev: 0, json: null });
-    const r1 = ctx.saveDb(JSON.stringify(base), 0);
+    const s = creerServeur();
+    const t = s.connecter();
+    assert.deepEqual(JSON.parse(JSON.stringify(s.ctx.loadDb(t))), { rev: 0, json: null });
+    const r1 = s.ctx.saveDb(t, JSON.stringify(base), 0);
     assert.equal(r1.conflict, false); assert.equal(r1.rev, 1);
-    assert.equal(ctx.getRev(), 1);
-    assert.equal(JSON.parse(ctx.loadDb().json).projects.length, 3);
-    const r2 = ctx.saveDb(JSON.stringify({ ...base, projects: [] }), 0); // version de base périmée
+    assert.equal(s.ctx.getRev(t), 1);
+    assert.equal(JSON.parse(s.ctx.loadDb(t).json).projects.length, 3);
+    const r2 = s.ctx.saveDb(t, JSON.stringify({ ...base, projects: [] }), 0); // version de base périmée
     assert.equal(r2.conflict, true); assert.equal(r2.rev, 1);
     assert.equal(JSON.parse(r2.json).projects.length, 3, 'la base n\'a pas été écrasée');
-    assert.throws(() => ctx.saveDb('{"x":1}', 1), /Format de base invalide/);
-    assert.throws(() => ctx.saveDb('pas du json', 1));
+    assert.throws(() => s.ctx.saveDb(t, '{"x":1}', 1), /Format de base invalide/);
+    assert.throws(() => s.ctx.saveDb(t, 'pas du json', 1));
+    // la base est rangée dans le dossier du Sheet
+    assert.equal(s.fichiers.get(s.proprietes.DB_FILE_ID).dossier, s.APP);
 });
 
 test('serveur : une sauvegarde par jour, 60 conservées', () => {
     const s = creerServeur();
+    const t = s.connecter();
     let rev = 0;
     s.ctx.__today = '2026-01-01';
-    rev = s.ctx.saveDb(JSON.stringify(base), rev).rev; // base vide : pas de copie
-    rev = s.ctx.saveDb(JSON.stringify(base), rev).rev; // même jour : une seule copie
-    rev = s.ctx.saveDb(JSON.stringify(base), rev).rev;
+    rev = s.ctx.saveDb(t, JSON.stringify(base), rev).rev; // base vide : pas de copie
+    rev = s.ctx.saveDb(t, JSON.stringify(base), rev).rev; // même jour : une seule copie
+    rev = s.ctx.saveDb(t, JSON.stringify(base), rev).rev;
     assert.deepEqual(s.sauvegardes(), ['GeoPilot-2026-01-01.json']);
-    for (let j = 2; j <= 70; j++) { s.ctx.__today = `2026-03-${String(j).padStart(2, '0')}`; rev = s.ctx.saveDb(JSON.stringify(base), rev).rev; }
+    for (let j = 2; j <= 70; j++) { s.ctx.__today = `2026-03-${String(j).padStart(2, '0')}`; rev = s.ctx.saveDb(t, JSON.stringify(base), rev).rev; }
     const list = s.sauvegardes();
     assert.equal(list.length, 60);
     assert.equal(list[list.length - 1], 'GeoPilot-2026-03-70.json');
@@ -65,11 +69,62 @@ test('serveur : une sauvegarde par jour, 60 conservées', () => {
 
 test('serveur : fichier de base supprimé du Drive → recréé', () => {
     const s = creerServeur();
-    s.ctx.saveDb(JSON.stringify(base), 0);
+    const t = s.connecter();
+    s.ctx.saveDb(t, JSON.stringify(base), 0);
     const id = s.proprietes.DB_FILE_ID;
     s.fichiers.get(id).corbeille = true;
-    assert.equal(s.ctx.loadDb().json, null);
-    const r = s.ctx.saveDb(JSON.stringify(base), s.ctx.loadDb().rev);
+    assert.equal(s.ctx.loadDb(t).json, null);
+    const r = s.ctx.saveDb(t, JSON.stringify(base), s.ctx.loadDb(t).rev);
     assert.equal(r.conflict, false); assert.equal(r.rev, 2);
     assert.notEqual(s.proprietes.DB_FILE_ID, id);
 });
+
+test('serveur : reprise d\'un fichier de base déposé dans le dossier', () => {
+    const s = creerServeur();
+    s.deposer('GeoPilot-donnees.json', JSON.stringify(base));
+    const t = s.connecter();
+    assert.equal(JSON.parse(s.ctx.loadDb(t).json).projects.length, 3);
+});
+
+test('connexion : code exigé, rien sans session valide', () => {
+    const s = creerServeur({ utilisateurs: [
+        ['ADMIN', 'Admin Test', '1234', 'Administrateur', 'Oui'],
+        ['TECH', 'Tech Test', '777', 'Technicien', 'Non'],
+        ['VIDE', 'Sans code', '', 'Technicien', 'Oui']
+    ], html: { Index: '<html><head></head><body>APP</body></html>' } });
+    assert.throws(() => s.ctx.loadDb(null), /SESSION_EXPIREE/);
+    assert.throws(() => s.ctx.getRev('faux'), /SESSION_EXPIREE/);
+    assert.throws(() => s.ctx.saveDb('faux', JSON.stringify(base), 0), /SESSION_EXPIREE/);
+    assert.throws(() => s.ctx.connexion('ADMIN', '0000'), /incorrect/);
+    assert.throws(() => s.ctx.connexion('TECH', '777'), /incorrect/, 'compte inactif');
+    assert.throws(() => s.ctx.connexion('VIDE', ''), /incorrect/, 'code vide refusé');
+    assert.throws(() => s.ctx.connexion('', ''), /incorrect/);
+    const r = s.ctx.connexion(' admin ', '1234', true); // identifiant sans tenir compte de la casse
+    assert.equal(r.nom, 'Admin Test'); assert.equal(r.id, 'ADMIN');
+    assert.match(r.html, /APP/);
+    assert.equal(s.ctx.getRev(r.token), 0);
+    assert.match(s.ctx.reprendre(r.token).html, /APP/);
+    assert.throws(() => s.ctx.reprendre('faux'), /SESSION_EXPIREE/);
+    // journal
+    const j = s.feuilles.get('Journal').map(l => l[2]);
+    assert.ok(j.includes('Connexion') && j.includes('Refus : compte inactif'));
+    // déconnexion
+    s.ctx.deconnexion(r.token);
+    assert.throws(() => s.ctx.getRev(r.token), /SESSION_EXPIREE/);
+});
+
+test('connexion : blocage après 5 codes faux, compte désactivé en cours de session', () => {
+    const s = creerServeur();
+    for (let i = 0; i < 5; i++) assert.throws(() => s.ctx.connexion('ADMIN', 'x'), /incorrect/);
+    assert.throws(() => s.ctx.connexion('ADMIN', '1234'), /15 minutes/, 'bloqué même avec le bon code');
+    s.cache.clear();
+    const t = s.connecter();
+    s.feuilles.get('Utilisateurs')[1][4] = 'Non';
+    assert.throws(() => s.ctx.getRev(t), /SESSION_EXPIREE/);
+});
+
+test('page servie sans code : la connexion seulement', () => {
+    const s = creerServeur();
+    assert.equal(s.ctx.doGet().nom, 'Login');
+});
+
