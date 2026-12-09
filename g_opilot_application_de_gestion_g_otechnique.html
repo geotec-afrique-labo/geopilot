@@ -50,23 +50,37 @@
         body { font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif; }
 
         /* FICHE AFFAIRE IMPRIMABLE */
-        #print-sheet { display: none; color: #1e293b; font-size: 11px; line-height: 1.45; }
-        #print-sheet .ps-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; border-bottom: 2px solid #1e4b7a; padding-bottom: 8px; margin-bottom: 12px; }
-        #print-sheet .ps-brand { font-size: 10px; color: #64748b; text-align: right; }
-        #print-sheet .ps-brand strong { display: block; font-size: 14px; color: #1e4b7a; }
-        #print-sheet .ps-code { font-family: Consolas, 'Courier New', monospace; font-weight: 700; color: #1e4b7a; }
-        #print-sheet h1 { font-size: 18px; font-weight: 700; margin: 2px 0; }
-        #print-sheet h2 { font-size: 11px; font-weight: 700; color: #1e4b7a; text-transform: uppercase; letter-spacing: .05em; border-bottom: 1px solid #cbd5e1; margin: 14px 0 6px; padding-bottom: 3px; break-after: avoid; }
-        #print-sheet dl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 14px; margin: 0; }
-        #print-sheet dt { color: #64748b; font-size: 9px; text-transform: uppercase; letter-spacing: .03em; }
-        #print-sheet dd { font-weight: 600; margin: 0; }
-        #print-sheet table { width: 100%; border-collapse: collapse; }
-        #print-sheet th { text-align: left; background: #f1f5f9; font-size: 9px; text-transform: uppercase; letter-spacing: .03em; color: #475569; }
-        #print-sheet th, #print-sheet td { padding: 4px 6px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
-        #print-sheet tr { break-inside: avoid; }
-        #print-sheet .ps-num { text-align: right; white-space: nowrap; }
-        #print-sheet .ps-empty { color: #94a3b8; font-style: italic; }
-        #print-sheet .ps-foot { margin-top: 18px; padding-top: 6px; border-top: 1px solid #e2e8f0; color: #94a3b8; font-size: 9px; }
+        #print-sheet { display: none; }
+        .ps-sheet { color: #1e293b; font-size: 11px; line-height: 1.45; background: #fff; }
+        .ps-sheet .ps-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; border-bottom: 2px solid #1e4b7a; padding-bottom: 8px; margin-bottom: 12px; }
+        .ps-sheet .ps-brand { font-size: 10px; color: #64748b; text-align: right; }
+        .ps-sheet .ps-brand strong { display: block; font-size: 14px; color: #1e4b7a; }
+        .ps-sheet .ps-code { font-family: Consolas, 'Courier New', monospace; font-weight: 700; color: #1e4b7a; }
+        .ps-sheet h1 { font-size: 18px; font-weight: 700; margin: 2px 0; }
+        .ps-sheet h2 { font-size: 11px; font-weight: 700; color: #1e4b7a; text-transform: uppercase; letter-spacing: .05em; border-bottom: 1px solid #cbd5e1; margin: 14px 0 6px; padding-bottom: 3px; break-after: avoid; }
+        .ps-sheet dl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 14px; margin: 0; }
+        .ps-sheet dt { color: #64748b; font-size: 9px; text-transform: uppercase; letter-spacing: .03em; }
+        .ps-sheet dd { font-weight: 600; margin: 0; }
+        .ps-sheet table { width: 100%; border-collapse: collapse; }
+        .ps-sheet th { text-align: left; background: #f1f5f9; font-size: 9px; text-transform: uppercase; letter-spacing: .03em; color: #475569; }
+        .ps-sheet th, .ps-sheet td { padding: 4px 6px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+        .ps-sheet tr { break-inside: avoid; }
+        .ps-sheet .ps-num { text-align: right; white-space: nowrap; }
+        .ps-sheet .ps-empty { color: #94a3b8; font-style: italic; }
+        .ps-sheet .ps-foot { margin-top: 18px; padding-top: 6px; border-top: 1px solid #e2e8f0; color: #94a3b8; font-size: 9px; }
+        .ps-sheet .ps-bar { height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden; margin-top: 3px; }
+        .ps-sheet .ps-bar > span { display: block; height: 100%; background: #1e4b7a; }
+        .ps-sheet .ps-note { background: #f8fafc; border-left: 3px solid #e67e22; padding: 6px 10px; white-space: pre-line; }
+        .ps-sheet .ps-ok { color: #047857; font-weight: 600; }
+        .ps-sheet .ps-late { color: #be123c; font-weight: 600; }
+        .ps-sheet .ps-sub { color: #64748b; font-size: 9px; }
+        .ps-sheet .ps-tot td { font-weight: 700; background: #f8fafc; }
+        .ps-sheet .ps-photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .ps-sheet .ps-photos figure { margin: 0; break-inside: avoid; border: 1px solid #e2e8f0; border-radius: 4px; overflow: hidden; }
+        .ps-sheet .ps-photos img { display: block; width: 100%; height: 150px; object-fit: cover; background: #f1f5f9; }
+        .ps-sheet .ps-photos figcaption { padding: 3px 5px; font-size: 9px; }
+        /* Aperçu du rapport dans la fenêtre de choix des rubriques */
+        #report-preview-frame { width: 794px; padding: 40px 48px; transform-origin: top left; box-shadow: 0 1px 3px rgba(15,23,42,.15); }
 
         @media print {
             @page { size: A4; margin: 14mm; }
@@ -523,6 +537,20 @@
 
                 <!-- CONTENU DE L'ONGLET 2: TECHNIQUE (SONDAGES & LABO) -->
                 <div id="tab-content-technical" class="hidden space-y-5">
+                    <!-- Programme général et sondages restants -->
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h4 class="text-sm font-semibold text-slate-800">Programme général de reconnaissance</h4>
+                                <p class="text-xs text-slate-500">Programme prévu au marché, avancement et sondages restants</p>
+                            </div>
+                            <button onclick="openProgrammeModal()" class="bg-geo-500 hover:bg-geo-600 text-white text-xs px-3 py-1.5 rounded-lg flex items-center gap-1">
+                                <i data-lucide="list-checks" class="w-3.5 h-3.5"></i> Définir le programme
+                            </button>
+                        </div>
+                        <div id="detail-programme"></div>
+                    </div>
+
                     <!-- Sondages in-situ -->
                     <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
                         <div class="flex items-center justify-between">
@@ -589,6 +617,20 @@
                             </table>
                         </div>
                     </div>
+
+                    <!-- Photos d'échantillons -->
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h4 class="text-sm font-semibold text-slate-800">Photos d'échantillons</h4>
+                                <p class="text-xs text-slate-500">Caisses de carottes, échantillons, coupes : cliquez sur une photo pour l'agrandir</p>
+                            </div>
+                            <button onclick="openPhotoModal()" class="bg-geo-500 hover:bg-geo-600 text-white text-xs px-3 py-1.5 rounded-lg flex items-center gap-1">
+                                <i data-lucide="camera" class="w-3.5 h-3.5"></i> Ajouter des photos
+                            </button>
+                        </div>
+                        <div id="detail-photos" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"></div>
+                    </div>
                 </div>
 
                 <!-- CONTENU DE L'ONGLET 3: PLANNING & JALONS -->
@@ -606,6 +648,20 @@
                         <div id="detail-milestones-list" class="space-y-3">
                             <!-- Jalons insérés dynamiquement -->
                         </div>
+                    </div>
+
+                    <!-- Horaires de travail (journal de chantier) -->
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h4 class="text-sm font-semibold text-slate-800">Horaires de travail</h4>
+                                <p class="text-xs text-slate-500">Journal de chantier : heures, équipe, travaux et mètres réalisés chaque jour</p>
+                            </div>
+                            <button onclick="openJournalModal()" class="bg-geo-500 hover:bg-geo-600 text-white text-xs px-3 py-1.5 rounded-lg flex items-center gap-1">
+                                <i data-lucide="clock" class="w-3.5 h-3.5"></i> Saisir une journée
+                            </button>
+                        </div>
+                        <div id="detail-journal"></div>
                     </div>
                 </div>
 
@@ -1555,13 +1611,7 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block font-medium text-slate-700 mb-1">Type de reconnaissance *</label>
-                        <select id="s-type" required class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none">
-                            <option value="Pressiométrique (SP)">Pressiométrique (SP)</option>
-                            <option value="Carotté continu (SC)">Carotté continu (SC)</option>
-                            <option value="Tarière hélicoïdale (ST)">Tarière hélicoïdale (ST)</option>
-                            <option value="Pénétromètre dynamique (PD)">Pénétromètre dynamique (PD)</option>
-                            <option value="Fouille à la pelle (F)">Fouille à la pelle (F)</option>
-                        </select>
+                        <select id="s-type" required class="sondage-type-select w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none"></select>
                     </div>
                     <div>
                         <label class="block font-medium text-slate-700 mb-1">Profondeur visée (m) *</label>
@@ -1586,6 +1636,10 @@
                             <option value="Refus / Bloqué">Refus géologique</option>
                         </select>
                     </div>
+                </div>
+                <div>
+                    <label class="block font-medium text-slate-700 mb-1">Observations / résultats <span class="font-normal text-slate-400">(ex. SPT : valeurs N)</span></label>
+                    <textarea id="s-obs" rows="2" placeholder="ex : SPT N = 8 à 3,0 m ; 14 à 4,5 m ; 22 à 6,0 m. Venue d'eau à 4,2 m." class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none"></textarea>
                 </div>
                 <div class="flex justify-end gap-2 pt-3 border-t">
                     <button type="button" onclick="closeModal('modal-sondage')" class="px-4 py-2 border rounded-lg">Annuler</button>
@@ -1853,6 +1907,219 @@
         </div>
     </div>
 
+    <!-- MODAL: PROGRAMME GÉNÉRAL -->
+    <div id="modal-programme" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl overflow-y-auto max-h-[92vh] custom-scrollbar">
+            <div class="flex items-center justify-between border-b pb-3 mb-4">
+                <h3 class="font-bold text-slate-800 text-sm">Programme général de reconnaissance</h3>
+                <button type="button" onclick="closeModal('modal-programme')" class="text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="form-programme" onsubmit="handleProgrammeSubmit(event)" class="space-y-4 text-xs">
+                <div>
+                    <label class="block font-medium text-slate-700 mb-1">Description du programme</label>
+                    <textarea id="pg-desc" rows="3" placeholder="ex : Programme du marché n° 2026-14 : reconnaissance sous l'emprise du bâtiment et du parking, essais SPT tous les 1,5 m dans les sondages carottés." class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none"></textarea>
+                </div>
+                <div>
+                    <label class="block font-medium text-slate-700 mb-1">Horaires de travail prévus</label>
+                    <input type="text" id="pg-horaires" placeholder="ex : Lundi au samedi, 7 h 00 – 12 h 00 et 13 h 30 – 17 h 30" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none">
+                </div>
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="font-medium text-slate-700">Sondages et essais prévus</label>
+                        <button type="button" onclick="addProgrammeLine()" class="text-geo-600 hover:underline flex items-center gap-1"><i data-lucide="plus" class="w-3.5 h-3.5"></i> Ajouter une ligne</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-slate-50 text-slate-500 uppercase font-semibold text-[10px]">
+                                <tr>
+                                    <th class="px-2 py-1.5">Type de sondage</th>
+                                    <th class="px-2 py-1.5 w-20">Nombre</th>
+                                    <th class="px-2 py-1.5 w-28">Prof. unitaire (m)</th>
+                                    <th class="px-2 py-1.5">Observations</th>
+                                    <th class="px-2 py-1.5 w-8"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="pg-lines"></tbody>
+                        </table>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-1.5">Les sondages restants sont calculés en comparant ce programme aux sondages saisis du même type.</p>
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t">
+                    <button type="button" onclick="closeModal('modal-programme')" class="px-4 py-2 border rounded-lg">Annuler</button>
+                    <button type="submit" class="px-4 py-2 bg-geo-500 text-white rounded-lg font-medium">Enregistrer le programme</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: JOURNÉE DE TRAVAIL -->
+    <div id="modal-journal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between border-b pb-3 mb-4">
+                <h3 class="font-bold text-slate-800 text-sm">Saisir une journée de travail</h3>
+                <button type="button" onclick="closeModal('modal-journal')" class="text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="form-journal" onsubmit="handleJournalSubmit(event)" class="space-y-4 text-xs">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="col-span-2 sm:col-span-1">
+                        <label class="block font-medium text-slate-700 mb-1">Date *</label>
+                        <input type="date" id="j-date" required class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1">Début *</label>
+                        <input type="time" id="j-debut" required class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1">Fin *</label>
+                        <input type="time" id="j-fin" required class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1">Pause (min)</label>
+                        <input type="number" id="j-pause" min="0" step="5" value="60" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1">Équipe / atelier</label>
+                        <input type="text" id="j-equipe" placeholder="ex : Atelier 1 – Foreuse Fraste" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1">Mètres forés</label>
+                        <input type="number" id="j-metres" min="0" step="0.5" placeholder="0" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-medium text-slate-700 mb-1">Travaux réalisés *</label>
+                    <textarea id="j-activite" rows="3" required placeholder="ex : SC-02 de 6,0 à 14,0 m, SPT à 7,5 – 9,0 – 10,5 m. Arrêt 1 h pour panne de pompe." class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t">
+                    <button type="button" onclick="closeModal('modal-journal')" class="px-4 py-2 border rounded-lg">Annuler</button>
+                    <button type="submit" class="px-4 py-2 bg-geo-500 text-white rounded-lg font-medium">Enregistrer la journée</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: PHOTOS D'ÉCHANTILLONS -->
+    <div id="modal-photo" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between border-b pb-3 mb-4">
+                <h3 class="font-bold text-slate-800 text-sm">Ajouter des photos d'échantillons</h3>
+                <button type="button" onclick="closeModal('modal-photo')" class="text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="form-photo" onsubmit="handlePhotoSubmit(event)" class="space-y-4 text-xs">
+                <div id="ph-file-row">
+                    <label class="block font-medium text-slate-700 mb-1">Photos *</label>
+                    <input type="file" id="ph-files" accept="image/*" multiple class="block w-full text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-geo-50 file:text-geo-700 hover:file:bg-geo-100">
+                    <p class="text-[11px] text-slate-500 mt-1">Plusieurs photos possibles. Elles sont réduites (1 600 px) pour rester légères.</p>
+                </div>
+                <div id="ph-preview" class="hidden"><img alt="" class="w-full max-h-56 object-contain rounded-lg bg-slate-100"></div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1">Sondage</label>
+                        <select id="ph-sondage" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none"></select>
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1">Profondeur</label>
+                        <input type="text" id="ph-depth" placeholder="ex : 6,20 – 6,50 m" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-medium text-slate-700 mb-1">Légende</label>
+                    <input type="text" id="ph-caption" placeholder="ex : Caisse 2 – argile sableuse grise" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none">
+                </div>
+                <label class="flex items-center gap-2 text-slate-700">
+                    <input type="checkbox" id="ph-report" checked class="rounded border-slate-300"> Inclure dans les rapports
+                </label>
+                <div class="flex justify-end gap-2 pt-3 border-t">
+                    <button type="button" onclick="closeModal('modal-photo')" class="px-4 py-2 border rounded-lg">Annuler</button>
+                    <button type="submit" id="ph-submit" class="px-4 py-2 bg-geo-500 text-white rounded-lg font-medium">Ajouter les photos</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: AFFICHAGE D'UNE PHOTO -->
+    <div id="modal-photo-view" class="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 hidden">
+        <figure class="max-w-5xl w-full text-center">
+            <img id="pv-img" alt="" class="mx-auto max-h-[80vh] max-w-full rounded-lg bg-slate-800">
+            <figcaption id="pv-caption" class="mt-3 text-sm text-white"></figcaption>
+            <button type="button" onclick="closeModal('modal-photo-view')" class="mt-3 px-4 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs">Fermer</button>
+        </figure>
+    </div>
+
+    <!-- MODAL: RAPPORT D'AVANCEMENT (choix des rubriques à envoyer) -->
+    <div id="modal-report" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-2 sm:p-4 hidden">
+        <div class="bg-white rounded-2xl max-w-6xl w-full shadow-2xl flex flex-col max-h-[95vh] text-xs" role="dialog" aria-modal="true" aria-labelledby="report-modal-title">
+            <div class="flex items-center justify-between border-b px-5 py-3">
+                <div>
+                    <h3 id="report-modal-title" class="font-bold text-slate-800 text-sm">Rapport d'avancement</h3>
+                    <p id="report-modal-sub" class="text-[11px] text-slate-500">Choisissez les informations à transmettre</p>
+                </div>
+                <button type="button" onclick="closeModal('modal-report')" class="text-slate-400 hover:text-slate-600" title="Fermer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="flex-1 min-h-0 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden">
+                <!-- Choix -->
+                <form id="form-report" onsubmit="event.preventDefault(); printReport();" class="md:w-80 flex-shrink-0 overflow-y-auto custom-scrollbar p-5 space-y-4 border-b md:border-b-0 md:border-r">
+                    <div>
+                        <p class="font-semibold text-slate-700 mb-1.5">Modèle</p>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" onclick="applyReportPreset('client')" class="report-preset px-2 py-1.5 border rounded-lg hover:bg-slate-50" data-preset="client">Rapport client</button>
+                            <button type="button" onclick="applyReportPreset('interne')" class="report-preset px-2 py-1.5 border rounded-lg hover:bg-slate-50" data-preset="interne">Fiche interne</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="report-title" class="block font-semibold text-slate-700 mb-1">Titre du document</label>
+                        <input type="text" id="report-title" oninput="renderReportPreview()" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none">
+                    </div>
+
+                    <div>
+                        <p class="font-semibold text-slate-700 mb-1.5">Rubriques à inclure</p>
+                        <div id="report-sections" class="space-y-1.5"></div>
+                    </div>
+
+                    <div id="report-internal-warning" class="hidden p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 flex gap-2">
+                        <i data-lucide="triangle-alert" class="w-4 h-4 flex-shrink-0"></i>
+                        <span>Le rapport contient des informations internes (cochées en orange). Vérifiez avant de l'envoyer au client.</span>
+                    </div>
+
+                    <div>
+                        <label for="report-note" class="block font-semibold text-slate-700 mb-1">Message au client <span class="font-normal text-slate-400">(facultatif)</span></label>
+                        <textarea id="report-note" rows="4" oninput="renderReportPreview()" placeholder="ex : Les sondages sont terminés. Le rapport G2 PRO sera remis le 25/11." class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none"></textarea>
+                    </div>
+                </form>
+
+                <!-- Aperçu -->
+                <div class="flex-1 min-w-0 min-h-[240px] bg-slate-100 overflow-auto custom-scrollbar p-4" id="report-preview-wrap">
+                    <p class="text-[11px] text-slate-500 mb-2 flex items-center gap-1"><i data-lucide="eye" class="w-3.5 h-3.5"></i> Aperçu</p>
+                    <div id="report-preview-box" class="relative">
+                        <div id="report-preview-frame" class="ps-sheet"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 border-t px-5 py-3">
+                <p class="text-[11px] text-slate-500">Dans la fenêtre d'impression, choisissez « Enregistrer au format PDF » pour l'envoyer par e-mail.</p>
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeModal('modal-report')" class="px-4 py-2 border rounded-lg text-slate-600 hover:bg-slate-50">Annuler</button>
+                    <button type="submit" form="form-report" class="px-4 py-2 bg-geo-accent hover:bg-geo-accentHover text-white rounded-lg font-medium shadow flex items-center gap-1.5">
+                        <i data-lucide="printer" class="w-4 h-4"></i> Imprimer / PDF
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL: CONFIRMATION -->
     <div id="modal-confirm" class="fixed inset-0 bg-black/50 z-[70] flex items-center justify-center p-4 hidden">
         <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl text-xs" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
@@ -1866,7 +2133,7 @@
     </div>
 
     <!-- FICHE AFFAIRE : contenu généré uniquement pour l'impression / l'export PDF -->
-    <div id="print-sheet"></div>
+    <div id="print-sheet" class="ps-sheet"></div>
 
     <!-- SCRIPT APPLICATION LOGIC -->
     <script>
@@ -1915,7 +2182,17 @@
                         { id: "d1", title: "PV de piquetage contradictoire", category: "PV de Chantier", filename: "PV_piquetage_signe.pdf", date: "2026-10-06" },
                         { id: "d2", title: "Coupe lithologique carottée SC-01", category: "Coupe de Sondage", filename: "Log_geol_SC01.pdf", date: "2026-10-26" }
                     ],
-                    expenses: 11000000
+                    expenses: 11000000,
+                    programme: {
+                        desc: "Reconnaissance pour fondations profondes sous l'appui du pont : 2 sondages pressiométriques et 1 sondage carotté de 25 m.",
+                        horaires: "Lundi au vendredi, 7 h 30 – 12 h 00 et 13 h 00 – 17 h 00",
+                        lignes: [
+                            { id: "pl4", type: "Pressiométrique (SP)", nombre: 2, profondeur: 25, obs: "" },
+                            { id: "pl5", type: "Carotté continu (SC)", nombre: 1, profondeur: 25, obs: "Échantillons intacts pour le laboratoire" }
+                        ]
+                    },
+                    journal: [],
+                    photos: []
                 },
                 {
                     id: "p2",
@@ -1936,7 +2213,7 @@
                     sondages: [
                         { id: "s4", name: "SP-01", type: "Pressiométrique (SP)", profPrevue: 18, profReelle: 18, state: "Terminé" },
                         { id: "s5", name: "PD-01", type: "Pénétromètre dynamique (PD)", profPrevue: 12, profReelle: 12, state: "Terminé" },
-                        { id: "s6", name: "SC-02", type: "Carotté continu (SC)", profPrevue: 20, profReelle: 14, state: "En cours" }
+                        { id: "s6", name: "SC-02", type: "Carottage + SPT (SC-SPT)", profPrevue: 20, profReelle: 14, date: "2026-11-05", state: "En cours", obs: "SPT N = 8 à 3,0 m ; 14 à 4,5 m ; 22 à 6,0 m ; 31 à 7,5 m" }
                     ],
                     labo: [
                         { id: "l3", sample: "SC-02 (5.5m)", type: "Limites Atterberg", params: "Wl = 48%, Ip = 26 (Argile peu plastique)", status: "En cours" },
@@ -1952,7 +2229,22 @@
                     documents: [
                         { id: "d3", title: "Bon de Commande Notifié", category: "Commande / Contrat", filename: "BC_Vinci_Signe.pdf", date: "2026-10-15" }
                     ],
-                    expenses: 4200000
+                    expenses: 4200000,
+                    programme: {
+                        desc: "Programme du marché : 2 sondages pressiométriques, 2 sondages carottés avec essais SPT tous les 1,5 m et 2 pénétromètres dynamiques sous l'emprise de la tour.",
+                        horaires: "Lundi au samedi, 7 h 00 – 12 h 00 et 13 h 30 – 17 h 30",
+                        lignes: [
+                            { id: "pl1", type: "Pressiométrique (SP)", nombre: 2, profondeur: 18, obs: "Essais tous les 1,5 m" },
+                            { id: "pl2", type: "Carottage + SPT (SC-SPT)", nombre: 2, profondeur: 20, obs: "SPT tous les 1,5 m" },
+                            { id: "pl3", type: "Pénétromètre dynamique (PD)", nombre: 2, profondeur: 12, obs: "" }
+                        ]
+                    },
+                    journal: [
+                        { id: "j1", date: "2026-11-03", debut: "07:00", fin: "17:30", pause: 90, equipe: "Atelier 1 – Foreuse Fraste ML", activite: "Installation, SP-01 de 0 à 18 m avec essais pressiométriques.", metres: 18 },
+                        { id: "j2", date: "2026-11-04", debut: "07:00", fin: "17:00", pause: 60, equipe: "Atelier 2 – Pénétromètre Pagani", activite: "PD-01 de 0 à 12 m. Repli et nettoyage.", metres: 12 },
+                        { id: "j3", date: "2026-11-05", debut: "07:00", fin: "17:30", pause: 90, equipe: "Atelier 1 – Foreuse Fraste ML", activite: "SC-02 de 0 à 14 m, SPT à 3,0 – 4,5 – 6,0 – 7,5 m. Arrêt 1 h : panne de pompe.", metres: 14 }
+                    ],
+                    photos: []
                 },
                 {
                     id: "p3",
@@ -2037,7 +2329,7 @@
         let projectSort = { key: null, dir: 1 };
         let techFilter = 'all';
         let confirmResolver = null;
-        const editing = { sondage: null, labo: null, invoice: null, milestone: null, resource: null };
+        const editing = { sondage: null, labo: null, invoice: null, milestone: null, resource: null, journal: null, photo: null };
 
         // UTILITAIRES GÉNÉRAUX
         const $ = id => document.getElementById(id);
@@ -2090,6 +2382,7 @@
             const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
             const date = v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
             const list = v => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : []);
+            const hhmm = v => (typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : '');
             const seen = new Set();
             const id = (v, prefix) => {
                 let out = (typeof v === 'string' && /^[A-Za-z0-9_-]+$/.test(v)) ? v : uid(prefix);
@@ -2129,6 +2422,7 @@
                         id: id(s.id, 's'), name: str(s.name), type: str(s.type),
                         profPrevue: num(s.profPrevue), profReelle: num(s.profReelle),
                         date: date(s.date), state: str(s.state) || 'Planifié',
+                        obs: str(s.obs),
                         // Saisie GéoPressio des essais pressiométriques du sondage
                         calc: (s.calc && typeof s.calc === 'object' && !Array.isArray(s.calc)) ? JSON.parse(JSON.stringify(s.calc)) : null
                     })),
@@ -2150,6 +2444,34 @@
                         filename: str(d.filename), date: date(d.date),
                         // Saisie GéoFond complète d'une note de calcul, pour la rouvrir
                         calc: (d.calc && typeof d.calc === 'object' && !Array.isArray(d.calc)) ? JSON.parse(JSON.stringify(d.calc)) : null
+                    })),
+                    // Programme général prévu au marché (les sondages restants en sont déduits)
+                    programme: (() => {
+                        const pg = (p.programme && typeof p.programme === 'object') ? p.programme : {};
+                        return {
+                            desc: str(pg.desc),
+                            horaires: str(pg.horaires),
+                            lignes: list(pg.lignes).map(l => ({
+                                id: id(l.id, 'pl'), type: str(l.type),
+                                nombre: Math.max(0, Math.round(num(l.nombre))),
+                                profondeur: Math.max(0, num(l.profondeur)),
+                                obs: str(l.obs)
+                            })).filter(l => l.type)
+                        };
+                    })(),
+                    // Journal de chantier : horaires de travail jour par jour
+                    journal: list(p.journal).map(j => ({
+                        id: id(j.id, 'j'), date: date(j.date),
+                        debut: hhmm(j.debut), fin: hhmm(j.fin),
+                        pause: Math.max(0, Math.round(num(j.pause))),
+                        equipe: str(j.equipe), activite: str(j.activite),
+                        metres: Math.max(0, num(j.metres))
+                    })),
+                    // Photos d'échantillons : seules les informations sont ici, l'image est rangée à part (PhotoStore)
+                    photos: list(p.photos).map(ph => ({
+                        id: id(ph.id, 'ph'), caption: str(ph.caption), sondage: str(ph.sondage), depth: str(ph.depth),
+                        date: date(ph.date), w: Math.round(num(ph.w)), h: Math.round(num(ph.h)),
+                        inReport: ph.inReport !== false
                     }))
                 })),
                 resources: list(data.resources).map(r => ({
@@ -2632,9 +2954,12 @@
             $('detail-contact-client').textContent = p.contact || na;
             $('detail-resources').textContent = projectResourceNames(p).join(', ') || na;
 
+            renderProgramme(p);
             renderProjectSondages(p);
             renderProjectLabo(p);
+            renderPhotos(p);
             renderProjectMilestones(p);
+            renderJournal(p);
             renderProjectFinances(p);
             renderProjectDocuments(p);
             icons();
@@ -2676,7 +3001,7 @@
             tbody.innerHTML = p.sondages.map(s => `
                 <tr class="hover:bg-slate-50 border-b border-slate-100">
                     <td class="px-3 py-2 font-mono font-bold text-geo-700">${esc(s.name)}</td>
-                    <td class="px-3 py-2 font-medium">${esc(s.type)}</td>
+                    <td class="px-3 py-2 font-medium">${esc(s.type)}${s.obs ? `<span class="block text-[10px] font-normal text-slate-500 max-w-xs">${esc(s.obs)}</span>` : ''}</td>
                     <td class="px-3 py-2 font-mono">${s.profPrevue} m</td>
                     <td class="px-3 py-2 font-mono font-semibold ${s.profReelle >= s.profPrevue ? 'text-emerald-600' : 'text-slate-700'}">${s.profReelle} m</td>
                     <td class="px-3 py-2 font-mono text-[11px] text-slate-500">${formatDate(s.date)}</td>
@@ -3268,6 +3593,7 @@
                 $('s-prof-reelle').value = s.profReelle || '';
                 $('s-date').value = s.date;
                 setSelectValue($('s-state'), s.state);
+                $('s-obs').value = s.obs || '';
             }
             openModal('modal-sondage');
         }
@@ -3281,7 +3607,8 @@
                 profPrevue: Number($('s-prof-prevue').value) || 0,
                 profReelle: Number($('s-prof-reelle').value) || 0,
                 date: $('s-date').value,
-                state: $('s-state').value
+                state: $('s-state').value,
+                obs: $('s-obs').value.trim()
             }, "Sondage in-situ ajouté au programme", "Sondage mis à jour");
         }
 
@@ -3576,7 +3903,10 @@
         async function exportDataJSON() {
             const field = $('backup-password');
             const password = field.value;
-            let content = JSON.stringify(appData, null, 2);
+            // Les photos d'échantillons voyagent dans l'archive, à côté des données
+            const photoFiles = await collectPhotos(appData.projects);
+            const nbPhotos = Object.keys(photoFiles).length;
+            let content = JSON.stringify(nbPhotos ? { ...appData, photoFiles } : appData, null, nbPhotos ? 0 : 2);
 
             if (password) {
                 if (!(window.crypto && crypto.subtle)) {
@@ -3599,7 +3929,7 @@
             }
 
             downloadFile(content, `geopilot_backup_${todayISO()}${password ? '_chiffre' : ''}.json`, 'application/json');
-            showToast(password ? "Archive chiffrée exportée (.json)" : "Archive exportée en clair (.json)");
+            showToast((password ? "Archive chiffrée exportée (.json)" : "Archive exportée en clair (.json)") + (nbPhotos ? ` avec ${nbPhotos} photo(s)` : ''));
         }
 
         function importDataJSON() {
@@ -3613,6 +3943,7 @@
             reader.onload = async function (e) {
                 let incoming;
                 let wasEuros = false;
+                let photoFiles = {};
                 try {
                     let parsed = JSON.parse(e.target.result);
                     if (parsed && parsed.format === ARCHIVE_FORMAT) {
@@ -3637,6 +3968,11 @@
                         throw new Error("Structure de fichier non reconnue.");
                     }
                     wasEuros = parsed.currency !== CURRENCY;
+                    if (parsed.photoFiles && typeof parsed.photoFiles === 'object') {
+                        Object.entries(parsed.photoFiles).forEach(([k, v]) => {
+                            if (/^[A-Za-z0-9_-]+$/.test(k) && typeof v === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(v)) photoFiles[k] = v;
+                        });
+                    }
                     incoming = normalizeData(parsed);
                 } catch (err) {
                     showToast("Fichier corrompu ou format invalide", "error");
@@ -3644,11 +3980,13 @@
                 }
                 const ok = await confirmDialog({
                     title: 'Remplacer toutes les données ?',
-                    message: `${wasEuros ? `Cette archive date de la version en euros : ses montants seront convertis en francs CFA (1 € = ${EUR_TO_FCFA.toLocaleString('fr-FR')} FCFA).\n\n` : ''}Le fichier contient ${incoming.projects.length} affaire(s) et ${incoming.resources.length} ressource(s).\n\nIl remplacera les ${appData.projects.length} affaire(s) et ${appData.resources.length} ressource(s) de ce poste. Cette opération ne peut pas être annulée : exportez d'abord une archive si nécessaire.`,
+                    message: `${wasEuros ? `Cette archive date de la version en euros : ses montants seront convertis en francs CFA (1 € = ${EUR_TO_FCFA.toLocaleString('fr-FR')} FCFA).\n\n` : ''}Le fichier contient ${incoming.projects.length} affaire(s), ${incoming.resources.length} ressource(s)${Object.keys(photoFiles).length ? ` et ${Object.keys(photoFiles).length} photo(s)` : ''}.\n\nIl remplacera les ${appData.projects.length} affaire(s) et ${appData.resources.length} ressource(s) de ce poste. Cette opération ne peut pas être annulée : exportez d'abord une archive si nécessaire.`,
                     confirmLabel: 'Importer et écraser',
                     danger: true
                 });
                 if (!ok) return;
+                const ids = Object.keys(photoFiles);
+                for (const k of ids) { try { await PhotoStore.put(k, photoFiles[k]); } catch (err) { /* repris plus tard */ } }
                 appData = incoming;
                 currentProjectId = null;
                 input.value = '';
@@ -3692,18 +4030,736 @@
             showToast("Export CSV généré");
         }
 
-        // FICHE AFFAIRE IMPRIMABLE (impression ou « Enregistrer au format PDF »)
-        function buildPrintSheet(p) {
+        // =====================================================================
+        // TERRAIN : TYPES DE SONDAGE, PROGRAMME GÉNÉRAL, HORAIRES DE TRAVAIL, PHOTOS D'ÉCHANTILLONS
+        // =====================================================================
+        const SONDAGE_TYPES = [
+            'Pressiométrique (SP)',
+            'Carotté continu (SC)',
+            'Carottage + SPT (SC-SPT)',
+            'Essai SPT (SPT)',
+            'Tarière hélicoïdale (ST)',
+            'Pénétromètre dynamique (PD)',
+            'Fouille à la pelle (F)'
+        ];
+        // Un sondage arrêté sur refus compte comme exécuté : il ne reste plus à faire
+        const sondageExecute = s => s.state === 'Terminé' || s.state === 'Refus / Bloqué';
+        const fmtM = n => `${(Number(n) || 0).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} m`;
+
+        function fillSondageTypeSelects() {
+            document.querySelectorAll('.sondage-type-select').forEach(sel => {
+                const v = sel.value;
+                sel.innerHTML = SONDAGE_TYPES.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
+                if (v) setSelectValue(sel, v);
+            });
+        }
+        window.addEventListener('DOMContentLoaded', fillSondageTypeSelects);
+
+        // ---------- Programme général et sondages restants ----------
+        function programmeStatus(p) {
+            const byType = new Map();
+            p.programme.lignes.forEach(l => {
+                const e = byType.get(l.type) || { type: l.type, nombre: 0, metres: 0, obs: [] };
+                e.nombre += l.nombre;
+                e.metres += l.nombre * l.profondeur;
+                if (l.obs) e.obs.push(l.obs);
+                byType.set(l.type, e);
+            });
+            const rows = [...byType.values()].map(e => {
+                const ss = p.sondages.filter(s => s.type === e.type);
+                const faits = ss.filter(sondageExecute).length;
+                const mReal = ss.reduce((a, s) => a + (s.profReelle || 0), 0);
+                return {
+                    ...e, faits, mReal,
+                    enCours: ss.filter(s => s.state === 'En cours').length,
+                    resteNb: Math.max(0, e.nombre - faits),
+                    resteM: Math.max(0, e.metres - mReal)
+                };
+            });
+            const tot = rows.reduce((a, r) => ({
+                nombre: a.nombre + r.nombre,
+                faits: a.faits + Math.min(r.faits, r.nombre),
+                metres: a.metres + r.metres,
+                mReal: a.mReal + Math.min(r.mReal, r.metres),
+                resteNb: a.resteNb + r.resteNb,
+                resteM: a.resteM + r.resteM
+            }), { nombre: 0, faits: 0, metres: 0, mReal: 0, resteNb: 0, resteM: 0 });
+            const pct = tot.metres > 0 ? Math.round(tot.mReal / tot.metres * 100)
+                : (tot.nombre > 0 ? Math.round(tot.faits / tot.nombre * 100) : 0);
+            // Cadence : moyenne des mètres forés par journée saisie avec un métrage
+            const jm = p.journal.filter(j => j.metres > 0);
+            const cadence = jm.length ? jm.reduce((a, j) => a + j.metres, 0) / jm.length : 0;
+            return {
+                rows, tot, pct, cadence,
+                hors: p.sondages.filter(s => !byType.has(s.type)),
+                aFaire: p.sondages.filter(s => !sondageExecute(s)),
+                joursRestants: cadence > 0 && tot.resteM > 0 ? Math.ceil(tot.resteM / cadence) : null
+            };
+        }
+
+        function renderProgramme(p) {
+            const box = $('detail-programme');
+            const pg = p.programme;
+            if (!pg.lignes.length && !pg.desc && !pg.horaires) {
+                box.innerHTML = `<div class="text-center py-6 text-slate-400 text-xs">Aucun programme défini. Cliquez sur « Définir le programme » pour saisir les sondages prévus au marché : les sondages restants seront calculés automatiquement.</div>`;
+                return;
+            }
+            const st = programmeStatus(p);
+            const th = 'px-3 py-2';
+            box.innerHTML = `
+                ${pg.desc ? `<p class="text-xs text-slate-600 leading-relaxed mb-2">${esc(pg.desc)}</p>` : ''}
+                ${pg.horaires ? `<p class="text-xs text-slate-600 mb-3 flex items-center gap-1.5"><i data-lucide="clock" class="w-3.5 h-3.5 text-slate-400"></i> Horaires prévus : <strong>${esc(pg.horaires)}</strong></p>` : ''}
+                ${pg.lignes.length ? `
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+                    <div class="bg-slate-50 p-3 rounded-lg border border-slate-100"><span class="text-slate-500 block text-[11px]">Avancement du programme</span><span class="font-bold text-slate-800 text-base">${st.pct} %</span><div class="w-full bg-slate-200 h-1.5 rounded-full mt-1 overflow-hidden"><div class="bg-geo-500 h-1.5" style="width:${Math.min(100, st.pct)}%"></div></div></div>
+                    <div class="bg-slate-50 p-3 rounded-lg border border-slate-100"><span class="text-slate-500 block text-[11px]">Sondages exécutés</span><span class="font-bold text-slate-800 text-base">${st.tot.faits} / ${st.tot.nombre}</span></div>
+                    <div class="bg-amber-50 p-3 rounded-lg border border-amber-100"><span class="text-amber-700 block text-[11px]">Sondages restants</span><span class="font-bold text-amber-800 text-base">${st.tot.resteNb}</span> <span class="text-amber-700">· ${fmtM(st.tot.resteM)}</span></div>
+                    <div class="bg-slate-50 p-3 rounded-lg border border-slate-100"><span class="text-slate-500 block text-[11px]">Estimation</span><span class="font-semibold text-slate-800">${st.joursRestants ? `≈ ${st.joursRestants} jour(s) de forage` : (st.tot.resteM > 0 ? 'Saisir les mètres forés dans les horaires' : 'Programme réalisé')}</span>${st.cadence ? `<span class="block text-[10px] text-slate-500">cadence ${fmtM(st.cadence)} / jour</span>` : ''}</div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-50 text-slate-500 uppercase font-semibold">
+                            <tr><th class="${th}">Type</th><th class="${th} text-right">Prévus</th><th class="${th} text-right">Exécutés</th><th class="${th} text-right">En cours</th><th class="${th} text-right">Restants</th><th class="${th} text-right">Métrage prévu</th><th class="${th} text-right">Réalisé</th><th class="${th} text-right">Restant</th></tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            ${st.rows.map(r => `<tr>
+                                <td class="${th} font-medium">${esc(r.type)}${r.obs.length ? `<span class="block text-[10px] text-slate-400">${esc(r.obs.join(' · '))}</span>` : ''}</td>
+                                <td class="${th} text-right font-mono">${r.nombre}</td>
+                                <td class="${th} text-right font-mono text-emerald-700">${r.faits}</td>
+                                <td class="${th} text-right font-mono">${r.enCours || '-'}</td>
+                                <td class="${th} text-right font-mono font-bold ${r.resteNb ? 'text-amber-700' : 'text-emerald-700'}">${r.resteNb}</td>
+                                <td class="${th} text-right font-mono">${fmtM(r.metres)}</td>
+                                <td class="${th} text-right font-mono">${fmtM(r.mReal)}</td>
+                                <td class="${th} text-right font-mono font-bold ${r.resteM ? 'text-amber-700' : 'text-emerald-700'}">${fmtM(r.resteM)}</td>
+                            </tr>`).join('')}
+                        </tbody>
+                    </table>
+                </div>
+                ${st.aFaire.length ? `<p class="text-xs text-slate-600 mt-3"><span class="font-semibold">Sondages saisis non terminés :</span> ${st.aFaire.map(s => `<span class="inline-block font-mono bg-slate-100 rounded px-1.5 py-0.5 mr-1 mt-1">${esc(s.name)} · ${esc(s.state)} · ${fmtM(s.profReelle)} / ${fmtM(s.profPrevue)}</span>`).join('')}</p>` : ''}
+                ${st.hors.length ? `<p class="text-[11px] text-slate-500 mt-2">Hors programme : ${st.hors.map(s => `${esc(s.name)} (${esc(s.type)})`).join(', ')}.</p>` : ''}
+                ` : ''}`;
+        }
+
+        function programmeLineRow(l) {
+            const tr = document.createElement('tr');
+            tr.className = 'border-b border-slate-100';
+            const inp = 'w-full p-1.5 border rounded-md focus:ring-2 focus:ring-geo-500 outline-none';
+            tr.innerHTML = `
+                <td class="px-1 py-1"><select class="pl-type ${inp}">${SONDAGE_TYPES.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('')}</select></td>
+                <td class="px-1 py-1"><input type="number" min="0" step="1" class="pl-nombre ${inp}" value="${l ? l.nombre : 1}"></td>
+                <td class="px-1 py-1"><input type="number" min="0" step="0.5" class="pl-prof ${inp}" value="${l ? l.profondeur : ''}" placeholder="15"></td>
+                <td class="px-1 py-1"><input type="text" class="pl-obs ${inp}" value="${l ? esc(l.obs) : ''}" placeholder="ex : SPT tous les 1,5 m"></td>
+                <td class="px-1 py-1 text-center"><button type="button" title="Retirer la ligne" class="text-slate-400 hover:text-rose-600 p-1" onclick="this.closest('tr').remove()"><i data-lucide="x" class="w-4 h-4"></i></button></td>`;
+            if (l) setSelectValue(tr.querySelector('.pl-type'), l.type);
+            return tr;
+        }
+
+        function addProgrammeLine(l) {
+            $('pg-lines').appendChild(programmeLineRow(l));
+            icons();
+        }
+
+        function openProgrammeModal() {
+            const p = currentProject();
+            if (!p) return;
+            $('form-programme').reset();
+            $('pg-desc').value = p.programme.desc;
+            $('pg-horaires').value = p.programme.horaires;
+            $('pg-lines').innerHTML = '';
+            if (p.programme.lignes.length) p.programme.lignes.forEach(l => addProgrammeLine(l));
+            else addProgrammeLine();
+            openModal('modal-programme');
+        }
+
+        function handleProgrammeSubmit(e) {
+            e.preventDefault();
+            const p = currentProject();
+            if (!p) return;
+            const lignes = [...document.querySelectorAll('#pg-lines tr')].map(tr => ({
+                id: uid('pl'),
+                type: tr.querySelector('.pl-type').value,
+                nombre: Math.max(0, Math.round(Number(tr.querySelector('.pl-nombre').value) || 0)),
+                profondeur: Math.max(0, Number(tr.querySelector('.pl-prof').value) || 0),
+                obs: tr.querySelector('.pl-obs').value.trim()
+            })).filter(l => l.type && l.nombre > 0);
+            p.programme = { desc: $('pg-desc').value.trim(), horaires: $('pg-horaires').value.trim(), lignes };
+            closeModal('modal-programme');
+            commit(p);
+            showToast("Programme général enregistré");
+        }
+
+        // ---------- Horaires de travail (journal de chantier) ----------
+        function journalHeures(j) {
+            if (!j.debut || !j.fin) return 0;
+            const [h1, m1] = j.debut.split(':').map(Number);
+            const [h2, m2] = j.fin.split(':').map(Number);
+            return Math.max(0, (h2 * 60 + m2) - (h1 * 60 + m1) - (j.pause || 0)) / 60;
+        }
+        function fmtH(h) {
+            const m = Math.round(h * 60);
+            return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
+        }
+        const fmtHeure = v => (v ? v.replace(':', ' h ') : '-');
+
+        function journalStats(p) {
+            const jours = new Set(p.journal.map(j => j.date).filter(Boolean)).size;
+            const heures = p.journal.reduce((a, j) => a + journalHeures(j), 0);
+            const metres = p.journal.reduce((a, j) => a + j.metres, 0);
+            return { jours, heures, metres };
+        }
+        const journalSorted = p => [...p.journal].sort((a, b) => (a.date + a.debut).localeCompare(b.date + b.debut));
+
+        function renderJournal(p) {
+            const box = $('detail-journal');
+            const pg = p.programme;
+            const prevus = `<p class="text-xs text-slate-600 mb-3 flex flex-wrap items-center gap-1.5"><i data-lucide="calendar-clock" class="w-3.5 h-3.5 text-slate-400"></i> Horaires prévus : ${pg.horaires ? `<strong>${esc(pg.horaires)}</strong>` : '<span class="text-slate-400">non renseignés</span>'} <button type="button" onclick="openProgrammeModal()" class="text-geo-600 hover:underline ml-1">Modifier</button></p>`;
+            if (!p.journal.length) {
+                box.innerHTML = prevus + `<p class="text-center py-4 text-slate-400 text-xs">Aucune journée saisie. Cliquez sur « Saisir une journée » après chaque journée de chantier.</p>`;
+                return;
+            }
+            const s = journalStats(p);
+            box.innerHTML = prevus + `
+                <div class="grid grid-cols-3 gap-3 mb-3">
+                    <div class="bg-slate-50 p-3 rounded-lg border border-slate-100"><span class="text-slate-500 block text-[11px]">Jours travaillés</span><span class="font-bold text-slate-800 text-base">${s.jours}</span></div>
+                    <div class="bg-slate-50 p-3 rounded-lg border border-slate-100"><span class="text-slate-500 block text-[11px]">Heures de travail</span><span class="font-bold text-slate-800 text-base">${fmtH(s.heures)}</span></div>
+                    <div class="bg-slate-50 p-3 rounded-lg border border-slate-100"><span class="text-slate-500 block text-[11px]">Mètres forés</span><span class="font-bold text-slate-800 text-base">${fmtM(s.metres)}</span></div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-50 text-slate-500 uppercase font-semibold">
+                            <tr><th class="px-3 py-2">Date</th><th class="px-3 py-2">Horaires</th><th class="px-3 py-2">Durée</th><th class="px-3 py-2">Équipe</th><th class="px-3 py-2">Travaux réalisés</th><th class="px-3 py-2 text-right">Mètres</th><th class="px-3 py-2 text-right">Action</th></tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            ${journalSorted(p).reverse().map(j => `<tr class="hover:bg-slate-50">
+                                <td class="px-3 py-2 font-mono text-[11px] whitespace-nowrap">${formatDate(j.date)}</td>
+                                <td class="px-3 py-2 whitespace-nowrap">${fmtHeure(j.debut)} – ${fmtHeure(j.fin)}${j.pause ? `<span class="block text-[10px] text-slate-400">pause ${j.pause} min</span>` : ''}</td>
+                                <td class="px-3 py-2 font-mono whitespace-nowrap">${fmtH(journalHeures(j))}</td>
+                                <td class="px-3 py-2">${esc(j.equipe) || '-'}</td>
+                                <td class="px-3 py-2 text-slate-700">${esc(j.activite)}</td>
+                                <td class="px-3 py-2 text-right font-mono">${j.metres ? fmtM(j.metres) : '-'}</td>
+                                ${rowActions('openJournalModal', 'deleteJournal', j.id)}
+                            </tr>`).join('')}
+                        </tbody>
+                    </table>
+                </div>`;
+        }
+
+        function openJournalModal(id) {
+            const p = currentProject();
+            if (!p) return;
+            const j = id ? p.journal.find(x => x.id === id) : null;
+            const last = journalSorted(p).pop();
+            $('form-journal').reset();
+            editing.journal = j ? j.id : null;
+            setModalLabels('modal-journal', j ? 'Modifier la journée de travail' : 'Saisir une journée de travail', j ? 'Enregistrer' : 'Enregistrer la journée');
+            $('j-date').value = j ? j.date : todayISO();
+            $('j-debut').value = j ? j.debut : ((last && last.debut) || '07:00');
+            $('j-fin').value = j ? j.fin : ((last && last.fin) || '17:00');
+            $('j-pause').value = j ? j.pause : (last ? last.pause : 60);
+            $('j-equipe').value = j ? j.equipe : ((last && last.equipe) || '');
+            $('j-metres').value = j && j.metres ? j.metres : '';
+            $('j-activite').value = j ? j.activite : '';
+            openModal('modal-journal');
+        }
+
+        function handleJournalSubmit(e) {
+            e.preventDefault();
+            const data = {
+                date: $('j-date').value,
+                debut: $('j-debut').value,
+                fin: $('j-fin').value,
+                pause: Math.max(0, Math.round(Number($('j-pause').value) || 0)),
+                equipe: $('j-equipe').value.trim(),
+                activite: $('j-activite').value.trim(),
+                metres: Math.max(0, Number($('j-metres').value) || 0)
+            };
+            if (!data.debut || !data.fin || data.fin <= data.debut) {
+                showToast("L'heure de fin doit suivre l'heure de début", 'error');
+                $('j-fin').focus();
+                return;
+            }
+            if (journalHeures(data) <= 0) {
+                showToast("La pause est plus longue que la journée", 'error');
+                $('j-pause').focus();
+                return;
+            }
+            closeModal('modal-journal');
+            saveItem('journal', 'journal', data, "Journée de travail enregistrée", "Journée mise à jour");
+        }
+
+        function deleteJournal(id) { removeItem('journal', id, "Journée supprimée"); }
+
+        // ---------- Photos d'échantillons ----------
+        // Les images sont rangées à part des autres données (le navigateur limite ces dernières à ~5 Mo) :
+        // dans IndexedDB sur ce poste et, avec l'application en ligne, dans le dossier Drive « GeoPilot-photos ».
+        const PhotoStore = (() => {
+            const mem = new Map();
+            let dbp = null;
+            let remote = null;
+            function db() {
+                if (!dbp) {
+                    dbp = new Promise((ok, ko) => {
+                        if (!window.indexedDB) { ko(new Error('IndexedDB indisponible')); return; }
+                        const r = indexedDB.open('geopilot_photos', 1);
+                        r.onupgradeneeded = () => { r.result.createObjectStore('photos'); r.result.createObjectStore('pending'); };
+                        r.onsuccess = () => ok(r.result);
+                        r.onerror = () => ko(r.error);
+                    }).catch(e => { console.warn('GéoPilot : photos non conservées sur ce poste', e); return null; });
+                }
+                return dbp;
+            }
+            async function tx(store, mode, fn) {
+                const d = await db();
+                if (!d) return undefined;
+                return new Promise((ok, ko) => {
+                    const t = d.transaction(store, mode);
+                    const req = fn(t.objectStore(store));
+                    t.oncomplete = () => ok(req ? req.result : undefined);
+                    t.onerror = () => ko(t.error);
+                    t.onabort = () => ko(t.error);
+                });
+            }
+            const pending = {
+                add: id => tx('pending', 'readwrite', s => s.put(1, id)),
+                del: id => tx('pending', 'readwrite', s => s.delete(id)),
+                all: () => tx('pending', 'readonly', s => s.getAllKeys())
+            };
+            async function put(id, dataUrl) {
+                mem.set(id, dataUrl);
+                try { await tx('photos', 'readwrite', s => s.put(dataUrl, id)); } catch (e) { console.warn('Photo non gardée sur ce poste', e); }
+                if (remote) {
+                    try { await remote.put(id, dataUrl); } catch (e) { await pending.add(id).catch(() => {}); throw e; }
+                }
+            }
+            async function get(id) {
+                if (mem.has(id)) return mem.get(id);
+                let v = null;
+                try { v = await tx('photos', 'readonly', s => s.get(id)); } catch (e) { /* rien */ }
+                if (!v && remote) {
+                    try {
+                        v = await remote.get(id);
+                        if (v) tx('photos', 'readwrite', s => s.put(v, id)).catch(() => {});
+                    } catch (e) { /* serveur injoignable */ }
+                }
+                if (v) mem.set(id, v);
+                return v || null;
+            }
+            async function remove(id) {
+                mem.delete(id);
+                try { await tx('photos', 'readwrite', s => s.delete(id)); await pending.del(id); } catch (e) { /* rien */ }
+                if (remote) { try { await remote.remove(id); } catch (e) { /* rien */ } }
+            }
+            // Renvoie au serveur les photos qui n'avaient pas pu partir
+            async function flush() {
+                if (!remote) return;
+                let ids = [];
+                try { ids = (await pending.all()) || []; } catch (e) { return; }
+                for (const id of ids) {
+                    const v = await get(id);
+                    if (!v) { await pending.del(id).catch(() => {}); continue; }
+                    try { await remote.put(id, v); await pending.del(id); } catch (e) { return; }
+                }
+            }
+            let flushTimer = null;
+            function setRemote(r) {
+                remote = r;
+                flush();
+                clearInterval(flushTimer);
+                flushTimer = setInterval(flush, 60000);
+            }
+            async function clearLocal() {
+                mem.clear();
+                try { await tx('photos', 'readwrite', s => s.clear()); await tx('pending', 'readwrite', s => s.clear()); } catch (e) { /* rien */ }
+            }
+            return { put, get, remove, flush, setRemote, clearLocal, peek: id => mem.get(id) || null, persistent: async () => !!(await db()), hasRemote: () => !!remote };
+        })();
+
+        // Réduit la photo (1 600 px au plus) et la convertit en JPEG
+        function compressImage(file, max = 1600, quality = 0.8) {
+            return new Promise((ok, ko) => {
+                const url = URL.createObjectURL(file);
+                const img = new Image();
+                img.onload = () => {
+                    const r = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+                    const w = Math.max(1, Math.round(img.naturalWidth * r));
+                    const h = Math.max(1, Math.round(img.naturalHeight * r));
+                    const c = document.createElement('canvas');
+                    c.width = w; c.height = h;
+                    const ctx = c.getContext('2d');
+                    ctx.fillStyle = '#fff';
+                    ctx.fillRect(0, 0, w, h);
+                    ctx.drawImage(img, 0, 0, w, h);
+                    URL.revokeObjectURL(url);
+                    ok({ dataUrl: c.toDataURL('image/jpeg', quality), w, h });
+                };
+                img.onerror = () => { URL.revokeObjectURL(url); ko(new Error('Image illisible')); };
+                img.src = url;
+            });
+        }
+
+        // Charge les images des balises <img data-photo-id> d'un conteneur
+        function hydratePhotos(container) {
+            container.querySelectorAll('img[data-photo-id]').forEach(img => {
+                const id = img.dataset.photoId;
+                PhotoStore.get(id).then(src => {
+                    if (src) { img.src = src; img.classList.remove('opacity-0'); }
+                    else img.closest('[data-photo-box]')?.classList.add('photo-missing');
+                });
+            });
+        }
+
+        const photoLegende = (ph) => [ph.sondage, ph.depth].filter(Boolean).join(' · ');
+
+        function renderPhotos(p) {
+            const box = $('detail-photos');
+            if (!p.photos.length) {
+                box.innerHTML = `<div class="col-span-full text-center py-6 text-slate-400 text-xs">Aucune photo. Cliquez sur « Ajouter des photos » pour joindre les photos des caisses de carottes ou des échantillons.</div>`;
+                return;
+            }
+            box.innerHTML = p.photos.map(ph => `
+                <figure data-photo-box class="border border-slate-200 rounded-xl overflow-hidden bg-white flex flex-col">
+                    <button type="button" onclick="viewPhoto('${ph.id}')" class="block bg-slate-100 aspect-[4/3] relative" title="Agrandir">
+                        <img data-photo-id="${ph.id}" alt="${esc(ph.caption)}" class="w-full h-full object-cover opacity-0 transition-opacity">
+                        ${ph.inReport ? '' : '<span class="absolute top-1.5 left-1.5 text-[10px] bg-slate-800/70 text-white px-1.5 py-0.5 rounded">hors rapport</span>'}
+                    </button>
+                    <figcaption class="p-2 flex items-start justify-between gap-1">
+                        <span class="min-w-0">
+                            <span class="block text-xs font-medium text-slate-800 truncate" title="${esc(ph.caption)}">${esc(ph.caption) || '<span class="text-slate-400">Sans légende</span>'}</span>
+                            <span class="block text-[10px] text-slate-500 font-mono truncate">${esc(photoLegende(ph)) || formatDate(ph.date)}</span>
+                        </span>
+                        <span class="flex-shrink-0 whitespace-nowrap">
+                            <button type="button" title="Modifier" onclick="openPhotoModal('${ph.id}')" class="text-slate-400 hover:text-geo-500 p-0.5"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                            <button type="button" title="Supprimer" onclick="deletePhoto('${ph.id}')" class="text-slate-400 hover:text-rose-600 p-0.5"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        </span>
+                    </figcaption>
+                </figure>`).join('');
+            hydratePhotos(box);
+        }
+
+        function openPhotoModal(id) {
+            const p = currentProject();
+            if (!p) return;
+            const ph = id ? p.photos.find(x => x.id === id) : null;
+            $('form-photo').reset();
+            editing.photo = ph ? ph.id : null;
+            setModalLabels('modal-photo', ph ? 'Modifier la photo' : "Ajouter des photos d'échantillons", ph ? 'Enregistrer' : 'Ajouter les photos');
+            const names = [...new Set(p.sondages.map(s => s.name).filter(Boolean))];
+            $('ph-sondage').innerHTML = `<option value="">— Non précisé —</option>` + names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+            $('ph-file-row').classList.toggle('hidden', !!ph);
+            const prev = $('ph-preview');
+            prev.classList.toggle('hidden', !ph);
+            prev.querySelector('img').removeAttribute('src');
+            $('ph-submit').disabled = false;
+            if (ph) {
+                setSelectValue($('ph-sondage'), ph.sondage);
+                $('ph-depth').value = ph.depth;
+                $('ph-caption').value = ph.caption;
+                $('ph-report').checked = ph.inReport;
+                PhotoStore.get(ph.id).then(src => { if (src) prev.querySelector('img').src = src; });
+            }
+            openModal('modal-photo');
+        }
+
+        async function handlePhotoSubmit(e) {
+            e.preventDefault();
+            const p = currentProject();
+            if (!p) return;
+            const common = {
+                sondage: $('ph-sondage').value,
+                depth: $('ph-depth').value.trim(),
+                inReport: $('ph-report').checked
+            };
+            const caption = $('ph-caption').value.trim();
+
+            if (editing.photo) {
+                closeModal('modal-photo');
+                saveItem('photos', 'photo', { ...common, caption }, '', "Photo mise à jour");
+                return;
+            }
+
+            const files = [...($('ph-files').files || [])].filter(f => /^image\//.test(f.type));
+            if (!files.length) {
+                showToast("Choisissez au moins une photo", 'error');
+                $('ph-files').focus();
+                return;
+            }
+            const btn = $('ph-submit');
+            btn.disabled = true;
+            let added = 0, serverLate = false, failed = 0;
+            for (const f of files) {
+                btn.textContent = `Traitement ${added + failed + 1} / ${files.length}…`;
+                try {
+                    const img = await compressImage(f);
+                    const id = uid('ph');
+                    try { await PhotoStore.put(id, img.dataUrl); } catch (err) { serverLate = true; }
+                    p.photos.push({
+                        id, ...common,
+                        caption: caption || f.name.replace(/\.[^.]+$/, ''),
+                        date: todayISO(), w: img.w, h: img.h
+                    });
+                    added++;
+                } catch (err) {
+                    console.error(err);
+                    failed++;
+                }
+            }
+            closeModal('modal-photo');
+            if (added) commit(p);
+            const persistent = await PhotoStore.persistent();
+            let msg = `${added} photo(s) ajoutée(s)`;
+            if (failed) msg += `, ${failed} illisible(s)`;
+            if (serverLate) msg += ' — envoi au serveur repris automatiquement';
+            showToast(msg, failed && !added ? 'error' : 'success');
+            if (!persistent && !PhotoStore.hasRemote()) {
+                showToast("Ce navigateur ne garde pas les photos (navigation privée ?) : elles seront perdues à la fermeture", 'error');
+            }
+        }
+
+        function deletePhoto(id) {
+            removeItem('photos', id, "Photo supprimée");
+            // L'image n'est effacée qu'une fois le délai d'annulation passé
+            setTimeout(() => {
+                if (!appData.projects.some(p => p.photos.some(x => x.id === id))) PhotoStore.remove(id);
+            }, 9000);
+        }
+
+        async function viewPhoto(id) {
+            const p = currentProject();
+            const ph = p && p.photos.find(x => x.id === id);
+            if (!ph) return;
+            const img = $('pv-img');
+            img.removeAttribute('src');
+            $('pv-caption').textContent = [ph.caption, photoLegende(ph), formatDate(ph.date)].filter(x => x && x !== '-').join(' — ');
+            openModal('modal-photo-view');
+            const src = await PhotoStore.get(id);
+            if (src) img.src = src;
+            else $('pv-caption').textContent += ' (image introuvable sur ce poste)';
+        }
+
+        // Toutes les images d'une liste de projets, pour l'archive de sauvegarde
+        async function collectPhotos(projects) {
+            const out = {};
+            for (const p of projects) {
+                for (const ph of p.photos) {
+                    const v = await PhotoStore.get(ph.id);
+                    if (v) out[ph.id] = v;
+                }
+            }
+            return out;
+        }
+
+        // RAPPORT D'AVANCEMENT / FICHE AFFAIRE : rubriques au choix (impression ou « Enregistrer au format PDF »)
+        const REPORT_SECTIONS = [
+            { key: 'synthese',  label: "Synthèse et avancement",            hint: "Chef de projet, échéance, statut, contact" },
+            { key: 'note',      label: "Message au client",                 hint: "Le texte saisi plus bas" },
+            { key: 'programme', label: "Programme général et sondages restants", hint: "Prévu, exécuté, restant par type" },
+            { key: 'jalons',    label: "Jalons et planning" },
+            { key: 'sondages',  label: "Sondages in-situ",                  hint: "Avec observations (valeurs SPT…)" },
+            { key: 'horaires',  label: "Horaires de travail",               hint: "Journal de chantier, heures, mètres forés" },
+            { key: 'labo',      label: "Essais de laboratoire" },
+            { key: 'photos',    label: "Photos d'échantillons",             hint: "Celles marquées « Inclure dans les rapports »" },
+            { key: 'sol',       label: "Contexte du sol",                   hint: "Sismicité, nappe, argiles, description" },
+            { key: 'documents', label: "Documents du dossier" },
+            { key: 'facturation', label: "Facturation",                     hint: "Devis, factures, encaissements" },
+            { key: 'equipe',    label: "Équipe et moyens internes",         hint: "Technicien, partenaire, ressources", internal: true },
+            { key: 'rentabilite', label: "Dépenses et marge",               hint: "Coûts engagés, marge brute", internal: true }
+        ];
+        const REPORT_PRESETS = {
+            client:  ['synthese', 'note', 'programme', 'jalons', 'sondages', 'horaires', 'labo', 'photos', 'sol', 'documents'],
+            interne: REPORT_SECTIONS.map(s => s.key)
+        };
+        const REPORT_TITLES = { client: "Rapport d'avancement", interne: "Fiche affaire" };
+        const REPORT_PREFS_KEY = 'geopilot_report_prefs';
+
+        // Mémorise le dernier choix sur ce poste (confort uniquement : sans effet si le stockage est bloqué)
+        function loadReportPrefs() {
+            try {
+                const prefs = JSON.parse(localStorage.getItem(REPORT_PREFS_KEY) || 'null');
+                if (prefs && Array.isArray(prefs.sections)) {
+                    const known = Array.isArray(prefs.known) ? prefs.known
+                        : ['synthese', 'note', 'jalons', 'sondages', 'labo', 'sol', 'documents', 'facturation', 'equipe', 'rentabilite'];
+                    const added = (REPORT_PRESETS[prefs.preset] || REPORT_PRESETS.client).filter(k => !known.includes(k));
+                    return { ...prefs, sections: [...prefs.sections, ...added] };
+                }
+            } catch (e) { /* stockage indisponible */ }
+            return { preset: 'client', sections: REPORT_PRESETS.client };
+        }
+        function saveReportPrefs(prefs) {
+            try { localStorage.setItem(REPORT_PREFS_KEY, JSON.stringify(prefs)); } catch (e) { /* stockage indisponible */ }
+        }
+
+        function readReportOptions() {
+            const sections = [...document.querySelectorAll('#report-sections input:checked')].map(i => i.value);
+            return {
+                sections: new Set(sections),
+                title: $('report-title').value.trim() || REPORT_TITLES.client,
+                note: $('report-note').value.trim()
+            };
+        }
+
+        function buildPrintSheet(p, opts) {
+            opts = opts || { sections: new Set(REPORT_PRESETS.interne), title: REPORT_TITLES.interne, note: '' };
+            const has = key => opts.sections.has(key);
             const v = x => esc(x) || '<span class="ps-empty">Non renseigné</span>';
             const table = (heads, rows, empty) => rows.length
                 ? `<table><thead><tr>${heads.map(h => `<th${h.startsWith('>') ? ' class="ps-num"' : ''}>${esc(h.replace(/^>/, ''))}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`
                 : `<p class="ps-empty">${esc(empty)}</p>`;
 
+            const today = todayISO();
             const facture = p.invoices.reduce((acc, inv) => acc + inv.amount, 0);
             const encaisse = p.invoices.reduce((acc, inv) => acc + (inv.status === 'Payée' ? inv.amount : 0), 0);
             const marge = p.budget > 0 ? Math.round(((p.budget - p.expenses) / p.budget) * 100) : 0;
             const now = new Date();
+            const parts = [];
 
+            if (has('synthese')) {
+                const done = p.milestones.filter(m => m.done).length;
+                parts.push(`
+                <h2>Synthèse et avancement</h2>
+                <dl>
+                    <div><dt>Chef de projet</dt><dd>${v(p.manager)}</dd></div>
+                    <div><dt>Échéance rapport</dt><dd>${formatDate(p.deadline)}</dd></div>
+                    <div><dt>Statut</dt><dd>${esc(p.status)}</dd></div>
+                    <div><dt>Contact maître d'ouvrage</dt><dd>${v(p.contact)}</dd></div>
+                    <div><dt>Avancement</dt><dd>${p.progress} %<div class="ps-bar"><span style="width:${p.progress}%"></span></div></dd></div>
+                    <div><dt>Jalons atteints</dt><dd>${done} / ${p.milestones.length}</dd></div>
+                    <div><dt>Sondages réalisés</dt><dd>${p.sondages.filter(s => s.state === 'Terminé').length} / ${p.sondages.length}</dd></div>
+                    <div><dt>Essais validés</dt><dd>${p.labo.filter(l => l.status === 'Conforme').length} / ${p.labo.length}</dd></div>
+                </dl>`);
+            }
+
+            if (has('note') && opts.note) {
+                parts.push(`<h2>Point d'avancement</h2><p class="ps-note">${esc(opts.note)}</p>`);
+            }
+
+            if (has('programme')) {
+                const pg = p.programme;
+                const st = programmeStatus(p);
+                parts.push(`
+                <h2>Programme général et sondages restants</h2>
+                ${pg.desc ? `<p style="margin:0 0 6px">${esc(pg.desc)}</p>` : ''}
+                ${pg.horaires ? `<p style="margin:0 0 6px"><strong>Horaires de travail prévus :</strong> ${esc(pg.horaires)}</p>` : ''}
+                ${pg.lignes.length ? `
+                <dl style="margin-bottom:8px">
+                    <div><dt>Avancement du programme</dt><dd>${st.pct} %<div class="ps-bar"><span style="width:${Math.min(100, st.pct)}%"></span></div></dd></div>
+                    <div><dt>Sondages exécutés</dt><dd>${st.tot.faits} / ${st.tot.nombre}</dd></div>
+                    <div><dt>Sondages restants</dt><dd>${st.tot.resteNb} (${fmtM(st.tot.resteM)})</dd></div>
+                    <div><dt>Délai estimé</dt><dd>${st.joursRestants ? `≈ ${st.joursRestants} jour(s) de forage` : (st.tot.resteM > 0 ? '-' : 'Programme réalisé')}</dd></div>
+                </dl>
+                ${table(['Type de sondage', '>Prévus', '>Exécutés', '>Restants', '>Métrage prévu', '>Réalisé', '>Restant'], [
+                    ...st.rows.map(r => `<tr><td>${esc(r.type)}${r.obs.length ? `<div class="ps-sub">${esc(r.obs.join(' · '))}</div>` : ''}</td><td class="ps-num">${r.nombre}</td><td class="ps-num">${r.faits}</td><td class="ps-num">${r.resteNb ? `<strong>${r.resteNb}</strong>` : '<span class="ps-ok">0</span>'}</td><td class="ps-num">${fmtM(r.metres)}</td><td class="ps-num">${fmtM(r.mReal)}</td><td class="ps-num">${fmtM(r.resteM)}</td></tr>`),
+                    `<tr class="ps-tot"><td>Total</td><td class="ps-num">${st.tot.nombre}</td><td class="ps-num">${st.tot.faits}</td><td class="ps-num">${st.tot.resteNb}</td><td class="ps-num">${fmtM(st.tot.metres)}</td><td class="ps-num">${fmtM(st.tot.mReal)}</td><td class="ps-num">${fmtM(st.tot.resteM)}</td></tr>`
+                ], '')}
+                ${st.aFaire.length ? `<p style="margin-top:6px"><strong>Sondages en attente ou en cours :</strong> ${st.aFaire.map(s => `${esc(s.name)} (${esc(s.state)}, ${fmtM(s.profReelle)} / ${fmtM(s.profPrevue)})`).join(' ; ')}.</p>` : ''}`
+                : '<p class="ps-empty">Aucun sondage prévu au programme.</p>'}`);
+            }
+
+            if (has('jalons')) {
+                parts.push(`
+                <h2>Jalons et planning (${p.milestones.length})</h2>
+                ${table(['Jalon', 'Échéance', 'État'], p.milestones.map(m => {
+                    const state = m.done ? '<span class="ps-ok">Atteint</span>' : (m.date && m.date < today ? '<span class="ps-late">En retard</span>' : 'À venir');
+                    return `<tr><td>${esc(m.title)}</td><td>${formatDate(m.date)}</td><td>${state}</td></tr>`;
+                }), 'Aucun jalon.')}`);
+            }
+
+            if (has('sondages')) {
+                parts.push(`
+                <h2>Sondages in-situ (${p.sondages.length})</h2>
+                ${table(['Repère', 'Type', '>Prof. prévue', '>Prof. atteinte', 'Date', 'État'], p.sondages.map(s => `
+                    <tr><td>${esc(s.name)}</td><td>${esc(s.type)}${s.obs ? `<div class="ps-sub">${esc(s.obs)}</div>` : ''}</td><td class="ps-num">${s.profPrevue} m</td><td class="ps-num">${s.profReelle} m</td><td>${formatDate(s.date)}</td><td>${esc(s.state)}</td></tr>`),
+                    'Aucun sondage programmé.')}`);
+            }
+
+            if (has('horaires')) {
+                const js = journalStats(p);
+                parts.push(`
+                <h2>Horaires de travail (${p.journal.length} journée${p.journal.length > 1 ? 's' : ''})</h2>
+                ${p.programme.horaires && !has('programme') ? `<p style="margin:0 0 6px"><strong>Horaires prévus :</strong> ${esc(p.programme.horaires)}</p>` : ''}
+                ${p.journal.length ? `<dl style="margin-bottom:8px">
+                    <div><dt>Jours travaillés</dt><dd>${js.jours}</dd></div>
+                    <div><dt>Heures de travail</dt><dd>${fmtH(js.heures)}</dd></div>
+                    <div><dt>Mètres forés</dt><dd>${fmtM(js.metres)}</dd></div>
+                </dl>` : ''}
+                ${table(['Date', 'Horaires', '>Durée', 'Équipe', 'Travaux réalisés', '>Mètres'], journalSorted(p).map(j => `
+                    <tr><td>${formatDate(j.date)}</td><td style="white-space:nowrap">${fmtHeure(j.debut)} – ${fmtHeure(j.fin)}${j.pause ? `<div class="ps-sub">pause ${j.pause} min</div>` : ''}</td><td class="ps-num">${fmtH(journalHeures(j))}</td><td>${esc(j.equipe) || '-'}</td><td>${esc(j.activite)}</td><td class="ps-num">${j.metres ? fmtM(j.metres) : '-'}</td></tr>`),
+                    'Aucune journée de travail saisie.')}`);
+            }
+
+            if (has('labo')) {
+                parts.push(`
+                <h2>Essais de laboratoire (${p.labo.length})</h2>
+                ${table(['Échantillon', 'Essai', 'Sondage', 'Date résultat', 'Paramètres clés', 'Statut'], p.labo.map(l => `
+                    <tr><td>${esc(l.sample)}</td><td>${esc(l.type)}</td><td>${esc(l.sondage) || '-'}</td><td>${formatDate(l.date)}</td><td>${esc(l.params) || '-'}</td><td>${esc(l.status)}</td></tr>`),
+                    'Aucun essai de laboratoire.')}`);
+            }
+
+            if (has('photos')) {
+                const photos = p.photos.filter(ph => ph.inReport);
+                parts.push(`
+                <h2>Photos d'échantillons (${photos.length})</h2>
+                ${photos.length ? `<div class="ps-photos">${photos.map(ph => `
+                    <figure><img data-photo-id="${ph.id}" alt="" ${PhotoStore.peek(ph.id) ? `src="${PhotoStore.peek(ph.id)}"` : ''}>
+                    <figcaption><strong>${esc(ph.caption) || 'Photo'}</strong>${photoLegende(ph) ? `<div class="ps-sub">${esc(photoLegende(ph))}</div>` : ''}</figcaption></figure>`).join('')}</div>`
+                    : '<p class="ps-empty">Aucune photo retenue pour le rapport.</p>'}`);
+            }
+
+            if (has('sol')) {
+                parts.push(`
+                <h2>Contexte du sol et cadre réglementaire</h2>
+                <dl>
+                    <div><dt>Zone sismique</dt><dd>${v(p.seisme)}</dd></div>
+                    <div><dt>Nappe</dt><dd>${v(p.nappe)}</dd></div>
+                    <div><dt>Aléa retrait-gonflement</dt><dd>${v(p.argiles)}</dd></div>
+                </dl>
+                <p style="margin-top:6px">${v(p.desc)}</p>`);
+            }
+
+            if (has('documents')) {
+                parts.push(`
+                <h2>Documents du dossier (${p.documents.length})</h2>
+                ${table(['Intitulé', 'Type', 'Fichier', 'Date'], p.documents.map(d => `
+                    <tr><td>${esc(d.title)}</td><td>${esc(d.category)}</td><td>${esc(d.filename)}</td><td>${formatDate(d.date)}</td></tr>`),
+                    'Aucun document rattaché.')}`);
+            }
+
+            if (has('facturation')) {
+                parts.push(`
+                <h2>Facturation</h2>
+                <dl>
+                    <div><dt>Devis HT</dt><dd>${money(p.budget)}</dd></div>
+                    <div><dt>Facturé HT</dt><dd>${money(facture)}</dd></div>
+                    <div><dt>Réglé</dt><dd>${money(encaisse)}</dd></div>
+                    <div><dt>Reste à facturer</dt><dd>${money(Math.max(0, p.budget - facture))}</dd></div>
+                </dl>
+                <div style="margin-top:8px">
+                ${table(['N° facture', 'Émission', 'Échéance', 'Libellé', '>Montant HT', 'Règlement'], p.invoices.map(inv => `
+                    <tr><td>${esc(inv.num)}</td><td>${formatDate(inv.date)}</td><td>${formatDate(inv.due)}</td><td>${esc(inv.label)}</td><td class="ps-num">${money(inv.amount)}</td><td>${esc(invoiceStatus(inv))}</td></tr>`),
+                    'Aucune facture émise.')}
+                </div>`);
+            }
+
+            if (has('equipe')) {
+                parts.push(`
+                <h2>Équipe et moyens internes</h2>
+                <dl>
+                    <div><dt>Technicien de chantier</dt><dd>${v(p.technician)}</dd></div>
+                    <div><dt>Forage / partenaire</dt><dd>${v(p.partner)}</dd></div>
+                    <div style="grid-column: span 2"><dt>Ressources affectées</dt><dd>${v(projectResourceNames(p).join(', '))}</dd></div>
+                </dl>`);
+            }
+
+            if (has('rentabilite')) {
+                parts.push(`
+                <h2>Dépenses et marge (interne)</h2>
+                <dl>
+                    <div><dt>Devis HT</dt><dd>${money(p.budget)}</dd></div>
+                    <div><dt>Dépenses engagées</dt><dd>${money(p.expenses)}</dd></div>
+                    <div><dt>Marge brute estimée</dt><dd>${marge} %</dd></div>
+                </dl>`);
+            }
+
+            const withMoney = has('facturation') || has('rentabilite');
             return `
                 <div class="ps-head">
                     <div>
@@ -3711,75 +4767,124 @@
                         <h1>${esc(p.title)}</h1>
                         <div>${v(p.client)} — ${v(p.location)}</div>
                     </div>
-                    <div class="ps-brand"><strong>GéoPilot</strong>Fiche affaire<br>Éditée le ${esc(formatDate(todayISO()))}</div>
+                    <div class="ps-brand"><strong>GéoPilot</strong>${esc(opts.title)}<br>Édité le ${esc(formatDate(today))}</div>
                 </div>
-
-                <h2>Synthèse</h2>
-                <dl>
-                    <div><dt>Chef de projet</dt><dd>${v(p.manager)}</dd></div>
-                    <div><dt>Échéance rapport</dt><dd>${formatDate(p.deadline)}</dd></div>
-                    <div><dt>Avancement</dt><dd>${p.progress} %</dd></div>
-                    <div><dt>Statut</dt><dd>${esc(p.status)}</dd></div>
-                    <div><dt>Technicien de chantier</dt><dd>${v(p.technician)}</dd></div>
-                    <div><dt>Forage / partenaire</dt><dd>${v(p.partner)}</dd></div>
-                    <div><dt>Contact maître d'ouvrage</dt><dd>${v(p.contact)}</dd></div>
-                    <div><dt>Ressources affectées</dt><dd>${v(projectResourceNames(p).join(', '))}</dd></div>
-                </dl>
-
-                <h2>Contexte du sol et cadre réglementaire</h2>
-                <dl>
-                    <div><dt>Zone sismique</dt><dd>${v(p.seisme)}</dd></div>
-                    <div><dt>Nappe</dt><dd>${v(p.nappe)}</dd></div>
-                    <div><dt>Aléa retrait-gonflement</dt><dd>${v(p.argiles)}</dd></div>
-                </dl>
-                <p style="margin-top:6px">${v(p.desc)}</p>
-
-                <h2>Sondages in-situ (${p.sondages.length})</h2>
-                ${table(['Repère', 'Type', '>Prof. prévue', '>Prof. atteinte', 'Date', 'État'], p.sondages.map(s => `
-                    <tr><td>${esc(s.name)}</td><td>${esc(s.type)}</td><td class="ps-num">${s.profPrevue} m</td><td class="ps-num">${s.profReelle} m</td><td>${formatDate(s.date)}</td><td>${esc(s.state)}</td></tr>`),
-                    'Aucun sondage programmé.')}
-
-                <h2>Essais de laboratoire (${p.labo.length})</h2>
-                ${table(['Échantillon', 'Essai', 'Sondage', 'Date résultat', 'Paramètres clés', 'Statut'], p.labo.map(l => `
-                    <tr><td>${esc(l.sample)}</td><td>${esc(l.type)}</td><td>${esc(l.sondage) || '-'}</td><td>${formatDate(l.date)}</td><td>${esc(l.params) || '-'}</td><td>${esc(l.status)}</td></tr>`),
-                    'Aucun essai de laboratoire.')}
-
-                <h2>Jalons (${p.milestones.length})</h2>
-                ${table(['Jalon', 'Échéance', 'État'], p.milestones.map(m => `
-                    <tr><td>${esc(m.title)}</td><td>${formatDate(m.date)}</td><td>${m.done ? 'Atteint' : (m.date && m.date < todayISO() ? 'En retard' : 'À venir')}</td></tr>`),
-                    'Aucun jalon.')}
-
-                <h2>Finances</h2>
-                <dl>
-                    <div><dt>Devis HT</dt><dd>${money(p.budget)}</dd></div>
-                    <div><dt>Facturé / encaissé</dt><dd>${money(facture)} / ${money(encaisse)}</dd></div>
-                    <div><dt>Dépenses engagées</dt><dd>${money(p.expenses)}</dd></div>
-                    <div><dt>Marge brute estimée</dt><dd>${marge} %</dd></div>
-                </dl>
-                <div style="margin-top:8px">
-                ${table(['N° facture', 'Émission', 'Échéance', 'Libellé', '>Montant HT', 'Règlement'], p.invoices.map(inv => `
-                    <tr><td>${esc(inv.num)}</td><td>${formatDate(inv.date)}</td><td>${formatDate(inv.due)}</td><td>${esc(inv.label)}</td><td class="ps-num">${money(inv.amount)}</td><td>${esc(invoiceStatus(inv))}</td></tr>`),
-                    'Aucune facture émise.')}
-                </div>
-
-                <h2>Documents du dossier (${p.documents.length})</h2>
-                ${table(['Intitulé', 'Type', 'Fichier', 'Date'], p.documents.map(d => `
-                    <tr><td>${esc(d.title)}</td><td>${esc(d.category)}</td><td>${esc(d.filename)}</td><td>${formatDate(d.date)}</td></tr>`),
-                    'Aucun document rattaché.')}
-
-                <p class="ps-foot">GéoPilot — fiche affaire ${esc(p.code)} générée le ${esc(now.toLocaleDateString('fr-FR'))} à ${esc(now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }))}. Montants en francs CFA hors taxes.</p>
+                ${parts.join('') || '<p class="ps-empty">Aucune rubrique sélectionnée.</p>'}
+                <p class="ps-foot">GéoPilot — ${esc(opts.title)} ${esc(p.code)} généré le ${esc(now.toLocaleDateString('fr-FR'))} à ${esc(now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }))}.${withMoney ? ' Montants en francs CFA hors taxes.' : ''}</p>
             `;
         }
 
+        // Ouvre la fenêtre de choix des rubriques
         function exportProjectReportPDF() {
             const p = currentProject();
             if (!p) return;
-            $('print-sheet').innerHTML = buildPrintSheet(p);
+            const prefs = loadReportPrefs();
+
+            $('report-sections').innerHTML = REPORT_SECTIONS.map(s => `
+                <label class="flex items-start gap-2 p-1.5 rounded-lg hover:bg-slate-50 cursor-pointer">
+                    <input type="checkbox" value="${s.key}" ${prefs.sections.includes(s.key) ? 'checked' : ''} onchange="onReportSectionsChange()" class="mt-0.5 rounded border-slate-300 ${s.internal ? 'accent-amber-600' : ''}">
+                    <span>
+                        <span class="font-medium ${s.internal ? 'text-amber-700' : 'text-slate-800'}">${esc(s.label)}${s.internal ? ' <span class="text-[10px] uppercase font-bold">interne</span>' : ''}</span>
+                        ${s.hint ? `<span class="block text-[10px] text-slate-400">${esc(s.hint)}</span>` : ''}
+                    </span>
+                </label>`).join('');
+
+            $('report-title').value = REPORT_TITLES[prefs.preset] || REPORT_TITLES.client;
+            $('report-note').value = '';
+            $('report-modal-sub').textContent = `${p.code} — ${p.title}`;
+            highlightReportPreset(prefs.preset);
+            openModal('modal-report');
+            renderReportPreview();
+        }
+
+        function applyReportPreset(name) {
+            const keys = REPORT_PRESETS[name];
+            document.querySelectorAll('#report-sections input').forEach(i => { i.checked = keys.includes(i.value); });
+            $('report-title').value = REPORT_TITLES[name];
+            highlightReportPreset(name);
+            renderReportPreview();
+        }
+
+        // Le modèle actif est celui dont la sélection correspond exactement aux cases cochées
+        function highlightReportPreset(name) {
+            document.querySelectorAll('.report-preset').forEach(btn => {
+                const active = btn.dataset.preset === name;
+                btn.classList.toggle('bg-geo-500', active);
+                btn.classList.toggle('text-white', active);
+                btn.classList.toggle('border-geo-500', active);
+                btn.classList.toggle('hover:bg-slate-50', !active);
+            });
+        }
+
+        function currentReportPreset() {
+            const checked = [...document.querySelectorAll('#report-sections input:checked')].map(i => i.value).sort().join();
+            return Object.keys(REPORT_PRESETS).find(k => [...REPORT_PRESETS[k]].sort().join() === checked) || null;
+        }
+
+        function onReportSectionsChange() {
+            highlightReportPreset(currentReportPreset());
+            renderReportPreview();
+        }
+
+        function renderReportPreview() {
+            if ($('modal-report').classList.contains('hidden')) return;
+            const p = currentProject();
+            if (!p) return;
+            const opts = readReportOptions();
+            $('report-preview-frame').innerHTML = buildPrintSheet(p, opts);
+            hydratePhotos($('report-preview-frame'));
+
+            const internal = REPORT_SECTIONS.some(s => s.internal && opts.sections.has(s.key));
+            $('report-internal-warning').classList.toggle('hidden', !internal);
+
+            // Aperçu réduit à la largeur disponible (page A4 de 794 px)
+            const wrap = $('report-preview-wrap');
+            const frame = $('report-preview-frame');
+            const scale = Math.min(1, (wrap.clientWidth - 32) / 794);
+            frame.style.transform = `scale(${scale})`;
+            $('report-preview-box').style.height = `${frame.offsetHeight * scale}px`;
+            $('report-preview-box').style.width = `${794 * scale}px`;
+            icons();
+        }
+
+        window.addEventListener('resize', renderReportPreview);
+
+        let savedDocumentTitle = null;
+
+        async function printReport() {
+            const p = currentProject();
+            if (!p) return;
+            const opts = readReportOptions();
+            if (opts.sections.size === 0) {
+                showToast("Cochez au moins une rubrique", 'error');
+                return;
+            }
+            saveReportPrefs({ preset: currentReportPreset() || 'client', sections: [...opts.sections], known: REPORT_SECTIONS.map(s => s.key) });
+
+            const sheet = $('print-sheet');
+            sheet.innerHTML = buildPrintSheet(p, opts);
+            closeModal('modal-report');
+            // Les photos doivent être chargées avant l'impression
+            await Promise.all([...sheet.querySelectorAll('img[data-photo-id]')].map(async img => {
+                const src = await PhotoStore.get(img.dataset.photoId);
+                if (!src) { img.closest('figure')?.remove(); return; }
+                if (img.getAttribute('src') !== src) img.src = src;
+                if (img.decode) await img.decode().catch(() => {});
+            }));
             document.body.classList.add('printing-sheet');
+            // Le titre de la page devient le nom proposé pour le fichier PDF
+            savedDocumentTitle = document.title;
+            document.title = `${p.code} - ${opts.title} - ${todayISO()}`.replace(/[\\/:*?"<>|]+/g, '-');
             setTimeout(() => window.print(), 50);
         }
 
-        window.addEventListener('afterprint', () => document.body.classList.remove('printing-sheet'));
+        window.addEventListener('afterprint', () => {
+            document.body.classList.remove('printing-sheet');
+            if (savedDocumentTitle !== null) {
+                document.title = savedDocumentTitle;
+                savedDocumentTitle = null;
+            }
+        });
 
         // =====================================================================
         // GÉOLAB — saisie des essais d'identification et classification GTR

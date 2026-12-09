@@ -225,6 +225,15 @@
             }
             st.ready = true;
             saveMeta();
+            // Photos d'échantillons : rangées dans le Drive, partagées avec les collègues
+            if (typeof PhotoStore !== 'undefined' && !PhotoStore.hasRemote()) {
+                PhotoStore.setRemote({
+                    put: (id, v) => call('savePhoto', id, v),
+                    get: id => call('getPhoto', id),
+                    remove: id => call('deletePhoto', id)
+                });
+                if (typeof currentView !== 'undefined' && currentView === 'project-detail') renderProjectDetail();
+            }
             if (st.pending) push(); else status('Base partagée chargée', 'ok');
             clearInterval(st.poll);
             st.poll = setInterval(refresh, 45000);

@@ -79,7 +79,8 @@ function creerServeur({ utilisateurs = [['ADMIN', 'Admin Test', '1234', 'Adminis
         SpreadsheetApp: { getActiveSpreadsheet: () => classeur, openById: () => classeur },
         DriveApp: {
             getFileById: id => { if (!fichiers.has(id)) throw new Error('introuvable'); return fichier(id); },
-            getRootFolder: () => dossierObj(APP)
+            getRootFolder: () => dossierObj(APP),
+            getFolderById: id => { if (!dossiers.has(id)) throw new Error('introuvable'); return dossierObj(id); }
         }
     };
     vm.createContext(ctx);

@@ -213,6 +213,59 @@ function saveDb(token, json, baseRev) {
   }
 }
 
+/* ---------- photos d'échantillons (une par fichier, hors de la base) ---------- */
+const PHOTO_FOLDER = 'GeoPilot-photos';
+const PHOTO_MAX = 4 * 1024 * 1024;
+const PHOTO_ID = /^[A-Za-z0-9_-]{1,80}$/;
+
+function photoFolder_() {
+  const id = props_().getProperty('PHOTO_FOLDER_ID');
+  if (id) {
+    try {
+      const d = DriveApp.getFolderById(id);
+      if (!d.isTrashed || !d.isTrashed()) return d;
+    } catch (e) { /* dossier supprimé : on le recrée */ }
+  }
+  const parent = dossier_();
+  const it = parent.getFoldersByName(PHOTO_FOLDER);
+  const d = it.hasNext() ? it.next() : parent.createFolder(PHOTO_FOLDER);
+  props_().setProperty('PHOTO_FOLDER_ID', d.getId());
+  return d;
+}
+
+function photoFile_(id) {
+  if (!PHOTO_ID.test(String(id))) throw new Error('Identifiant de photo invalide');
+  const it = photoFolder_().getFilesByName(id + '.txt');
+  while (it.hasNext()) { const f = it.next(); if (!f.isTrashed()) return f; }
+  return null;
+}
+
+/** Enregistre une photo (image JPEG/PNG en data URL). */
+function savePhoto(token, id, dataUrl) {
+  session_(token);
+  const text = String(dataUrl || '');
+  if (!/^data:image\/(jpeg|png|webp);base64,/.test(text)) throw new Error('Image invalide');
+  if (text.length > PHOTO_MAX) throw new Error('Photo trop volumineuse');
+  const f = photoFile_(id);
+  if (f) f.setContent(text); else photoFolder_().createFile(id + '.txt', text, MimeType.PLAIN_TEXT);
+  return true;
+}
+
+/** Image d'une photo, ou null si elle n'est pas sur le serveur. */
+function getPhoto(token, id) {
+  session_(token);
+  const f = photoFile_(id);
+  return f ? f.getBlob().getDataAsString('UTF-8') : null;
+}
+
+/** Met la photo à la corbeille du Drive (récupérable 30 jours). */
+function deletePhoto(token, id) {
+  session_(token);
+  const f = photoFile_(id);
+  if (f) f.setTrashed(true);
+  return true;
+}
+
 /* ---------- sauvegardes quotidiennes ---------- */
 function backupFolder_() {
   const parent = dossier_();

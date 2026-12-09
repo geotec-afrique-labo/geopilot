@@ -128,3 +128,19 @@ test('page servie sans code : la connexion seulement', () => {
     assert.equal(s.ctx.doGet().nom, 'Login');
 });
 
+
+test("serveur : photos d'échantillons rangées à part dans le Drive", () => {
+    const s = creerServeur();
+    const t = s.connecter();
+    const img = 'data:image/jpeg;base64,' + 'A'.repeat(100);
+    assert.equal(s.ctx.getPhoto(t, 'ph_1'), null);
+    s.ctx.savePhoto(t, 'ph_1', img);
+    s.ctx.savePhoto(t, 'ph_1', img + 'B'); // remplacement, pas de doublon
+    assert.equal(s.ctx.getPhoto(t, 'ph_1'), img + 'B');
+    assert.equal([...s.fichiers.values()].filter(f => f.nom === 'ph_1.txt' && !f.corbeille).length, 1);
+    assert.throws(() => s.ctx.savePhoto(t, '../x', img), /invalide/);
+    assert.throws(() => s.ctx.savePhoto(t, 'ph_2', '<script>'), /invalide/);
+    assert.throws(() => s.ctx.getPhoto('faux', 'ph_1'), /SESSION_EXPIREE/);
+    s.ctx.deletePhoto(t, 'ph_1');
+    assert.equal(s.ctx.getPhoto(t, 'ph_1'), null);
+});
