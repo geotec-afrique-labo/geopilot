@@ -623,7 +623,7 @@
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div>
                                 <h4 class="text-sm font-semibold text-slate-800">Photos d'échantillons</h4>
-                                <p class="text-xs text-slate-500">Caisses de carottes, échantillons, coupes : cliquez sur une photo pour l'agrandir</p>
+                                <p class="text-xs text-slate-500">Cliquez sur une photo pour l'agrandir ; faites-la glisser ou utilisez les flèches pour changer l'ordre du rapport</p>
                             </div>
                             <button onclick="openPhotoModal()" class="bg-geo-500 hover:bg-geo-600 text-white text-xs px-3 py-1.5 rounded-lg flex items-center gap-1">
                                 <i data-lucide="camera" class="w-3.5 h-3.5"></i> Ajouter des photos
@@ -2050,8 +2050,66 @@
         <figure class="max-w-5xl w-full text-center">
             <img id="pv-img" alt="" class="mx-auto max-h-[80vh] max-w-full rounded-lg bg-slate-800">
             <figcaption id="pv-caption" class="mt-3 text-sm text-white"></figcaption>
-            <button type="button" onclick="closeModal('modal-photo-view')" class="mt-3 px-4 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs">Fermer</button>
+            <div class="mt-3 flex justify-center gap-2">
+                <button type="button" onclick="closeModal('modal-photo-view'); openPhotoEditor(viewedPhotoId)" class="px-4 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs flex items-center gap-1.5"><i data-lucide="crop" class="w-3.5 h-3.5"></i> Rogner / retoucher</button>
+                <button type="button" onclick="closeModal('modal-photo-view')" class="px-4 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs">Fermer</button>
+            </div>
         </figure>
+    </div>
+
+    <!-- MODAL: RETOUCHE D'UNE PHOTO (rognage, rotation, luminosité) -->
+    <div id="modal-photo-edit" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-2 sm:p-4 hidden">
+        <div class="bg-white rounded-2xl max-w-5xl w-full shadow-2xl flex flex-col max-h-[95vh] text-xs" role="dialog" aria-modal="true" aria-labelledby="pe-title">
+            <div class="flex items-center justify-between border-b px-5 py-3">
+                <div>
+                    <h3 id="pe-title" class="font-bold text-slate-800 text-sm">Rogner / retoucher la photo</h3>
+                    <p class="text-[11px] text-slate-500">Tracez un cadre sur la photo pour la rogner ; déplacez-le ou tirez ses coins pour l'ajuster.</p>
+                </div>
+                <button type="button" onclick="closeModal('modal-photo-edit')" class="text-slate-400 hover:text-slate-600" title="Fermer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="flex-1 min-h-0 overflow-y-auto flex flex-col lg:flex-row">
+                <div id="pe-stage" class="flex-1 min-w-0 bg-slate-800 flex items-center justify-center p-3 min-h-[260px]">
+                    <canvas id="pe-canvas" class="max-w-full rounded cursor-crosshair" style="touch-action:none"></canvas>
+                </div>
+                <div class="lg:w-64 flex-shrink-0 p-4 space-y-4 border-t lg:border-t-0 lg:border-l">
+                    <div>
+                        <p class="font-semibold text-slate-700 mb-1.5">Rognage</p>
+                        <div class="grid grid-cols-4 gap-1" id="pe-ratios">
+                            <button type="button" data-ratio="0" class="pe-ratio px-1 py-1.5 border rounded-lg hover:bg-slate-50">Libre</button>
+                            <button type="button" data-ratio="1.3333" class="pe-ratio px-1 py-1.5 border rounded-lg hover:bg-slate-50">4:3</button>
+                            <button type="button" data-ratio="1.7778" class="pe-ratio px-1 py-1.5 border rounded-lg hover:bg-slate-50">16:9</button>
+                            <button type="button" data-ratio="1" class="pe-ratio px-1 py-1.5 border rounded-lg hover:bg-slate-50">1:1</button>
+                        </div>
+                        <button type="button" onclick="peClearCrop()" class="mt-1.5 text-geo-600 hover:underline">Garder la photo entière</button>
+                        <p id="pe-size" class="text-[11px] text-slate-500 mt-1"></p>
+                    </div>
+                    <div>
+                        <p class="font-semibold text-slate-700 mb-1.5">Orientation</p>
+                        <div class="grid grid-cols-3 gap-1">
+                            <button type="button" onclick="peRotate(-1)" title="Tourner à gauche" class="py-1.5 border rounded-lg hover:bg-slate-50 flex justify-center"><i data-lucide="rotate-ccw" class="w-4 h-4"></i></button>
+                            <button type="button" onclick="peRotate(1)" title="Tourner à droite" class="py-1.5 border rounded-lg hover:bg-slate-50 flex justify-center"><i data-lucide="rotate-cw" class="w-4 h-4"></i></button>
+                            <button type="button" onclick="peFlip()" title="Retourner (miroir)" class="py-1.5 border rounded-lg hover:bg-slate-50 flex justify-center"><i data-lucide="flip-horizontal-2" class="w-4 h-4"></i></button>
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        <p class="font-semibold text-slate-700">Réglages</p>
+                        <label class="block">Luminosité <span id="pe-bright-val" class="text-slate-400"></span>
+                            <input type="range" id="pe-bright" min="50" max="150" value="100" oninput="peDraw()" class="w-full accent-orange-600"></label>
+                        <label class="block">Contraste <span id="pe-contrast-val" class="text-slate-400"></span>
+                            <input type="range" id="pe-contrast" min="50" max="150" value="100" oninput="peDraw()" class="w-full accent-orange-600"></label>
+                        <label class="block">Saturation <span id="pe-sat-val" class="text-slate-400"></span>
+                            <input type="range" id="pe-sat" min="0" max="200" value="100" oninput="peDraw()" class="w-full accent-orange-600"></label>
+                    </div>
+                    <button type="button" onclick="peReset()" class="w-full py-1.5 border rounded-lg hover:bg-slate-50 flex items-center justify-center gap-1.5"><i data-lucide="undo-2" class="w-3.5 h-3.5"></i> Annuler toutes les retouches</button>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-end gap-2 border-t px-5 py-3">
+                <button type="button" onclick="closeModal('modal-photo-edit')" class="px-4 py-2 border rounded-lg">Annuler</button>
+                <button type="button" id="pe-save" onclick="peSave()" class="px-4 py-2 bg-geo-500 text-white rounded-lg font-medium">Enregistrer la photo retouchée</button>
+            </div>
+        </div>
     </div>
 
     <!-- MODAL: RAPPORT D'AVANCEMENT (choix des rubriques à envoyer) -->
@@ -4416,25 +4474,87 @@
                 box.innerHTML = `<div class="col-span-full text-center py-6 text-slate-400 text-xs">Aucune photo. Cliquez sur « Ajouter des photos » pour joindre les photos des caisses de carottes ou des échantillons.</div>`;
                 return;
             }
-            box.innerHTML = p.photos.map(ph => `
-                <figure data-photo-box class="border border-slate-200 rounded-xl overflow-hidden bg-white flex flex-col">
-                    <button type="button" onclick="viewPhoto('${ph.id}')" class="block bg-slate-100 aspect-[4/3] relative" title="Agrandir">
-                        <img data-photo-id="${ph.id}" alt="${esc(ph.caption)}" class="w-full h-full object-cover opacity-0 transition-opacity">
-                        ${ph.inReport ? '' : '<span class="absolute top-1.5 left-1.5 text-[10px] bg-slate-800/70 text-white px-1.5 py-0.5 rounded">hors rapport</span>'}
-                    </button>
+            const n = p.photos.length;
+            const arrow = 'w-6 h-6 rounded-full bg-white/90 hover:bg-white text-slate-700 shadow flex items-center justify-center disabled:opacity-30';
+            box.innerHTML = p.photos.map((ph, i) => `
+                <figure data-photo-box data-id="${ph.id}" draggable="true" class="photo-card border border-slate-200 rounded-xl overflow-hidden bg-white flex flex-col cursor-grab active:cursor-grabbing transition-shadow">
+                    <div class="relative bg-slate-100 aspect-[4/3]">
+                        <button type="button" onclick="viewPhoto('${ph.id}')" class="block w-full h-full" title="Agrandir">
+                            <img data-photo-id="${ph.id}" alt="${esc(ph.caption)}" draggable="false" class="w-full h-full object-cover opacity-0 transition-opacity">
+                        </button>
+                        <span class="absolute top-1.5 left-1.5 flex gap-1 pointer-events-none">
+                            <span class="text-[10px] font-bold bg-geo-500 text-white px-1.5 py-0.5 rounded" title="Position dans le rapport">${i + 1}</span>
+                            ${ph.inReport ? '' : '<span class="text-[10px] bg-slate-800/70 text-white px-1.5 py-0.5 rounded">hors rapport</span>'}
+                        </span>
+                        ${n > 1 ? `<span class="absolute top-1.5 right-1.5 flex gap-1">
+                            <button type="button" title="Avancer d'une place" onclick="movePhoto('${ph.id}', -1)" ${i === 0 ? 'disabled' : ''} class="${arrow}"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+                            <button type="button" title="Reculer d'une place" onclick="movePhoto('${ph.id}', 1)" ${i === n - 1 ? 'disabled' : ''} class="${arrow}"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+                        </span>` : ''}
+                    </div>
                     <figcaption class="p-2 flex items-start justify-between gap-1">
                         <span class="min-w-0">
                             <span class="block text-xs font-medium text-slate-800 truncate" title="${esc(ph.caption)}">${esc(ph.caption) || '<span class="text-slate-400">Sans légende</span>'}</span>
                             <span class="block text-[10px] text-slate-500 font-mono truncate">${esc(photoLegende(ph)) || formatDate(ph.date)}</span>
                         </span>
                         <span class="flex-shrink-0 whitespace-nowrap">
-                            <button type="button" title="Modifier" onclick="openPhotoModal('${ph.id}')" class="text-slate-400 hover:text-geo-500 p-0.5"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                            <button type="button" title="Rogner / retoucher" onclick="openPhotoEditor('${ph.id}')" class="text-slate-400 hover:text-geo-500 p-0.5"><i data-lucide="crop" class="w-3.5 h-3.5"></i></button>
+                            <button type="button" title="Modifier la légende" onclick="openPhotoModal('${ph.id}')" class="text-slate-400 hover:text-geo-500 p-0.5"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
                             <button type="button" title="Supprimer" onclick="deletePhoto('${ph.id}')" class="text-slate-400 hover:text-rose-600 p-0.5"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                         </span>
                     </figcaption>
                 </figure>`).join('');
             hydratePhotos(box);
         }
+
+        // Ordre des photos (repris dans le rapport) : flèches ou glisser-déposer
+        function reorderPhoto(id, toIndex) {
+            const p = currentProject();
+            if (!p) return;
+            const from = p.photos.findIndex(x => x.id === id);
+            if (from === -1) return;
+            const to = Math.max(0, Math.min(p.photos.length - 1, toIndex));
+            if (to === from) return;
+            const [ph] = p.photos.splice(from, 1);
+            p.photos.splice(to, 0, ph);
+            commit(p);
+        }
+        function movePhoto(id, dir) {
+            const p = currentProject();
+            if (p) reorderPhoto(id, p.photos.findIndex(x => x.id === id) + dir);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const box = $('detail-photos');
+            let dragId = null;
+            const clear = () => box.querySelectorAll('.photo-card').forEach(c => c.classList.remove('ring-2', 'ring-geo-500', 'opacity-50'));
+            box.addEventListener('dragstart', e => {
+                const card = e.target.closest && e.target.closest('.photo-card');
+                if (!card) return;
+                dragId = card.dataset.id;
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', dragId);
+                card.classList.add('opacity-50');
+            });
+            box.addEventListener('dragover', e => {
+                const card = e.target.closest && e.target.closest('.photo-card');
+                if (!dragId || !card) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                box.querySelectorAll('.photo-card').forEach(c => c.classList.toggle('ring-2', c === card && c.dataset.id !== dragId));
+                box.querySelectorAll('.photo-card').forEach(c => c.classList.toggle('ring-geo-500', c === card && c.dataset.id !== dragId));
+            });
+            box.addEventListener('drop', e => {
+                const card = e.target.closest && e.target.closest('.photo-card');
+                if (!dragId || !card) return;
+                e.preventDefault();
+                const p = currentProject();
+                const id = dragId;
+                dragId = null;
+                clear();
+                if (p && card.dataset.id !== id) reorderPhoto(id, p.photos.findIndex(x => x.id === card.dataset.id));
+            });
+            box.addEventListener('dragend', () => { dragId = null; clear(); });
+        });
 
         function openPhotoModal(id) {
             const p = currentProject();
@@ -4523,10 +4643,12 @@
             }, 9000);
         }
 
+        let viewedPhotoId = null;
         async function viewPhoto(id) {
             const p = currentProject();
             const ph = p && p.photos.find(x => x.id === id);
             if (!ph) return;
+            viewedPhotoId = id;
             const img = $('pv-img');
             img.removeAttribute('src');
             $('pv-caption').textContent = [ph.caption, photoLegende(ph), formatDate(ph.date)].filter(x => x && x !== '-').join(' — ');
@@ -4534,6 +4656,272 @@
             const src = await PhotoStore.get(id);
             if (src) img.src = src;
             else $('pv-caption').textContent += ' (image introuvable sur ce poste)';
+        }
+
+        // ---------- Retouche d'une photo : rognage, rotation, miroir, luminosité / contraste / saturation ----------
+        // Le cadre de rognage est en pixels de l'image tournée ; l'affichage est réduit d'un facteur pe.scale.
+        const pe = { id: null, img: null, rot: 0, flip: false, crop: null, ratio: 0, scale: 1, drag: null };
+        const PE_HANDLE = 12; // zone de saisie d'un coin, en pixels d'écran
+
+        const peDims = () => {
+            const w = pe.img.naturalWidth, h = pe.img.naturalHeight;
+            return pe.rot % 2 ? { w: h, h: w } : { w, h };
+        };
+        const peFilter = () => `brightness(${$('pe-bright').value}%) contrast(${$('pe-contrast').value}%) saturate(${$('pe-sat').value}%)`;
+
+        // Dessine l'image tournée / retournée / filtrée, à l'échelle s
+        function peRender(ctx, s) {
+            const w = pe.img.naturalWidth, h = pe.img.naturalHeight;
+            const d = peDims();
+            ctx.save();
+            ctx.filter = peFilter();
+            ctx.scale(s, s);
+            ctx.translate(d.w / 2, d.h / 2);
+            ctx.rotate(pe.rot * Math.PI / 2);
+            if (pe.flip) ctx.scale(-1, 1);
+            ctx.drawImage(pe.img, -w / 2, -h / 2);
+            ctx.restore();
+        }
+
+        async function openPhotoEditor(id) {
+            const p = currentProject();
+            const ph = p && p.photos.find(x => x.id === id);
+            if (!ph) return;
+            const src = await PhotoStore.get(id);
+            if (!src) { showToast("Image introuvable sur ce poste", 'error'); return; }
+            const img = new Image();
+            img.onload = () => {
+                Object.assign(pe, { id, img, rot: 0, flip: false, crop: null, ratio: 0, drag: null });
+                ['pe-bright', 'pe-contrast', 'pe-sat'].forEach(k => { $(k).value = 100; });
+                peHighlightRatio();
+                openModal('modal-photo-edit');
+                peLayout();
+                requestAnimationFrame(peLayout); // une fois la fenêtre mise en page
+            };
+            img.onerror = () => showToast("Image illisible", 'error');
+            img.src = src;
+        }
+
+        // Taille d'affichage : la photo tient dans la zone disponible
+        function peLayout() {
+            if (!pe.img || $('modal-photo-edit').classList.contains('hidden')) return;
+            const stage = $('pe-stage');
+            const d = peDims();
+            const maxW = Math.max(200, stage.clientWidth - 24);
+            const maxH = Math.max(200, Math.min(window.innerHeight * 0.62, 640));
+            pe.scale = Math.min(1, maxW / d.w, maxH / d.h);
+            const c = $('pe-canvas');
+            c.width = Math.round(d.w * pe.scale);
+            c.height = Math.round(d.h * pe.scale);
+            peDraw();
+        }
+        window.addEventListener('resize', peLayout);
+
+        function peDraw() {
+            if (!pe.img) return;
+            const c = $('pe-canvas');
+            const ctx = c.getContext('2d');
+            ctx.clearRect(0, 0, c.width, c.height);
+            peRender(ctx, pe.scale);
+            ['bright', 'contrast', 'sat'].forEach(k => { $(`pe-${k}-val`).textContent = `${$(`pe-${k}`).value} %`; });
+            const d = peDims();
+            if (pe.crop) {
+                const s = pe.scale, r = pe.crop;
+                const x = r.x * s, y = r.y * s, w = r.w * s, h = r.h * s;
+                ctx.save();
+                ctx.fillStyle = 'rgba(15,23,42,.55)';
+                ctx.beginPath();
+                ctx.rect(0, 0, c.width, c.height);
+                ctx.rect(x, y, w, h);
+                ctx.fill('evenodd');
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(x + .5, y + .5, w - 1, h - 1);
+                ctx.strokeStyle = 'rgba(255,255,255,.45)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                for (let i = 1; i < 3; i++) {
+                    ctx.moveTo(x + w * i / 3, y); ctx.lineTo(x + w * i / 3, y + h);
+                    ctx.moveTo(x, y + h * i / 3); ctx.lineTo(x + w, y + h * i / 3);
+                }
+                ctx.stroke();
+                ctx.fillStyle = '#fff';
+                [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].forEach(([hx, hy]) => ctx.fillRect(hx - 5, hy - 5, 10, 10));
+                ctx.restore();
+                $('pe-size').textContent = `Photo rognée : ${Math.round(r.w)} × ${Math.round(r.h)} px (sur ${d.w} × ${d.h})`;
+            } else {
+                $('pe-size').textContent = `Photo entière : ${d.w} × ${d.h} px`;
+            }
+        }
+
+        // Position du pointeur en pixels de l'image tournée
+        function pePoint(e) {
+            const c = $('pe-canvas');
+            const b = c.getBoundingClientRect();
+            const d = peDims();
+            const k = c.width / b.width / pe.scale;
+            return {
+                x: Math.min(d.w, Math.max(0, (e.clientX - b.left) * k)),
+                y: Math.min(d.h, Math.max(0, (e.clientY - b.top) * k)),
+                tol: PE_HANDLE * k
+            };
+        }
+
+        // Cadre à partir d'un point fixe et d'un point mobile, en respectant le format choisi
+        function peRectFrom(ax, ay, bx, by) {
+            const d = peDims();
+            let w = Math.abs(bx - ax), h = Math.abs(by - ay);
+            if (pe.ratio) {
+                if (w / pe.ratio > h) h = w / pe.ratio; else w = h * pe.ratio;
+                const maxW = bx >= ax ? d.w - ax : ax, maxH = by >= ay ? d.h - ay : ay;
+                if (w > maxW) { w = maxW; h = w / pe.ratio; }
+                if (h > maxH) { h = maxH; w = h * pe.ratio; }
+            }
+            return { x: bx >= ax ? ax : ax - w, y: by >= ay ? ay : ay - h, w, h };
+        }
+
+        function peCursor(pt) {
+            const c = $('pe-canvas');
+            if (!pe.crop) { c.style.cursor = 'crosshair'; return; }
+            const r = pe.crop;
+            const near = (x, y) => Math.abs(pt.x - x) <= pt.tol && Math.abs(pt.y - y) <= pt.tol;
+            if (near(r.x, r.y) || near(r.x + r.w, r.y + r.h)) c.style.cursor = 'nwse-resize';
+            else if (near(r.x + r.w, r.y) || near(r.x, r.y + r.h)) c.style.cursor = 'nesw-resize';
+            else if (pt.x > r.x && pt.x < r.x + r.w && pt.y > r.y && pt.y < r.y + r.h) c.style.cursor = 'move';
+            else c.style.cursor = 'crosshair';
+        }
+
+        function peDown(e) {
+            if (!pe.img) return;
+            e.preventDefault();
+            const pt = pePoint(e);
+            $('pe-canvas').setPointerCapture(e.pointerId);
+            const r = pe.crop;
+            if (r) {
+                const corners = [[r.x, r.y, r.x + r.w, r.y + r.h], [r.x + r.w, r.y, r.x, r.y + r.h],
+                                 [r.x, r.y + r.h, r.x + r.w, r.y], [r.x + r.w, r.y + r.h, r.x, r.y]];
+                const hit = corners.find(([cx, cy]) => Math.abs(pt.x - cx) <= pt.tol && Math.abs(pt.y - cy) <= pt.tol);
+                if (hit) { pe.drag = { mode: 'corner', ax: hit[2], ay: hit[3] }; return; }
+                if (pt.x > r.x && pt.x < r.x + r.w && pt.y > r.y && pt.y < r.y + r.h) {
+                    pe.drag = { mode: 'move', dx: pt.x - r.x, dy: pt.y - r.y };
+                    return;
+                }
+            }
+            pe.drag = { mode: 'new', ax: pt.x, ay: pt.y };
+        }
+
+        function peMove(e) {
+            if (!pe.img) return;
+            const pt = pePoint(e);
+            if (!pe.drag) { peCursor(pt); return; }
+            const d = peDims();
+            if (pe.drag.mode === 'move') {
+                const r = pe.crop;
+                r.x = Math.min(d.w - r.w, Math.max(0, pt.x - pe.drag.dx));
+                r.y = Math.min(d.h - r.h, Math.max(0, pt.y - pe.drag.dy));
+            } else {
+                pe.crop = peRectFrom(pe.drag.ax, pe.drag.ay, pt.x, pt.y);
+            }
+            peDraw();
+        }
+
+        function peUp() {
+            if (!pe.drag) return;
+            pe.drag = null;
+            // Un simple clic (cadre minuscule) n'est pas un rognage
+            if (pe.crop && (pe.crop.w < 8 || pe.crop.h < 8)) pe.crop = null;
+            peDraw();
+        }
+
+        function peHighlightRatio() {
+            document.querySelectorAll('.pe-ratio').forEach(b => {
+                const on = Number(b.dataset.ratio) === pe.ratio;
+                b.classList.toggle('bg-geo-50', on);
+                b.classList.toggle('border-geo-500', on);
+                b.classList.toggle('text-geo-700', on);
+                b.classList.toggle('font-semibold', on);
+            });
+        }
+
+        // Format imposé : cadre centré le plus grand possible
+        function peSetRatio(ratio) {
+            pe.ratio = ratio;
+            peHighlightRatio();
+            if (ratio) {
+                const d = peDims();
+                let w = d.w, h = w / ratio;
+                if (h > d.h) { h = d.h; w = h * ratio; }
+                pe.crop = { x: (d.w - w) / 2, y: (d.h - h) / 2, w, h };
+            }
+            peDraw();
+        }
+
+        function peClearCrop() { pe.crop = null; pe.ratio = 0; peHighlightRatio(); peDraw(); }
+        function peRotate(dir) { pe.rot = (pe.rot + dir + 4) % 4; pe.crop = null; peSetRatio(pe.ratio); peLayout(); }
+        function peFlip() { pe.flip = !pe.flip; pe.crop = null; peSetRatio(pe.ratio); peDraw(); }
+        function peReset() {
+            Object.assign(pe, { rot: 0, flip: false, crop: null, ratio: 0 });
+            ['pe-bright', 'pe-contrast', 'pe-sat'].forEach(k => { $(k).value = 100; });
+            peHighlightRatio();
+            peLayout();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const c = $('pe-canvas');
+            c.addEventListener('pointerdown', peDown);
+            c.addEventListener('pointermove', peMove);
+            c.addEventListener('pointerup', peUp);
+            c.addEventListener('pointercancel', peUp);
+            document.querySelectorAll('.pe-ratio').forEach(b => b.addEventListener('click', () => peSetRatio(Number(b.dataset.ratio))));
+        });
+
+        async function peSave() {
+            const p = currentProject();
+            const ph = p && p.photos.find(x => x.id === pe.id);
+            if (!ph || !pe.img) return;
+            const d = peDims();
+            const full = document.createElement('canvas');
+            full.width = d.w; full.height = d.h;
+            const fctx = full.getContext('2d');
+            fctx.fillStyle = '#fff';
+            fctx.fillRect(0, 0, d.w, d.h);
+            peRender(fctx, 1);
+            const r = pe.crop || { x: 0, y: 0, w: d.w, h: d.h };
+            const k = Math.min(1, 1600 / Math.max(r.w, r.h));
+            const out = document.createElement('canvas');
+            out.width = Math.max(1, Math.round(r.w * k));
+            out.height = Math.max(1, Math.round(r.h * k));
+            out.getContext('2d').drawImage(full, r.x, r.y, r.w, r.h, 0, 0, out.width, out.height);
+            const dataUrl = out.toDataURL('image/jpeg', 0.85);
+
+            // Nouvel identifiant : les postes des collègues ne gardent pas l'ancienne image en mémoire
+            const btn = $('pe-save');
+            btn.disabled = true;
+            const oldId = ph.id, oldW = ph.w, oldH = ph.h;
+            const newId = uid('ph');
+            let late = false;
+            try { await PhotoStore.put(newId, dataUrl); } catch (e) { late = true; }
+            btn.disabled = false;
+            ph.id = newId; ph.w = out.width; ph.h = out.height;
+            closeModal('modal-photo-edit');
+            commit(p);
+            const projectId = p.id;
+            showToast(`Photo retouchée enregistrée${late ? ' — envoi au serveur repris automatiquement' : ''}`, 'success', {
+                label: 'Annuler',
+                fn: () => {
+                    const proj = appData.projects.find(x => x.id === projectId);
+                    const cur = proj && proj.photos.find(x => x.id === newId);
+                    if (!cur) return;
+                    cur.id = oldId; cur.w = oldW; cur.h = oldH;
+                    commit(proj);
+                }
+            });
+            // L'image d'origine n'est effacée qu'une fois le délai d'annulation passé
+            setTimeout(() => {
+                const used = id => appData.projects.some(x => x.photos.some(y => y.id === id));
+                if (!used(oldId)) PhotoStore.remove(oldId);
+                else if (!used(newId)) PhotoStore.remove(newId);
+            }, 9000);
         }
 
         // Toutes les images d'une liste de projets, pour l'archive de sauvegarde
