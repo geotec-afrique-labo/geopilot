@@ -53,6 +53,8 @@
         #print-sheet { display: none; }
         .ps-sheet { color: #1e293b; font-size: 11px; line-height: 1.45; background: #fff; }
         .ps-sheet .ps-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; border-bottom: 2px solid #1e4b7a; padding-bottom: 8px; margin-bottom: 12px; }
+        .ps-sheet .ps-id { display: flex; align-items: center; gap: 14px; min-width: 0; }
+        .ps-sheet .ps-logo { display: block; flex-shrink: 0; max-height: 60px; max-width: 170px; object-fit: contain; }
         .ps-sheet .ps-brand { font-size: 10px; color: #64748b; text-align: right; }
         .ps-sheet .ps-brand strong { display: block; font-size: 14px; color: #1e4b7a; }
         .ps-sheet .ps-code { font-family: Consolas, 'Courier New', monospace; font-weight: 700; color: #1e4b7a; }
@@ -2020,6 +2022,17 @@
                     <p class="text-[11px] text-slate-500 mt-1">Plusieurs photos possibles. Elles sont réduites (1 600 px) pour rester légères.</p>
                 </div>
                 <div id="ph-preview" class="hidden"><img alt="" class="w-full max-h-56 object-contain rounded-lg bg-slate-100"></div>
+                <div id="ph-replace-row" class="hidden">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label class="inline-flex items-center gap-1 px-2.5 py-1.5 border rounded-lg hover:bg-slate-50 cursor-pointer text-slate-700 font-medium">
+                            <i data-lucide="replace" class="w-3.5 h-3.5"></i> Remplacer la photo…
+                            <input type="file" id="ph-replace" accept="image/*" class="hidden" onchange="onPhotoReplaceChosen(this)">
+                        </label>
+                        <span id="ph-replace-name" class="text-[11px] text-slate-500"></span>
+                        <button type="button" id="ph-replace-cancel" onclick="cancelPhotoReplace()" class="hidden text-rose-600 hover:underline">Garder l'ancienne</button>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-1">La nouvelle image prend exactement la place de l'ancienne : même position dans le rapport, même légende et même sondage.</p>
+                </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block font-medium text-slate-700 mb-1">Sondage</label>
@@ -2139,6 +2152,24 @@
                     <div>
                         <label for="report-title" class="block font-semibold text-slate-700 mb-1">Titre du document</label>
                         <input type="text" id="report-title" oninput="renderReportPreview()" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none">
+                    </div>
+
+                    <div>
+                        <p class="font-semibold text-slate-700 mb-1.5">Logo de l'en-tête</p>
+                        <div class="flex items-center gap-3">
+                            <div class="w-28 h-16 flex-shrink-0 border border-dashed border-slate-300 rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden">
+                                <img id="report-logo-img" alt="Logo" class="max-w-full max-h-full object-contain hidden">
+                                <span id="report-logo-none" class="text-[10px] text-slate-400">Aucun logo</span>
+                            </div>
+                            <div class="space-y-1.5">
+                                <label class="inline-flex items-center gap-1 px-2.5 py-1.5 border rounded-lg hover:bg-slate-50 cursor-pointer text-slate-700">
+                                    <i data-lucide="image-plus" class="w-3.5 h-3.5"></i> <span id="report-logo-pick">Insérer un logo</span>
+                                    <input type="file" id="report-logo-file" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="onReportLogoFile(this)">
+                                </label>
+                                <button type="button" id="report-logo-remove" onclick="removeReportLogo()" class="hidden block text-rose-600 hover:underline">Retirer le logo</button>
+                            </div>
+                        </div>
+                        <p class="text-[10px] text-slate-400 mt-1">PNG (fond transparent conseillé) ou JPEG. Repris sur tous les rapports et fiches.</p>
                     </div>
 
                     <div>
@@ -2535,7 +2566,12 @@
                 resources: list(data.resources).map(r => ({
                     id: id(r.id, 'r'), name: str(r.name), role: str(r.role), type: str(r.type) || 'Personnel',
                     certifs: str(r.certifs)
-                }))
+                })),
+                // Réglages communs à toute la base (logo des rapports : l'image est rangée à part, dans PhotoStore)
+                settings: (() => {
+                    const s = (data.settings && typeof data.settings === 'object') ? data.settings : {};
+                    return { logoId: (typeof s.logoId === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(s.logoId)) ? s.logoId : '' };
+                })()
             };
             // Les affectations ne gardent que des ressources qui existent encore
             const known = new Set(out.resources.map(r => r.id));
@@ -4461,6 +4497,7 @@
                 const id = img.dataset.photoId;
                 PhotoStore.get(id).then(src => {
                     if (src) { img.src = src; img.classList.remove('opacity-0'); }
+                    else if (img.hasAttribute('data-logo')) img.remove();
                     else img.closest('[data-photo-box]')?.classList.add('photo-missing');
                 });
             });
@@ -4566,6 +4603,11 @@
             const names = [...new Set(p.sondages.map(s => s.name).filter(Boolean))];
             $('ph-sondage').innerHTML = `<option value="">— Non précisé —</option>` + names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
             $('ph-file-row').classList.toggle('hidden', !!ph);
+            $('ph-replace-row').classList.toggle('hidden', !ph);
+            phReplace.file = null;
+            phReplace.oldSrc = null;
+            $('ph-replace-name').textContent = '';
+            $('ph-replace-cancel').classList.add('hidden');
             const prev = $('ph-preview');
             prev.classList.toggle('hidden', !ph);
             prev.querySelector('img').removeAttribute('src');
@@ -4575,9 +4617,61 @@
                 $('ph-depth').value = ph.depth;
                 $('ph-caption').value = ph.caption;
                 $('ph-report').checked = ph.inReport;
-                PhotoStore.get(ph.id).then(src => { if (src) prev.querySelector('img').src = src; });
+                PhotoStore.get(ph.id).then(src => { if (src && !phReplace.file) prev.querySelector('img').src = src; phReplace.oldSrc = src; });
             }
             openModal('modal-photo');
+        }
+
+        // Remplacement de l'image d'une photo existante (choisie ici, appliquée à l'enregistrement)
+        const phReplace = { file: null, oldSrc: null, url: null };
+        function onPhotoReplaceChosen(input) {
+            const f = input.files && input.files[0];
+            input.value = '';
+            if (!f) return;
+            if (!/^image\//.test(f.type)) { showToast("Choisissez une image", 'error'); return; }
+            phReplace.file = f;
+            if (phReplace.url) URL.revokeObjectURL(phReplace.url);
+            phReplace.url = URL.createObjectURL(f);
+            $('ph-preview').querySelector('img').src = phReplace.url;
+            $('ph-replace-name').textContent = `Nouvelle image : ${f.name}`;
+            $('ph-replace-cancel').classList.remove('hidden');
+        }
+        function cancelPhotoReplace() {
+            phReplace.file = null;
+            const img = $('ph-preview').querySelector('img');
+            if (phReplace.oldSrc) img.src = phReplace.oldSrc; else img.removeAttribute('src');
+            $('ph-replace-name').textContent = '';
+            $('ph-replace-cancel').classList.add('hidden');
+        }
+
+        async function replacePhotoImage(p, ph, file, data) {
+            const btn = $('ph-submit');
+            btn.disabled = true;
+            btn.textContent = 'Traitement…';
+            let img;
+            try { img = await compressImage(file); }
+            catch (err) { btn.disabled = false; btn.textContent = 'Enregistrer'; showToast("Image illisible", 'error'); return; }
+            // Nouvel identifiant : les postes des collègues ne gardent pas l'ancienne image en mémoire
+            const newId = uid('ph');
+            let late = false;
+            try { await PhotoStore.put(newId, img.dataUrl); } catch (err) { late = true; }
+            const before = { id: ph.id, w: ph.w, h: ph.h, date: ph.date, sondage: ph.sondage, depth: ph.depth, caption: ph.caption, inReport: ph.inReport };
+            // Même objet, même place dans la liste : la position dans le rapport ne change pas
+            Object.assign(ph, data, { id: newId, w: img.w, h: img.h, date: todayISO() });
+            editing.photo = null;
+            closeModal('modal-photo');
+            commit(p);
+            const projectId = p.id;
+            showToast(`Photo remplacée${late ? ' — envoi au serveur repris automatiquement' : ''}`, 'success', {
+                label: 'Annuler',
+                fn: () => {
+                    const proj = appData.projects.find(x => x.id === projectId);
+                    const cur = proj && proj.photos.find(x => x.id === newId);
+                    if (!cur) return;
+                    Object.assign(cur, before);
+                    commit(proj);
+                }
+            });
         }
 
         async function handlePhotoSubmit(e) {
@@ -4592,6 +4686,13 @@
             const caption = $('ph-caption').value.trim();
 
             if (editing.photo) {
+                const ph = p.photos.find(x => x.id === editing.photo);
+                if (ph && phReplace.file) {
+                    const file = phReplace.file;
+                    phReplace.file = null;
+                    await replacePhotoImage(p, ph, file, { ...common, caption });
+                    return;
+                }
                 closeModal('modal-photo');
                 saveItem('photos', 'photo', { ...common, caption }, '', "Photo mise à jour");
                 return;
@@ -4933,6 +5034,9 @@
                     if (v) out[ph.id] = v;
                 }
             }
+            // Le logo des rapports voyage avec les photos
+            const logoId = appData.settings && appData.settings.logoId;
+            if (logoId) { const v = await PhotoStore.get(logoId); if (v) out[logoId] = v; }
             return out;
         }
 
@@ -5148,12 +5252,17 @@
             }
 
             const withMoney = has('facturation') || has('rentabilite');
+            const logoId = appData.settings.logoId;
+            const logo = logoId ? `<img class="ps-logo" data-photo-id="${logoId}" data-logo alt="Logo" ${PhotoStore.peek(logoId) ? `src="${PhotoStore.peek(logoId)}"` : ''}>` : '';
             return `
                 <div class="ps-head">
-                    <div>
-                        <div><span class="ps-code">${esc(p.code)}</span> · Mission ${esc(p.mission)} (NF P 94-500) · ${esc(p.status)}</div>
-                        <h1>${esc(p.title)}</h1>
-                        <div>${v(p.client)} — ${v(p.location)}</div>
+                    <div class="ps-id">
+                        ${logo}
+                        <div>
+                            <div><span class="ps-code">${esc(p.code)}</span> · Mission ${esc(p.mission)} (NF P 94-500) · ${esc(p.status)}</div>
+                            <h1>${esc(p.title)}</h1>
+                            <div>${v(p.client)} — ${v(p.location)}</div>
+                        </div>
                     </div>
                     <div class="ps-brand"><strong>GéoPilot</strong>${esc(opts.title)}<br>Édité le ${esc(formatDate(today))}</div>
                 </div>
@@ -5182,7 +5291,80 @@
             $('report-modal-sub').textContent = `${p.code} — ${p.title}`;
             highlightReportPreset(prefs.preset);
             openModal('modal-report');
+            renderReportLogoPicker();
             renderReportPreview();
+        }
+
+        // ---------- Logo de l'en-tête des rapports (commun à toute la base) ----------
+        // Réduit à 600 px au plus ; le PNG garde sa transparence.
+        function compressLogo(file, max = 600) {
+            return new Promise((ok, ko) => {
+                const url = URL.createObjectURL(file);
+                const img = new Image();
+                img.onload = () => {
+                    const r = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+                    const c = document.createElement('canvas');
+                    c.width = Math.max(1, Math.round(img.naturalWidth * r));
+                    c.height = Math.max(1, Math.round(img.naturalHeight * r));
+                    const ctx = c.getContext('2d');
+                    const jpeg = file.type === 'image/jpeg';
+                    if (jpeg) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); }
+                    ctx.drawImage(img, 0, 0, c.width, c.height);
+                    URL.revokeObjectURL(url);
+                    ok(jpeg ? c.toDataURL('image/jpeg', 0.9) : c.toDataURL('image/png'));
+                };
+                img.onerror = () => { URL.revokeObjectURL(url); ko(new Error('Image illisible')); };
+                img.src = url;
+            });
+        }
+
+        function renderReportLogoPicker() {
+            const id = appData.settings.logoId;
+            const img = $('report-logo-img');
+            img.classList.add('hidden');
+            img.removeAttribute('src');
+            $('report-logo-none').classList.toggle('hidden', !!id);
+            $('report-logo-none').textContent = 'Aucun logo';
+            $('report-logo-remove').classList.toggle('hidden', !id);
+            $('report-logo-pick').textContent = id ? 'Changer le logo' : 'Insérer un logo';
+            if (!id) return;
+            PhotoStore.get(id).then(src => {
+                if (appData.settings.logoId !== id) return;
+                if (src) { img.src = src; img.classList.remove('hidden'); }
+                else { $('report-logo-none').classList.remove('hidden'); $('report-logo-none').textContent = 'Logo introuvable sur ce poste'; }
+            });
+        }
+
+        function setReportLogo(id, message, undoId) {
+            appData.settings.logoId = id;
+            saveDatabase();
+            renderReportLogoPicker();
+            renderReportPreview();
+            if (!message) return;
+            showToast(message, 'success', undoId === undefined ? undefined : {
+                label: 'Annuler',
+                fn: () => setReportLogo(undoId, "Logo précédent remis")
+            });
+        }
+
+        async function onReportLogoFile(input) {
+            const f = input.files && input.files[0];
+            input.value = '';
+            if (!f) return;
+            if (!/^image\/(png|jpeg|webp)$/.test(f.type)) { showToast("Choisissez une image PNG, JPEG ou WEBP", 'error'); return; }
+            let dataUrl;
+            try { dataUrl = await compressLogo(f); } catch (e) { showToast("Image illisible", 'error'); return; }
+            // Nouvel identifiant à chaque changement : les postes des collègues ne gardent pas l'ancien logo en mémoire
+            const id = uid('logo');
+            let late = false;
+            try { await PhotoStore.put(id, dataUrl); } catch (e) { late = true; }
+            const old = appData.settings.logoId;
+            setReportLogo(id, `Logo ${old ? 'changé' : 'inséré'}${late ? ' — envoi au serveur repris automatiquement' : ''}`, old);
+        }
+
+        function removeReportLogo() {
+            const old = appData.settings.logoId;
+            if (old) setReportLogo('', 'Logo retiré des rapports', old);
         }
 
         function applyReportPreset(name) {
@@ -5255,7 +5437,7 @@
             // Les photos doivent être chargées avant l'impression
             await Promise.all([...sheet.querySelectorAll('img[data-photo-id]')].map(async img => {
                 const src = await PhotoStore.get(img.dataset.photoId);
-                if (!src) { img.closest('figure')?.remove(); return; }
+                if (!src) { (img.closest('figure') || img).remove(); return; }
                 if (img.getAttribute('src') !== src) img.src = src;
                 if (img.decode) await img.decode().catch(() => {});
             }));

@@ -52,6 +52,10 @@
         const conflits = [];
         const data = Object.assign({}, server, { currency: server.currency || local.currency });
         COLLECTIONS.forEach(k => { data[k] = mergeList(base[k], local[k], server[k], conflits, k); });
+        // Réglages communs (logo des rapports…) : un changement fait sur ce poste l'emporte, sinon ceux du serveur
+        // (une base d'avant les réglages vaut « aucun logo »)
+        const reglages = s => (s && typeof s === 'object') ? s : { logoId: '' };
+        if (local.settings !== undefined && !same(reglages(local.settings), reglages(base.settings))) data.settings = local.settings;
         return { data, conflits, identiqueServeur: same(data, server) };
     }
 

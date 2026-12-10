@@ -35,6 +35,19 @@ test('fusion : rien de modifié ici → base du serveur telle quelle', () => {
     assert.equal(m.data.resources.length, 2);
 });
 
+test('fusion : logo des rapports changé ici ou par un collègue', () => {
+    // changé ici → gardé
+    let m = merge(base, { ...copie(base), settings: { logoId: 'logo_ici' } }, copie(base));
+    assert.equal(m.data.settings.logoId, 'logo_ici');
+    // changé par le collègue, poste resté à « aucun logo » (base ancienne sans réglages) → celui du collègue
+    m = merge(base, { ...copie(base), settings: { logoId: '' } }, { ...copie(base), settings: { logoId: 'logo_collegue' } });
+    assert.equal(m.data.settings.logoId, 'logo_collegue');
+    // inchangé des deux côtés
+    const b2 = { ...copie(base), settings: { logoId: 'L1' } };
+    m = merge(b2, copie(b2), copie(b2));
+    assert.equal(m.identiqueServeur, true);
+});
+
 test('serveur : base vide, enregistrement, version et conflit', () => {
     const s = creerServeur();
     const t = s.connecter();
