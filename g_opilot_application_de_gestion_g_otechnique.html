@@ -1527,7 +1527,11 @@
                     </div>
                     <div>
                         <label class="block font-medium text-slate-700 mb-1">Pourcentage d'avancement (%)</label>
-                        <input type="number" id="p-progress" min="0" max="100" value="10" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none">
+                        <input type="number" id="p-progress" min="0" max="100" value="10" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none disabled:bg-slate-100 disabled:text-slate-500">
+                        <label class="flex items-center gap-1.5 mt-1 text-[11px] text-slate-600">
+                            <input type="checkbox" id="p-progress-auto" checked onchange="$('p-progress').disabled = this.checked" class="rounded border-slate-300">
+                            Calculé (terrain, labo, jalons, rapport)
+                        </label>
                     </div>
                 </div>
 
@@ -1681,10 +1685,21 @@
                     <label class="block font-medium text-slate-700 mb-1">Sondage d'origine</label>
                     <select id="l-sondage" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none"></select>
                 </div>
-                <div>
-                    <label class="block font-medium text-slate-700 mb-1">Date de résultat</label>
-                    <input type="date" id="l-date" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none">
+                <div class="grid grid-cols-3 gap-3">
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1">Date de lancement</label>
+                        <input type="date" id="l-debut" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1">Durée prévue (j)</label>
+                        <input type="number" id="l-duree" min="0" step="1" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1">Date de résultat</label>
+                        <input type="date" id="l-date" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none">
+                    </div>
                 </div>
+                <p class="text-[11px] text-slate-500 -mt-2">Sans date de lancement, l'essai part à la fin du sondage d'origine. La durée vide reprend la durée type de l'essai : elle sert au Gantt et à la date de remise prévue.</p>
                 <div>
                     <label class="block font-medium text-slate-700 mb-1">Résultats / Paramètres obtenus</label>
                     <input type="text" id="l-params" placeholder="ex: Cc = 0.18, Cs = 0.03, Pc = 180 kPa" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none">
@@ -1926,6 +1941,25 @@
                 <div>
                     <label class="block font-medium text-slate-700 mb-1">Horaires de travail prévus</label>
                     <input type="text" id="pg-horaires" placeholder="ex : Lundi au samedi, 7 h 00 – 12 h 00 et 13 h 30 – 17 h 30" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1">Démarrage du terrain prévu</label>
+                        <input type="date" id="pg-demarrage" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1">Rédaction du rapport (jours)</label>
+                        <input type="number" id="pg-redaction" min="0" step="1" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none">
+                    </div>
+                    <button type="button" onclick="applyMissionTemplate()" class="px-3 py-2 border border-geo-500 text-geo-700 rounded-lg hover:bg-geo-50 font-medium flex items-center justify-center gap-1.5">
+                        <i data-lucide="wand-sparkles" class="w-3.5 h-3.5"></i> <span id="pg-template-label">Programme type de la mission</span>
+                    </button>
+                </div>
+                <div id="pg-template-box" class="hidden p-2.5 rounded-lg bg-geo-50 border border-geo-100 text-geo-800">
+                    <label class="flex items-start gap-2">
+                        <input type="checkbox" id="pg-create-extra" checked class="mt-0.5 rounded border-slate-300">
+                        <span>Créer aussi, à l'enregistrement, les <strong>essais de laboratoire types</strong> (<span id="pg-template-labo"></span>) et les <strong>jalons</strong> : fin des sondages, résultats de laboratoire, remise du rapport.</span>
+                    </label>
                 </div>
                 <div>
                     <div class="flex items-center justify-between mb-1">
@@ -2498,6 +2532,8 @@
                     deadline: date(p.deadline),
                     budget: Math.max(0, amt(p.budget)),
                     progress: Math.min(100, Math.max(0, Math.round(num(p.progress)))),
+                    // Avancement calculé (terrain, labo, jalons, rapport) sauf si la fiche le force à la main
+                    progressAuto: p.progressAuto !== false,
                     status: str(p.status) || 'Commande reçue',
                     desc: str(p.desc),
                     seisme: str(p.seisme),
@@ -2520,6 +2556,8 @@
                     labo: list(p.labo).map(l => ({
                         id: id(l.id, 'l'), sample: str(l.sample), type: str(l.type), sondage: str(l.sondage),
                         date: date(l.date), params: str(l.params), status: str(l.status) || 'Demandé',
+                        // Planification : date de lancement et durée (0 = durée type de l'essai)
+                        debut: date(l.debut), duree: Math.max(0, Math.round(num(l.duree))),
                         // Saisie GéoLab complète, pour rouvrir et recalculer l'essai
                         calc: (l.calc && typeof l.calc === 'object' && !Array.isArray(l.calc)) ? JSON.parse(JSON.stringify(l.calc)) : null
                     })),
@@ -2539,9 +2577,17 @@
                     // Programme général prévu au marché (les sondages restants en sont déduits)
                     programme: (() => {
                         const pg = (p.programme && typeof p.programme === 'object') ? p.programme : {};
+                        const rf = (pg.reference && typeof pg.reference === 'object') ? pg.reference : null;
                         return {
                             desc: str(pg.desc),
                             horaires: str(pg.horaires),
+                            demarrage: date(pg.demarrage),
+                            redaction: Math.max(0, Math.round(num(pg.redaction))),
+                            // Planning de référence figé (dates signées), pour mesurer le glissement
+                            reference: rf ? {
+                                date: date(rf.date), remise: date(rf.remise),
+                                lignes: list(rf.lignes).map(x => ({ type: str(x.type), debut: date(x.debut), fin: date(x.fin) }))
+                            } : null,
                             lignes: list(pg.lignes).map(l => ({
                                 id: id(l.id, 'pl'), type: str(l.type),
                                 nombre: Math.max(0, Math.round(num(l.nombre))),
@@ -2678,6 +2724,7 @@
 
         // RENDU DE TOUTES LES VUES
         function renderAllViews() {
+            appData.projects.forEach(refreshProgress);
             populateManagerFilter();
             updateDashboardKPIs();
             renderProjectsList();
@@ -2894,6 +2941,15 @@
                     }
                 });
 
+                const rem = remisePrevue(p);
+                if (rem && rem.retard && !(p.deadline && p.deadline < today)) {
+                    alerts.push({
+                        title: `Remise du rapport menacée`,
+                        desc: `Au rythme actuel (terrain jusqu'au ${formatDate(rem.terrain) || '-'}, laboratoire jusqu'au ${formatDate(rem.labo) || '-'}, rédaction ${rem.redac} j), le rapport serait remis le ${formatDate(rem.date)}, soit ${rem.ecartEcheance} j après l'échéance du ${formatDate(p.deadline)}.`,
+                        ref, icon: 'calendar-x', color: 'amber', projectId: p.id, tab: 'technical'
+                    });
+                }
+
                 if (p.expenses > p.budget) {
                     alerts.push({
                         title: `Dépassement du budget devisé`,
@@ -3045,7 +3101,8 @@
             const argile = $('detail-argile');
             argile.textContent = p.argiles || na;
             argile.className = `font-semibold ${p.argiles === 'Fort' ? 'text-rose-600' : (p.argiles === 'Moyen' ? 'text-amber-600' : 'text-slate-800')}`;
-            $('detail-progress-val').textContent = `${p.progress}%`;
+            $('detail-progress-val').textContent = `${p.progress}%${p.progressAuto ? '' : ' (forcé)'}`;
+            $('detail-progress-val').title = p.progressAuto ? `Calculé : ${avancementDetail(p)}` : 'Valeur saisie à la main dans la fiche projet';
             $('detail-engineer').textContent = p.manager || na;
             $('detail-technician').textContent = p.technician || na;
             $('detail-partner').textContent = p.partner || na;
@@ -3552,6 +3609,9 @@
             $('p-budget').value = p.budget;
             setSelectValue($('p-status'), p.status);
             $('p-progress').value = p.progress;
+            $('p-progress-auto').checked = p.progressAuto;
+            $('p-progress').disabled = p.progressAuto;
+            $('p-progress').title = p.progressAuto ? avancementDetail(p) : '';
             $('p-desc').value = p.desc;
             setSelectValue($('p-seisme'), p.seisme);
             $('p-nappe').value = p.nappe;
@@ -3586,6 +3646,7 @@
                 budget: Math.max(0, Number($('p-budget').value) || 0),
                 status: $('p-status').value,
                 progress: Math.min(100, Math.max(0, Math.round(Number($('p-progress').value) || 0))),
+                progressAuto: $('p-progress-auto').checked,
                 desc: $('p-desc').value.trim(),
                 seisme: $('p-seisme').value,
                 nappe: $('p-nappe').value.trim(),
@@ -3609,7 +3670,8 @@
             } else {
                 const p = {
                     id: uid('p'), ...fields, updatedAt: 0,
-                    sondages: [], labo: [], invoices: [], documents: [],
+                    sondages: [], labo: [], invoices: [], documents: [], journal: [], photos: [],
+                    programme: { desc: '', horaires: '', demarrage: '', redaction: 0, reference: null, lignes: [] },
                     milestones: fields.deadline ? [{ id: uid('m'), title: "Validation rapport final", date: fields.deadline, done: false }] : []
                 };
                 appData.projects.unshift(p);
@@ -3727,7 +3789,11 @@
             const names = [...new Set(p.sondages.map(s => s.name).filter(Boolean))];
             $('l-sondage').innerHTML = `<option value="">— Non précisé —</option>` + names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
 
+            const majDuree = () => { $('l-duree').placeholder = `${LABO_DUREES[$('l-type').value] || 7} (type)`; };
+            $('l-type').onchange = majDuree;
             if (l) {
+                $('l-debut').value = l.debut;
+                $('l-duree').value = l.duree || '';
                 $('l-sample').value = l.sample;
                 setSelectValue($('l-type'), l.type);
                 setSelectValue($('l-sondage'), l.sondage);
@@ -3735,6 +3801,7 @@
                 $('l-params').value = l.params;
                 setSelectValue($('l-status'), l.status);
             }
+            majDuree();
             openModal('modal-labo');
         }
 
@@ -3746,6 +3813,8 @@
                 type: $('l-type').value,
                 sondage: $('l-sondage').value,
                 date: $('l-date').value,
+                debut: $('l-debut').value,
+                duree: Math.max(0, Math.round(Number($('l-duree').value) || 0)),
                 params: $('l-params').value.trim(),
                 status: $('l-status').value
             }, "Essai de laboratoire enregistré", "Essai mis à jour");
@@ -4196,11 +4265,178 @@
             };
         }
 
-        // ---------- Diagramme de Gantt du programme : prévu, réalisé, estimation, jalons, journées ----------
+        // =====================================================================
+        // PILOTAGE DU PROGRAMME : avancement calculé, durées de laboratoire, remise prévisionnelle,
+        // gabarits de programme par mission, planning de référence
+        // =====================================================================
         const G_DAY = 86400000;
         const gTime = iso => { const [y, m, d] = iso.split('-').map(Number); return Date.UTC(y, m - 1, d); };
         const gISO = t => new Date(t).toISOString().slice(0, 10);
-        const G_COL = { prevu: '#e2e8f0', prevuBord: '#94a3b8', fini: '#10b981', cours: '#f59e0b', retard: '#e11d48', estim: '#f59e0b', jour: '#1e4b7a', ajd: '#e11d48', ech: '#334155' };
+        const addDays = (iso, n) => gISO(gTime(iso) + n * G_DAY);
+        const diffDays = (a, b) => Math.round((gTime(a) - gTime(b)) / G_DAY);
+        const maxISO = (...xs) => xs.filter(Boolean).sort().pop() || '';
+
+        // Durées types des essais, en jours calendaires (préparation, essai, dépouillement) : réglables essai par essai
+        const LABO_DUREES = {
+            'Oedometrique': 28, 'Triaxial UU/CU': 21, 'Limites Atterberg': 5, 'Granulometrie': 7,
+            'Proctor IPI': 6, 'Teneur Eau': 2, 'Classification GTR': 7
+        };
+        const laboDuree = l => (l.duree > 0 ? l.duree : (LABO_DUREES[l.type] || 7));
+        const laboFini = l => l.status === 'Conforme';
+
+        // Délai de rédaction du rapport par mission (jours), si le programme n'en donne pas
+        const MISSION_REDACTION = { 'G1': 10, 'G2 AVP': 15, 'G2 PRO': 20, 'G3': 10, 'G4': 5, 'G5': 10 };
+        const redactionJours = p => p.programme.redaction > 0 ? p.programme.redaction : (MISSION_REDACTION[p.mission] || 10);
+
+        // Rendement indicatif d'un atelier (m par jour) pour proposer des dates à partir d'un programme type
+        const RENDEMENT_TYPE = {
+            'Pressiométrique (SP)': 15, 'Carotté continu (SC)': 10, 'Carottage + SPT (SC-SPT)': 12, 'Essai SPT (SPT)': 15,
+            'Tarière hélicoïdale (ST)': 30, 'Pénétromètre dynamique (PD)': 40, 'Fouille à la pelle (F)': 10
+        };
+
+        // Programmes types par mission (NF P 94-500) : suggestions à adapter au site et au marché
+        const MISSION_GABARITS = {
+            'G1': {
+                lignes: [['Pénétromètre dynamique (PD)', 4, 8, 'Reconnaissance de la compacité'], ['Tarière hélicoïdale (ST)', 2, 5, 'Prélèvements remaniés'], ['Fouille à la pelle (F)', 2, 3, 'Coupe visuelle des terrains']],
+                labo: [['Teneur Eau', 4], ['Granulometrie', 2], ['Limites Atterberg', 2]]
+            },
+            'G2 AVP': {
+                lignes: [['Pressiométrique (SP)', 3, 15, 'Essais tous les 1,5 m'], ['Carotté continu (SC)', 1, 15, 'Prélèvements intacts'], ['Pénétromètre dynamique (PD)', 3, 10, '']],
+                labo: [['Teneur Eau', 6], ['Granulometrie', 3], ['Limites Atterberg', 3], ['Oedometrique', 1]]
+            },
+            'G2 PRO': {
+                lignes: [['Pressiométrique (SP)', 4, 20, 'Essais tous les 1,5 m'], ['Carottage + SPT (SC-SPT)', 2, 20, 'SPT tous les 1,5 m'], ['Pénétromètre dynamique (PD)', 4, 12, '']],
+                labo: [['Teneur Eau', 8], ['Granulometrie', 4], ['Limites Atterberg', 4], ['Oedometrique', 2], ['Triaxial UU/CU', 2]]
+            },
+            'G3': {
+                lignes: [['Pressiométrique (SP)', 2, 15, 'Contrôle des hypothèses du projet'], ['Pénétromètre dynamique (PD)', 4, 8, 'Contrôle des fonds de fouille']],
+                labo: [['Teneur Eau', 4], ['Proctor IPI', 2]]
+            },
+            'G4': {
+                lignes: [['Pénétromètre dynamique (PD)', 4, 6, 'Contrôles contradictoires']],
+                labo: [['Teneur Eau', 4], ['Proctor IPI', 2]]
+            },
+            'G5': {
+                lignes: [['Carotté continu (SC)', 2, 12, 'Diagnostic des désordres'], ['Pénétromètre dynamique (PD)', 4, 8, '']],
+                labo: [['Teneur Eau', 4], ['Limites Atterberg', 2], ['Granulometrie', 2], ['Oedometrique', 1]]
+            }
+        };
+
+        // Calendrier proposé : les lignes s'enchaînent avec un atelier, au rendement indicatif de chaque type
+        function planifierLignes(lignes, depart) {
+            let jour = depart;
+            return lignes.map(l => {
+                const jours = Math.max(1, Math.ceil((l.nombre * (l.profondeur || 1)) / (RENDEMENT_TYPE[l.type] || 15)));
+                const out = { ...l, debut: jour, fin: addDays(jour, jours - 1) };
+                jour = addDays(out.fin, 1);
+                return out;
+            });
+        }
+
+        // Fin du terrain : réalisée, sinon estimée au rythme du chantier, sinon prévue
+        function terrainFin(p, data) {
+            data = data || programmeGanttData(p);
+            if (data.rows.length) {
+                const fin = maxISO(...data.rows.map(r => r.done ? (r.rFin || r.fin) : (r.estFin || r.fin || r.rFin)));
+                // Un seul atelier : le métrage restant de tous les types s'additionne au rythme du chantier
+                const j = data.st.joursRestants;
+                return j ? maxISO(fin, addDays(todayISO(), j - 1)) : fin;
+            }
+            return maxISO(...p.sondages.map(s => s.date));
+        }
+
+        // Calendrier d'un essai de laboratoire : lancement (saisi, sinon fin du sondage d'origine, sinon fin du terrain) + durée
+        function laboPlanning(p, l, finTerrain) {
+            const today = todayISO();
+            const duree = laboDuree(l);
+            if (laboFini(l)) {
+                const fin = l.date || (l.debut ? addDays(l.debut, duree - 1) : '');
+                return { debut: l.debut || (fin ? addDays(fin, 1 - duree) : ''), fin, fini: true, retard: false, duree };
+            }
+            const s = l.sondage ? p.sondages.find(x => x.name === l.sondage) : null;
+            let debut = l.debut || (s && sondageExecute(s) && s.date) || (finTerrain ? addDays(finTerrain, 1) : today);
+            if (!l.debut && l.status === 'Demandé' && debut < today) debut = today;
+            let fin = addDays(debut, duree - 1);
+            const retard = fin < today;
+            if (retard) fin = today;
+            return { debut, fin, fini: false, retard, duree };
+        }
+
+        // Date de remise prévisionnelle du rapport : max(fin du terrain, fin du laboratoire) + rédaction
+        function remisePrevue(p) {
+            if (['Rapport validé', 'Clôturé'].includes(p.status)) return { faite: true };
+            const data = programmeGanttData(p);
+            const tFin = terrainFin(p, data);
+            const labs = p.labo.map(l => laboPlanning(p, l, tFin));
+            const lFin = maxISO(...labs.map(x => x.fin));
+            if (!tFin && !lFin) return null;
+            const today = todayISO();
+            const redac = redactionJours(p);
+            let debutRedac = addDays(maxISO(tFin, lFin), 1);
+            if (p.status === 'Rédaction rapport' && debutRedac > today) debutRedac = today;
+            const date = maxISO(addDays(debutRedac, redac - 1), today);
+            const ref = p.programme.reference && p.programme.reference.remise;
+            return {
+                date, terrain: tFin, labo: lFin, redac,
+                retard: !!p.deadline && date > p.deadline,
+                ecartEcheance: p.deadline ? diffDays(date, p.deadline) : null,
+                ecartReference: ref ? diffDays(date, ref) : null
+            };
+        }
+
+        // Avancement calculé : terrain, laboratoire, jalons et rapport, pondérés ; les parts absentes ne comptent pas
+        const AVANCEMENT_POIDS = { terrain: 40, labo: 25, jalons: 10, rapport: 25 };
+        const RAPPORT_ETAT = { 'Commande reçue': 0, 'Reconnaissance terrain': 0, 'Essais labo': 0, 'Rédaction rapport': 50, 'Rapport validé': 100, 'Clôturé': 100 };
+        function avancementCalcule(p) {
+            if (['Rapport validé', 'Clôturé'].includes(p.status)) return { pct: 100, parts: [['Rapport', 100, 100]] };
+            const parts = [];
+            const st = programmeStatus(p);
+            if (st.rows.length) parts.push(['Terrain', Math.min(100, st.pct), AVANCEMENT_POIDS.terrain]);
+            else if (p.sondages.length) {
+                // Sans programme : mètres atteints sur mètres prévus (un sondage terminé ou refusé compte en entier)
+                const prevu = p.sondages.reduce((a, s) => a + (s.profPrevue || 0), 0);
+                const fait = p.sondages.reduce((a, s) => a + (sondageExecute(s) ? (s.profPrevue || 0) : Math.min(s.profReelle || 0, s.profPrevue || 0)), 0);
+                const v = prevu > 0 ? fait / prevu : p.sondages.filter(sondageExecute).length / p.sondages.length;
+                parts.push(['Terrain', Math.round(v * 100), AVANCEMENT_POIDS.terrain]);
+            }
+            if (p.labo.length) {
+                const v = p.labo.reduce((a, l) => a + (laboFini(l) ? 1 : l.status === 'En cours' ? 0.5 : 0), 0);
+                parts.push(['Laboratoire', Math.round(v / p.labo.length * 100), AVANCEMENT_POIDS.labo]);
+            }
+            if (p.milestones.length) parts.push(['Jalons', Math.round(p.milestones.filter(m => m.done).length / p.milestones.length * 100), AVANCEMENT_POIDS.jalons]);
+            parts.push(['Rapport', RAPPORT_ETAT[p.status] || 0, AVANCEMENT_POIDS.rapport]);
+            const poids = parts.reduce((a, x) => a + x[2], 0);
+            const pct = Math.round(parts.reduce((a, x) => a + x[1] * x[2], 0) / poids);
+            return { pct: Math.min(100, Math.max(0, pct)), parts };
+        }
+        const avancementDetail = p => avancementCalcule(p).parts.map(([n, v, w]) => `${n} ${v} % (poids ${w})`).join(' · ');
+        function refreshProgress(p) {
+            if (p.progressAuto) p.progress = avancementCalcule(p).pct;
+        }
+
+        // ---------- Diagramme de Gantt du programme : prévu, réalisé, estimation, laboratoire, jalons, journées ----------
+        const G_COL = { prevu: '#e2e8f0', prevuBord: '#94a3b8', fini: '#10b981', cours: '#f59e0b', retard: '#e11d48', estim: '#f59e0b', jour: '#1e4b7a', ajd: '#e11d48', ech: '#334155', ref: '#475569', remise: '#7c3aed', labo: '#0891b2' };
+
+        // Laboratoire : une ligne par type d'essai (du premier lancement à la dernière fin prévue)
+        function laboGanttRows(p, finTerrain) {
+            const byType = new Map();
+            p.labo.forEach(l => {
+                const pl = laboPlanning(p, l, finTerrain);
+                if (!pl.debut || !pl.fin) return;
+                const e = byType.get(l.type) || { type: l.type, items: [] };
+                e.items.push({ l, pl });
+                byType.set(l.type, e);
+            });
+            return [...byType.values()].map(e => ({
+                type: e.type,
+                debut: e.items.map(x => x.pl.debut).sort()[0],
+                fin: maxISO(...e.items.map(x => x.pl.fin)),
+                n: e.items.length,
+                finis: e.items.filter(x => x.pl.fini).length,
+                retard: e.items.some(x => x.pl.retard),
+                duree: Math.max(...e.items.map(x => x.pl.duree))
+            }));
+        }
 
         // Une ligne par type de sondage du programme
         function programmeGanttData(p) {
@@ -4258,10 +4494,17 @@
         // opts.compact : version courte (planning global) ; opts.print : rapport imprimé (couleurs en ligne, pas de Tailwind)
         function programmeGantt(p, opts = {}) {
             const compact = !!opts.compact;
-            const { st, rows, today } = programmeGanttData(p);
+            const data = programmeGanttData(p);
+            const { st, rows, today } = data;
             if (!rows.length) return '';
             const pts = [];
             rows.forEach(r => [r.deb, r.fin, r.rDeb, r.rFin, r.estFin].forEach(d => { if (d) pts.push(d); }));
+            const labs = compact ? [] : laboGanttRows(p, terrainFin(p, data));
+            labs.forEach(x => pts.push(x.debut, x.fin));
+            const rem = remisePrevue(p);
+            if (rem && rem.date) pts.push(rem.date);
+            const ref = p.programme.reference;
+            if (ref) { (ref.lignes || []).forEach(x => { if (x.debut) pts.push(x.debut); if (x.fin) pts.push(x.fin); }); if (ref.remise) pts.push(ref.remise); }
             if (!rows.some(r => r.deb || r.fin || r.rDeb)) {
                 return `<p style="font-size:11px;color:#64748b;font-style:italic;margin:6px 0">Diagramme de Gantt : indiquez les dates prévues dans le programme (début / fin de chaque ligne) ou les dates de réalisation des sondages.</p>`;
             }
@@ -4283,7 +4526,8 @@
             const fs = compact ? 9 : 10;
             const fond = ticks.map(t => `<span style="position:absolute;top:0;bottom:0;left:${((t.t - t0) / span * 100).toFixed(3)}%;border-left:1px solid #eef2f7"></span>`).join('')
                 + `<span title="Aujourd'hui ${formatDate(today)}" style="position:absolute;top:0;bottom:0;left:${X(today).toFixed(3)}%;border-left:2px solid ${G_COL.ajd};opacity:.75"></span>`
-                + (p.deadline ? `<span title="Échéance ${formatDate(p.deadline)}" style="position:absolute;top:0;bottom:0;left:${(X(p.deadline) + W(p.deadline, p.deadline)).toFixed(3)}%;border-left:2px dashed ${G_COL.ech}"></span>` : '');
+                + (p.deadline ? `<span title="Échéance ${formatDate(p.deadline)}" style="position:absolute;top:0;bottom:0;left:${(X(p.deadline) + W(p.deadline, p.deadline)).toFixed(3)}%;border-left:2px dashed ${G_COL.ech}"></span>` : '')
+                + (rem && rem.date ? `<span title="Remise prévisionnelle du rapport ${formatDate(rem.date)}" style="position:absolute;top:0;bottom:0;left:${(X(rem.date) + W(rem.date, rem.date)).toFixed(3)}%;border-left:2px dotted ${G_COL.remise}"></span>` : '');
             const bar = (a, b, style, title) => `<span title="${esc(title)}" style="position:absolute;left:${X(a).toFixed(3)}%;width:${W(a, b).toFixed(3)}%;${style}"></span>`;
             const cell = (inner, extra = '') => `<div style="position:relative;height:${H}px;border-top:1px solid #e2e8f0;overflow:hidden;${extra}">${fond}${inner}</div>`;
             const label = (html) => `<div style="height:${H}px;border-top:1px solid #e2e8f0;padding:0 8px 0 0;display:flex;flex-direction:column;justify-content:center;overflow:hidden;white-space:nowrap">${html}</div>`;
@@ -4297,13 +4541,27 @@
                 if (r.deb && r.fin) inner += bar(r.deb, r.fin, `top:${compact ? 4 : 5}px;height:${hp}px;background:${G_COL.prevu};border:1px solid ${G_COL.prevuBord};border-radius:3px;box-sizing:border-box`, `${r.type} — prévu du ${formatDate(r.deb)} au ${formatDate(r.fin)}`);
                 else if (r.deb || r.fin) { const d = r.deb || r.fin; inner += bar(d, d, `top:${compact ? 4 : 5}px;height:${hp}px;background:${G_COL.prevuBord};border-radius:2px`, `${r.type} — ${r.deb ? 'début' : 'fin'} prévu(e) le ${formatDate(d)}`); }
                 const yR = compact ? 16 : 19;
+                const rl = ref && (ref.lignes || []).find(x => x.type === r.type && x.debut && x.fin);
+                let ecart = null;
+                if (rl) {
+                    inner += bar(rl.debut, rl.fin, `top:1px;height:3px;background:${G_COL.ref};border-radius:2px`, `${r.type} — référence figée le ${formatDate(ref.date)} : ${formatDate(rl.debut)} au ${formatDate(rl.fin)}`);
+                    const finAct = r.done ? (r.rFin || r.fin) : (r.estFin || r.fin || r.rFin);
+                    if (finAct) ecart = diffDays(finAct, rl.fin);
+                }
                 if (r.rDeb) inner += bar(r.rDeb, r.rFin || r.rDeb, `top:${yR}px;height:${hp}px;background:${c};border-radius:3px`, `${r.type} — réalisé du ${formatDate(r.rDeb)} au ${formatDate(r.rFin || r.rDeb)} : ${Math.min(r.faits, r.nombre)} / ${r.nombre} sondage(s), ${fmtM(r.mReal)} / ${fmtM(r.metres)}`);
                 if (r.estFin) {
                     const dep = r.rFin && r.rFin > today ? gISO(gTime(r.rFin) + G_DAY) : today;
                     if (r.estFin >= dep) inner += bar(dep, r.estFin, `top:${yR}px;height:${hp}px;border:1.5px dashed ${r.risque || r.late ? G_COL.retard : G_COL.estim};border-radius:3px;box-sizing:border-box;background:repeating-linear-gradient(45deg,transparent 0 3px,rgba(245,158,11,.18) 3px 6px)`, `${r.type} — estimation au rythme actuel : fin vers le ${formatDate(r.estFin)} (reste ${fmtM(r.resteM)})`);
                 }
                 lignes.push(label(`<span style="font-weight:600;color:#1e293b;font-size:${fs + 1}px;overflow:hidden;text-overflow:ellipsis">${esc(r.type)}</span>`
-                    + `<span style="color:#64748b;font-size:${fs}px">${Math.min(r.faits, r.nombre)}/${r.nombre} · ${fmtM(r.mReal)} / ${fmtM(r.metres)} · <strong style="color:${c}">${r.pct} %</strong>${compact ? '' : ` · ${esc(r.etat)}`}</span>`));
+                    + `<span style="color:#64748b;font-size:${fs}px">${Math.min(r.faits, r.nombre)}/${r.nombre} · ${fmtM(r.mReal)} / ${fmtM(r.metres)} · <strong style="color:${c}">${r.pct} %</strong>${compact ? '' : ` · ${esc(r.etat)}`}${ecart ? ` · <strong style="color:${ecart > 0 ? G_COL.retard : G_COL.fini}">${ecart > 0 ? '+' : ''}${ecart} j</strong>` : ''}</span>`));
+                lignes.push(cell(inner));
+            });
+
+            labs.forEach(x => {
+                const c = x.finis === x.n ? G_COL.fini : x.retard ? G_COL.retard : G_COL.labo;
+                const inner = bar(x.debut, x.fin, `top:${H / 2 - 5}px;height:10px;background:${c};border-radius:3px;opacity:.85`, `${x.type} — ${x.n} essai(s), du ${formatDate(x.debut)} au ${formatDate(x.fin)} (durée type ${x.duree} j)${x.retard ? ' — en retard' : ''}`);
+                lignes.push(label(`<span style="font-weight:600;color:#0e7490;font-size:${fs + 1}px;overflow:hidden;text-overflow:ellipsis">Labo · ${esc(x.type)}</span><span style="color:#64748b;font-size:${fs}px">${x.finis}/${x.n} validé(s) · fin ${formatDate(x.fin)}</span>`));
                 lignes.push(cell(inner));
             });
 
@@ -4339,9 +4597,29 @@
                 + pastille(`border:1.5px dashed ${G_COL.estim};border-radius:2px`, 'Estimation au rythme actuel')
                 + pastille(`border-left:2px solid ${G_COL.ajd};width:0`, "Aujourd'hui")
                 + (p.deadline ? pastille(`border-left:2px dashed ${G_COL.ech};width:0`, `Échéance (${formatDate(p.deadline)})`) : '')
+                + (rem && rem.date ? pastille(`border-left:2px dotted ${G_COL.remise};width:0`, `Remise prévue (${formatDate(rem.date)})`) : '')
+                + (labs.length ? pastille(`background:${G_COL.labo};border-radius:2px`, 'Laboratoire') : '')
+                + (ref ? pastille(`height:3px;background:${G_COL.ref};border-radius:2px`, `Référence (${formatDate(ref.date)})`) : '')
                 + `</div>`;
             const minW = compact ? 520 : 680;
             return `<div class="gantt-prog" style="overflow-x:auto"><div style="min-width:${minW}px;display:grid;grid-template-columns:${lab}px 1fr;border-bottom:1px solid #e2e8f0">${entete}${lignes.join('')}</div>${legende}</div>`;
+        }
+
+        // Tuile « Remise prévue » : fin du terrain + laboratoire + rédaction, comparée à l'échéance et à la référence
+        function remiseTile(p) {
+            const r = remisePrevue(p);
+            if (!r) return '';
+            if (r.faite) return `<div class="bg-emerald-50 p-3 rounded-lg border border-emerald-100"><span class="text-emerald-700 block text-[11px]">Remise du rapport</span><span class="font-bold text-emerald-800 text-base">Faite</span></div>`;
+            const tone = r.retard ? 'rose' : 'violet';
+            const ecarts = [
+                r.ecartEcheance !== null ? `${r.ecartEcheance > 0 ? '+' + r.ecartEcheance + ' j après' : Math.abs(r.ecartEcheance) + ' j avant'} l'échéance` : '',
+                r.ecartReference ? `${r.ecartReference > 0 ? '+' : ''}${r.ecartReference} j / référence` : ''
+            ].filter(Boolean).join(' · ');
+            return `<div class="bg-${tone}-50 p-3 rounded-lg border border-${tone}-100" title="Terrain jusqu'au ${formatDate(r.terrain) || '-'}, laboratoire jusqu'au ${formatDate(r.labo) || '-'}, puis ${r.redac} j de rédaction">
+                <span class="text-${tone}-700 block text-[11px]">Remise prévue du rapport</span>
+                <span class="font-bold text-${tone}-800 text-base">${formatDate(r.date)}</span>
+                ${ecarts ? `<span class="block text-[10px] text-${tone}-700">${ecarts}</span>` : ''}
+            </div>`;
         }
 
         function renderProgramme(p) {
@@ -4357,7 +4635,8 @@
                 ${pg.desc ? `<p class="text-xs text-slate-600 leading-relaxed mb-2">${esc(pg.desc)}</p>` : ''}
                 ${pg.horaires ? `<p class="text-xs text-slate-600 mb-3 flex items-center gap-1.5"><i data-lucide="clock" class="w-3.5 h-3.5 text-slate-400"></i> Horaires prévus : <strong>${esc(pg.horaires)}</strong></p>` : ''}
                 ${pg.lignes.length ? `
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">
+                    ${remiseTile(p)}
                     <div class="bg-slate-50 p-3 rounded-lg border border-slate-100"><span class="text-slate-500 block text-[11px]">Avancement du programme</span><span class="font-bold text-slate-800 text-base">${st.pct} %</span><div class="w-full bg-slate-200 h-1.5 rounded-full mt-1 overflow-hidden"><div class="bg-geo-500 h-1.5" style="width:${Math.min(100, st.pct)}%"></div></div></div>
                     <div class="bg-slate-50 p-3 rounded-lg border border-slate-100"><span class="text-slate-500 block text-[11px]">Sondages exécutés</span><span class="font-bold text-slate-800 text-base">${st.tot.faits} / ${st.tot.nombre}</span></div>
                     <div class="bg-amber-50 p-3 rounded-lg border border-amber-100"><span class="text-amber-700 block text-[11px]">Sondages restants</span><span class="font-bold text-amber-800 text-base">${st.tot.resteNb}</span> <span class="text-amber-700">· ${fmtM(st.tot.resteM)}</span></div>
@@ -4366,7 +4645,10 @@
                 <div class="mb-4 p-3 rounded-lg border border-slate-200 bg-white">
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
                         <p class="text-xs font-semibold text-slate-700 flex items-center gap-1.5"><i data-lucide="gantt-chart" class="w-3.5 h-3.5 text-geo-500"></i> Diagramme de Gantt du programme</p>
-                        <button type="button" onclick="openProgrammeModal()" class="text-[11px] text-geo-600 hover:underline">Dates prévues…</button>
+                        <span class="flex items-center gap-3">
+                            <button type="button" onclick="freezeProgrammeReference()" class="text-[11px] text-slate-600 hover:underline flex items-center gap-1" title="Enregistre les dates actuelles comme planning signé ; le Gantt affiche ensuite l'écart en jours"><i data-lucide="lock" class="w-3 h-3"></i> ${pg.reference ? `Référence du ${formatDate(pg.reference.date)} · mettre à jour` : 'Figer le planning de référence'}</button>
+                            <button type="button" onclick="openProgrammeModal()" class="text-[11px] text-geo-600 hover:underline">Dates prévues…</button>
+                        </span>
                     </div>
                     ${programmeGantt(p)}
                 </div>
@@ -4415,12 +4697,19 @@
             icons();
         }
 
+        let pgTemplate = null; // programme type proposé dans la fenêtre, appliqué à l'enregistrement
         function openProgrammeModal() {
             const p = currentProject();
             if (!p) return;
             $('form-programme').reset();
+            pgTemplate = null;
+            $('pg-template-box').classList.add('hidden');
             $('pg-desc').value = p.programme.desc;
             $('pg-horaires').value = p.programme.horaires;
+            $('pg-demarrage').value = p.programme.demarrage;
+            $('pg-redaction').value = p.programme.redaction || '';
+            $('pg-redaction').placeholder = `${MISSION_REDACTION[p.mission] || 10} (mission ${p.mission})`;
+            $('pg-template-label').textContent = `Programme type ${p.mission}`;
             $('pg-lines').innerHTML = '';
             if (p.programme.lignes.length) p.programme.lignes.forEach(l => addProgrammeLine(l));
             else addProgrammeLine();
@@ -4442,10 +4731,85 @@
             })).filter(l => l.type && l.nombre > 0);
             const mauvais = lignes.find(l => l.debut && l.fin && l.fin < l.debut);
             if (mauvais) { showToast(`${mauvais.type} : la fin prévue est avant le début`, 'error'); return; }
-            p.programme = { desc: $('pg-desc').value.trim(), horaires: $('pg-horaires').value.trim(), lignes };
+            p.programme = {
+                ...p.programme,
+                desc: $('pg-desc').value.trim(), horaires: $('pg-horaires').value.trim(),
+                demarrage: $('pg-demarrage').value,
+                redaction: Math.max(0, Math.round(Number($('pg-redaction').value) || 0)),
+                lignes
+            };
+            let extra = '';
+            if (pgTemplate && $('pg-create-extra').checked) extra = createTemplateExtras(p, pgTemplate);
+            pgTemplate = null;
             closeModal('modal-programme');
             commit(p);
-            showToast("Programme général enregistré");
+            showToast("Programme général enregistré" + extra);
+        }
+
+        // Propose le programme type de la mission, avec des dates enchaînées depuis le démarrage prévu
+        async function applyMissionTemplate() {
+            const p = currentProject();
+            if (!p) return;
+            const g = MISSION_GABARITS[p.mission];
+            if (!g) { showToast(`Pas de programme type pour la mission ${p.mission}`, 'error'); return; }
+            const filled = [...document.querySelectorAll('#pg-lines tr')].some(tr => Number(tr.querySelector('.pl-nombre').value) > 0 && tr.querySelector('.pl-prof').value);
+            if (filled && !(await confirmDialog({ title: 'Remplacer les lignes ?', message: `Les lignes saisies seront remplacées par le programme type ${p.mission}. Rien n'est enregistré avant « Enregistrer le programme ».`, confirmLabel: 'Remplacer' }))) return;
+            if (!$('pg-demarrage').value) $('pg-demarrage').value = todayISO();
+            const lignes = planifierLignes(g.lignes.map(([type, nombre, profondeur, obs]) => ({ type, nombre, profondeur, obs })), $('pg-demarrage').value);
+            $('pg-lines').innerHTML = '';
+            lignes.forEach(l => addProgrammeLine(l));
+            pgTemplate = g;
+            $('pg-template-labo').textContent = g.labo.map(([t, n]) => `${n} × ${t}`).join(', ');
+            $('pg-template-box').classList.remove('hidden');
+            showToast(`Programme type ${p.mission} proposé : ajustez les nombres, profondeurs et dates`);
+        }
+
+        // Essais et jalons du programme type (sans doublon : un jalon de même intitulé n'est pas recréé)
+        function createTemplateExtras(p, g) {
+            const finT = maxISO(...p.programme.lignes.map(l => l.fin)) || p.programme.demarrage || todayISO();
+            let nLab = 0;
+            g.labo.forEach(([type, n]) => {
+                for (let i = 0; i < n; i++) {
+                    p.labo.push({ id: uid('l'), sample: 'À définir', type, sondage: '', date: '', params: '', status: 'Demandé', debut: '', duree: 0, calc: null });
+                    nLab++;
+                }
+            });
+            const finLab = addDays(finT, Math.max(...g.labo.map(([t]) => LABO_DUREES[t] || 7)));
+            const jalons = [
+                ['Fin des sondages', finT],
+                ['Résultats de laboratoire', finLab],
+                [`Remise du rapport ${p.mission}`, addDays(finLab, redactionJours(p))]
+            ];
+            let nJ = 0;
+            jalons.forEach(([title, d]) => {
+                if (p.milestones.some(m => m.title.toLowerCase() === title.toLowerCase())) return;
+                p.milestones.push({ id: uid('m'), title, date: d, done: false });
+                nJ++;
+            });
+            p.milestones.sort((a, b) => (a.date || '9').localeCompare(b.date || '9'));
+            return ` — ${nLab} essai(s) et ${nJ} jalon(s) créés`;
+        }
+
+        // Fige les dates actuelles comme planning de référence (le Gantt mesure ensuite l'écart)
+        async function freezeProgrammeReference() {
+            const p = currentProject();
+            if (!p) return;
+            const lignes = p.programme.lignes.filter(l => l.debut && l.fin);
+            if (!lignes.length) { showToast("Indiquez d'abord les dates prévues des lignes du programme", 'error'); return; }
+            if (p.programme.reference && !(await confirmDialog({ title: 'Remplacer la référence ?', message: `La référence du ${formatDate(p.programme.reference.date)} sera remplacée par les dates actuelles. Les écarts seront ensuite mesurés par rapport à ce nouveau planning.`, confirmLabel: 'Remplacer' }))) return;
+            const old = p.programme.reference;
+            const rem = remisePrevue(p);
+            p.programme.reference = {
+                date: todayISO(),
+                remise: (rem && rem.date) || p.deadline || '',
+                lignes: lignes.map(l => ({ type: l.type, debut: l.debut, fin: l.fin }))
+            };
+            commit(p);
+            const projectId = p.id;
+            showToast('Planning de référence figé', 'success', {
+                label: 'Annuler',
+                fn: () => { const proj = appData.projects.find(x => x.id === projectId); if (proj) { proj.programme.reference = old; commit(proj); } }
+            });
         }
 
         // ---------- Horaires de travail (journal de chantier) ----------
