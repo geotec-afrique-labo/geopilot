@@ -211,7 +211,7 @@
                     GP
                 </div>
                 <div>
-                    <p class="font-medium text-white text-[12px]">Bureau d'Études</p>
+                    <p id="nom-structure" class="font-medium text-white text-[12px]">Bureau d'Études</p>
                     <p id="profil-role" class="text-[10px] text-slate-400">GéoPilot</p>
                 </div>
             </button>
@@ -2680,6 +2680,7 @@
             loadDatabase();
             histReset();
             appliquerDroits();
+            appliquerParametres();
             if (window.Chart) initCharts();
             setupProjectSort();
             setupModalBehaviour();
@@ -4922,6 +4923,14 @@
             : GeoDroits.peut(utilisateurCourant().role, domaine);
 
         // Boutons réservés : masqués quand le rôle ne le permet pas (le contrôle réel se fait à l'enregistrement)
+        // Paramètres de l'installation (feuille « Paramètres » du Google Sheet), reçus à la connexion
+        const parametresInstallation = () => ((window.GEOPILOT_SESSION && window.GEOPILOT_SESSION.parametres) || {});
+        const nomStructure = () => parametresInstallation().structure || 'GéoPilot';
+        function appliquerParametres() {
+            const n = parametresInstallation().structure;
+            if ($('nom-structure')) $('nom-structure').textContent = n || "Bureau d'Études";
+        }
+
         function appliquerDroits() {
             const doms = [...Object.keys(GeoDroits.DOMAINES), 'admin'];
             doms.forEach(d => document.body.classList.toggle('droit-' + d, peut(d)));
@@ -5139,6 +5148,7 @@
             }
             closeModal('modal-profil');
             appliquerDroits();
+            appliquerParametres();
             renderAllViews();
             if (currentView === 'project-detail') renderProjectDetail();
             icons();
@@ -5429,7 +5439,7 @@
             if (!svg) { showToast("Aucune coordonnée à imprimer", 'error'); return; }
             printSheetHTML(`${p.code} - Implantation - ${todayISO()}`, `
                 <div class="ps-head"><div><div><span class="ps-code">${esc(p.code)}</span> · ${esc(p.title)}</div><h1>Plan d'implantation des sondages</h1><div>${esc(p.location)}</div></div>
-                <div class="ps-brand"><strong>GéoPilot</strong>Édité le ${esc(formatDate(todayISO()))}</div></div>
+                <div class="ps-brand"><strong>${esc(nomStructure())}</strong>Édité le ${esc(formatDate(todayISO()))}</div></div>
                 <div style="max-width:640px">${svg}</div>
                 <table><thead><tr><th>Repère</th><th>Type</th><th class="ps-num">X</th><th class="ps-num">Y</th><th class="ps-num">Z</th><th class="ps-num">Écart prévu / relevé</th></tr></thead><tbody>${implantationTableRows(p, true).join('')}</tbody></table>
                 <p class="ps-sub">Système : ${esc(p.crs || 'non précisé')}</p>`);
@@ -7272,7 +7282,7 @@
                             <div>${v(p.client)} — ${v(p.location)}</div>
                         </div>
                     </div>
-                    <div class="ps-brand"><strong>GéoPilot</strong>${esc(opts.title)}<br>Édité le ${esc(formatDate(today))}</div>
+                    <div class="ps-brand"><strong>${esc(nomStructure())}</strong>${esc(opts.title)}<br>Édité le ${esc(formatDate(today))}</div>
                 </div>
                 ${parts.join('') || '<p class="ps-empty">Aucune rubrique sélectionnée.</p>'}
                 <p class="ps-foot">GéoPilot — ${esc(opts.title)} ${esc(p.code)} généré le ${esc(now.toLocaleDateString('fr-FR'))} à ${esc(now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }))}.${withMoney ? ' Montants en francs CFA hors taxes.' : ''}</p>

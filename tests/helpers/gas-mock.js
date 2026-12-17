@@ -25,7 +25,8 @@ function creerServeur({ utilisateurs = [['ADMIN', 'Admin Test', '1234', 'Adminis
             getBlob: () => ({ getDataAsString: () => f.contenu, getBytes: () => (f.octets ? Array.from(f.octets) : Array.from(Buffer.from(f.contenu))) }),
             getMimeType: () => f.type || 'text/plain',
             setContent: c => { f.contenu = String(c); },
-            getParents: () => iterateur(f.dossier ? [dossierObj(f.dossier)] : [])
+            getParents: () => iterateur(f.dossier ? [dossierObj(f.dossier)] : []),
+            moveTo: d => { f.dossier = d.getId(); return fichier(id); }
         };
     };
     const creerFichier = (nom, contenu, dossier) => {
@@ -49,14 +50,19 @@ function creerServeur({ utilisateurs = [['ADMIN', 'Admin Test', '1234', 'Adminis
     }
 
     // Dossier de l'application et Google Sheet lié
-    const APP = 'd0';
-    dossiers.set(APP, { nom: 'GéoPilot', parent: null });
+    const RACINE = 'r0', APP = 'd0';
+    dossiers.set(RACINE, { nom: 'Mon Drive', parent: null });
+    dossiers.set(APP, { nom: 'GéoPilot', parent: RACINE });
     const SHEET = 'sheet1';
     fichiers.set(SHEET, { nom: 'GéoPilot', contenu: '', corbeille: false, dossier: APP });
     const feuilleObj = nom => ({
         getDataRange: () => ({ getValues: () => feuilles.get(nom).map(l => l.slice()) }),
         appendRow: l => { feuilles.get(nom).push(l); },
-        getRange: () => ({ setValues: v => { feuilles.get(nom).splice(0, 1, ...v); return { setFontWeight: () => {} }; } }),
+        // getRange(ligne, colonne[, lignes, colonnes]) : écriture cellule par cellule
+        getRange: (r, c) => {
+            const ecrire = (v) => { const t = feuilles.get(nom); v.forEach((ligne, i) => { while (t.length < r + i) t.push([]); const l = t[r - 1 + i]; ligne.forEach((x, j) => { while (l.length < c - 1 + j) l.push(''); l[c - 1 + j] = x; }); }); };
+            return { setValues: v => { ecrire(v); return { setFontWeight: () => {} }; }, setValue: x => { ecrire([[x]]); } };
+        },
         setFrozenRows: () => {}
     });
     const classeur = {
@@ -74,7 +80,8 @@ function creerServeur({ utilisateurs = [['ADMIN', 'Admin Test', '1234', 'Adminis
         PropertiesService: { getScriptProperties: () => ({
             getProperty: k => (k in proprietes ? proprietes[k] : null),
             setProperty: (k, v) => { proprietes[k] = String(v); },
-            setProperties: o => { Object.entries(o).forEach(([k, v]) => { proprietes[k] = String(v); }); }
+            setProperties: o => { Object.entries(o).forEach(([k, v]) => { proprietes[k] = String(v); }); },
+            deleteProperty: k => { delete proprietes[k]; }
         }) },
         CacheService: { getScriptCache: () => ({
             get: k => (cache.has(k) ? cache.get(k) : null),
@@ -92,7 +99,7 @@ function creerServeur({ utilisateurs = [['ADMIN', 'Admin Test', '1234', 'Adminis
         SpreadsheetApp: { getActiveSpreadsheet: () => classeur, openById: () => classeur },
         DriveApp: {
             getFileById: id => { if (!fichiers.has(id)) throw new Error('introuvable'); return fichier(id); },
-            getRootFolder: () => dossierObj(APP),
+            getRootFolder: () => dossierObj(RACINE),
             getFolderById: id => { if (!dossiers.has(id)) throw new Error('introuvable'); return dossierObj(id); }
         }
     };
@@ -100,22 +107,24 @@ function creerServeur({ utilisateurs = [['ADMIN', 'Admin Test', '1234', 'Adminis
     const mails = [], declencheurs = [];
     ctx.MailApp = { sendEmail: o => { mails.push(o); } };
     ctx.ScriptApp = {
-        WeekDay: { MONDAY: 'MONDAY' },
+        WeekDay: { SUNDAY: 'SUNDAY', MONDAY: 'MONDAY', TUESDAY: 'TUESDAY', WEDNESDAY: 'WEDNESDAY', THURSDAY: 'THURSDAY', FRIDAY: 'FRIDAY', SATURDAY: 'SATURDAY' },
+        getScriptId: () => 'script-essai',
         getService: () => ({ getUrl: () => 'https://script.example/exec' }),
         getProjectTriggers: () => declencheurs.slice(),
         deleteTrigger: t => { declencheurs.splice(declencheurs.indexOf(t), 1); },
         newTrigger: fn => { const o = { fn }; const b = { timeBased: () => b, onWeekDay: j => { o.jour = j; return b; }, atHour: h => { o.heure = h; return b; }, create: () => { const t = { ...o, getHandlerFunction: () => o.fn }; declencheurs.push(t); return t; } }; return b; }
     };
+    ctx.Session = { getScriptTimeZone: () => 'Africa/Dakar', getEffectiveUser: () => ({ getEmail: () => 'responsable@example.com' }) };
     vm.createContext(ctx);
     // Fichiers du projet Apps Script, dans l'ordre de chargement
     const racine = path.join(__dirname, '..', '..');
-    [['droits.js', 'Droits.gs'], [path.join('apps-script', 'src', 'recap.js'), 'Recap.gs'], [path.join('apps-script', 'src', 'Code.gs'), 'Code.gs']]
+    [['droits.js', 'Droits.gs'], [path.join('apps-script', 'src', 'recap.js'), 'Recap.gs'], [path.join('apps-script', 'src', 'Code.gs'), 'Code.gs'], [path.join('apps-script', 'src', 'Installation.gs'), 'Installation.gs']]
         .forEach(([f, nom]) => vm.runInContext(fs.readFileSync(path.join(racine, f), 'utf8'), ctx, { filename: nom }));
     const sauvegardes = () => [...fichiers.values()].filter(f => f.dossier && f.dossier !== APP && !f.corbeille).map(f => f.nom).sort();
     const connecter = (id = 'ADMIN', code = '1234') => ctx.connexion(id, code, false).token;
     // Appel du point d'accès de l'application de terrain, comme le ferait fetch
     const post = (fn, ...args) => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify({ fn, args }) } }).getContent());
-    return { ctx, post, mails, declencheurs, fichiers, proprietes, cache, feuilles, sauvegardes, connecter, APP, deposer: (nom, contenu) => creerFichier(nom, contenu, APP) };
+    return { ctx, post, mails, RACINE, SHEET, dossiers, declencheurs, fichiers, proprietes, cache, feuilles, sauvegardes, connecter, APP, deposer: (nom, contenu) => creerFichier(nom, contenu, APP) };
 }
 
 module.exports = { creerServeur };

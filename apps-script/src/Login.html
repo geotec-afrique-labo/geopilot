@@ -53,7 +53,7 @@
 
   function lancer(r) {
     try { sessionStorage.setItem(KEY, r.token); } catch (e) { /* stockage indisponible */ }
-    var s = '<script>window.GEOPILOT_SESSION=' + JSON.stringify({ token: r.token, id: r.id, nom: r.nom, role: r.role }).replace(/</g, '\\u003c') + ';<\/script>';
+    var s = '<script>window.GEOPILOT_SESSION=' + JSON.stringify({ token: r.token, id: r.id, nom: r.nom, role: r.role, parametres: r.parametres || {} }).replace(/</g, '\\u003c') + ';<\/script>';
     var html = r.html.replace(/<head([^>]*)>/i, function (m) { return m + s; });
     document.open();
     document.write(html);

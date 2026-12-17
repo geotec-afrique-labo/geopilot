@@ -100,7 +100,7 @@ C'est une copie de GéoPilot que l'on **installe** sur la tablette (« Installer
 npm run build:terrain
 ```
 
-Le dossier `terrain-dist/` est à publier tel quel sur un site HTTPS (par exemple un sous-dossier `terrain/` du site GitHub Pages). L'adresse du serveur est lue dans `build/terrain.config.json` : c'est l'adresse `/exec` du déploiement Apps Script. Le serveur doit avoir été mis à jour (`clasp push` puis nouvelle version du même déploiement) pour répondre à l'application de terrain.
+Le dossier `terrain-dist/` est à publier tel quel dans le dossier `terrain/` du site GitHub Pages. Une seule application de terrain sert toutes les installations : chaque tablette est reliée à son GéoPilot par le lien que donne l'assistant d'installation (`…/terrain/?serveur=<adresse /exec>`). Pour une application liée à un seul serveur, renseignez `serveur` dans `build/terrain.config.json`. Le serveur doit avoir été mis à jour (`clasp push` puis nouvelle version du même déploiement) pour répondre à l'application de terrain.
 
 ## Mettre à jour l'application
 

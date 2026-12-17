@@ -103,7 +103,7 @@ test('application de terrain : construction (page, service worker, manifeste, ic
         const serveur = 'https://script.google.com/macros/s/AKfy_test-1/exec';
         const r = construire({ serveur, sortie });
         const html = fs.readFileSync(path.join(sortie, 'index.html'), 'utf8');
-        assert.ok(html.includes(`window.GEOPILOT_SERVEUR = "${serveur}"`));
+        assert.ok(html.includes(`var fixe = "${serveur}";`));
         assert.ok(html.includes('<link rel="manifest" href="manifest.webmanifest">'));
         assert.ok(html.includes("navigator.serviceWorker.register('sw.js')"));
         assert.ok(html.indexOf('src="sync.js"') < html.indexOf('src="cloud.js"'));
@@ -120,5 +120,36 @@ test('application de terrain : construction (page, service worker, manifeste, ic
         // même contenu → même version de cache ; adresse invalide refusée
         assert.equal(construire({ serveur, sortie }).version, r.version);
         assert.throws(() => construire({ serveur: 'https://exemple.com/exec', sortie }), /Adresse du serveur/);
+    } finally { fs.rmSync(sortie, { recursive: true, force: true }); }
+});
+
+test("application de terrain sans adresse fixe : reliée par le lien de l'assistant", () => {
+    const sortie = fs.mkdtempSync(path.join(os.tmpdir(), 'geopilot-terrain-'));
+    try {
+        const r = construire({ serveur: '', sortie });
+        assert.equal(r.serveur, '');
+        const html = fs.readFileSync(path.join(sortie, 'index.html'), 'utf8');
+        const relier = html.match(/<script>\n\(function \(\) \{\n    var fixe = ""[\s\S]*?<\/script>/)[0].slice(8, -9);
+        // Exécution du script de liaison dans un faux navigateur
+        const essai = (url, stocke) => {
+            const ls = new Map(Object.entries(stocke || {}));
+            const win = {};
+            const u = new URL(url);
+            new Function('window', 'localStorage', 'location', 'history', 'URLSearchParams', relier)(win,
+                { getItem: k => (ls.has(k) ? ls.get(k) : null), setItem: (k, v) => ls.set(k, v), removeItem: k => ls.delete(k) },
+                { search: u.search, pathname: u.pathname }, { replaceState: () => {} }, URLSearchParams);
+            return { serveur: win.GEOPILOT_SERVEUR, ls: Object.fromEntries(ls) };
+        };
+        const A = 'https://script.google.com/macros/s/AKfyA_1/exec', B = 'https://script.google.com/macros/s/AKfyB_2/exec';
+        assert.equal(essai('https://x.github.io/terrain/').serveur, '');
+        const a = essai('https://x.github.io/terrain/?serveur=' + encodeURIComponent(A));
+        assert.equal(a.serveur, A);
+        assert.equal(essai('https://x.github.io/terrain/', a.ls).serveur, A, 'adresse gardée sur l\'appareil');
+        assert.equal(essai('https://x.github.io/terrain/?serveur=https%3A%2F%2Fpirate.example%2Fexec', a.ls).serveur, A, 'adresse étrangère refusée');
+        const b = essai('https://x.github.io/terrain/?serveur=' + encodeURIComponent(B), { ...a.ls, geopilot_database_v2: '{}', geopilot_identite: '{}' });
+        assert.equal(b.serveur, B);
+        assert.equal(b.ls.geopilot_database_v2, undefined, 'données de l\'autre installation effacées');
+        assert.equal(b.ls.geopilot_identite, undefined);
+        assert.ok(html.includes("n\\'est reliée à aucun GéoPilot"));
     } finally { fs.rmSync(sortie, { recursive: true, force: true }); }
 });

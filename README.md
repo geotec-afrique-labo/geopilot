@@ -23,6 +23,13 @@ Gestion des projets géotechniques (missions NF P 94-500, sondages, laboratoire,
    - Une sauvegarde par jour.
    - Installation : [`apps-script/INSTALLATION.md`](apps-script/INSTALLATION.md).
 
+## Installer GéoPilot dans une autre structure
+
+Chaque structure installe sa propre copie avec son compte Google, sans toucher au code : un lien « Créer une copie » du Google Sheet modèle, puis un assistant (menu GéoPilot) pour le compte administrateur, les paramètres (nom, dossier Drive des PDF, copie des PDF par e-mail, récapitulatif) et la publication.
+
+- Guide du responsable : [`docs/INSTALLER_GEOPILOT.md`](docs/INSTALLER_GEOPILOT.md)
+- Publier le modèle et l'application de terrain : [`docs/PUBLIER_LE_MODELE.md`](docs/PUBLIER_LE_MODELE.md)
+
 ## Organisation du dépôt
 
 ```
@@ -31,7 +38,7 @@ geolab.js · geopressio.js · geofond.js · geopieu.js  moteurs de calcul (sans 
 droits.js                                             droits par rôle, partagés par la page et le serveur Apps Script
 xlsx.js                                               exports Excel (.xlsx écrit sans bibliothèque)
 lib/                                                  Tailwind, Chart.js, Lucide (copies locales)
-apps-script/src/                                      serveur Apps Script (Code.gs), connexion (Login.html), synchronisation (cloud.js, sync.js), récapitulatif hebdomadaire (recap.js)
+apps-script/src/                                      serveur Apps Script (Code.gs), paramètres et assistant (Installation.gs, Assistant.html), connexion (Login.html), synchronisation (cloud.js, sync.js), récapitulatif hebdomadaire (recap.js)
 build/apps-script.js                                  construit apps-script/dist/ (un seul Index.html)
 build/terrain.js                                      construit terrain-dist/ : application de terrain installable, hors ligne
 tests/                                                tests node:test

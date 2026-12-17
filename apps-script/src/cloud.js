@@ -28,7 +28,7 @@
     window.GEOPILOT_SESSION = session; // lu par l'application : nom pour l'historique, rôle pour les droits
     const memoriser = () => {
         try {
-            if (DISTANT) localStorage.setItem(IDENT_KEY, JSON.stringify({ token: session.token, id: session.id, nom: session.nom, role: session.role }));
+            if (DISTANT) localStorage.setItem(IDENT_KEY, JSON.stringify({ token: session.token, id: session.id, nom: session.nom, role: session.role, parametres: session.parametres || {} }));
             else sessionStorage.setItem(TOKEN_KEY, session.token);
         } catch (e) { /* rien */ }
     };
@@ -95,8 +95,9 @@
                 ev.preventDefault();
                 btn.disabled = true; errBox.style.display = 'none';
                 rawCall('connexion', form.ident.value, form.code.value, false).then(r => {
-                    Object.assign(session, { token: r.token, id: r.id, nom: r.nom, role: r.role });
+                    Object.assign(session, { token: r.token, id: r.id, nom: r.nom, role: r.role, parametres: r.parametres || {} });
                     memoriser();
+                    if (typeof appliquerParametres === 'function') appliquerParametres();
                     etiquette();
                     if (typeof appliquerDroits === 'function') { appliquerDroits(); rerender(); }
                     voile.remove(); attente = null; resolve();

@@ -66,13 +66,13 @@
         }
 
         const nb = sections.reduce((a, s) => a + s.lignes.length, 0);
-        const sujet = `GéoPilot — semaine du ${fr(today)} : ${nb ? nb + ' point(s) à suivre' : 'rien à signaler'}`;
+        const sujet = `${opts.structure ? opts.structure + ' · ' : ''}GéoPilot — semaine du ${fr(today)} : ${nb ? nb + ' point(s) à suivre' : 'rien à signaler'}`;
         const couleurs = { rouge: '#be123c', orange: '#c2410c', bleu: '#1e4b7a' };
         const texte = [`Récapitulatif GéoPilot du ${fr(today)}`, ''].concat(
             sections.length ? sections.flatMap(s => [s.titre.toUpperCase(), ...s.lignes.map(l => '  - ' + l), '']) : ['Aucune échéance, aucun retard ni point en attente cette semaine.']
         ).concat(opts.lien ? ['', 'Ouvrir GéoPilot : ' + opts.lien] : []).join('\n');
         const html = `<div style="font:14px/1.5 Arial,Helvetica,sans-serif;color:#1e293b;max-width:640px">
-<h2 style="color:#1e4b7a;margin:0 0 4px">Récapitulatif GéoPilot</h2>
+<h2 style="color:#1e4b7a;margin:0 0 4px">Récapitulatif GéoPilot${opts.structure ? ' — ' + esc(opts.structure) : ''}</h2>
 <p style="margin:0 0 16px;color:#64748b">Semaine du ${esc(fr(today))}${opts.destinataire ? ' · ' + esc(opts.destinataire) : ''}</p>
 ${sections.length ? sections.map(s => `<h3 style="font-size:14px;margin:16px 0 6px;color:${couleurs[s.ton]}">${esc(s.titre)} (${s.lignes.length})</h3>
 <ul style="margin:0;padding-left:18px">${s.lignes.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`).join('\n') : '<p>Aucune échéance, aucun retard ni point en attente cette semaine.</p>'}

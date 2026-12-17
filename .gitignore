@@ -19,3 +19,6 @@ pages-site/
 
 # Application de terrain construite (npm run build:terrain)
 terrain-dist/
+
+# Projet Apps Script du Sheet modèle (identifiant clasp propre au mainteneur)
+modele/

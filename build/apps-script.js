@@ -7,6 +7,7 @@
  *   - Code.gs         : le serveur (connexion, base partagée sur Drive)
  *   - Droits.gs       : les droits par rôle (copie de droits.js, contrôlés aussi par le serveur)
  *   - Recap.gs        : le récapitulatif hebdomadaire par e-mail (apps-script/src/recap.js)
+ *   - Installation.gs et Assistant.html : paramètres et assistant d'installation (menu GéoPilot du Sheet)
  *   - appsscript.json : le manifeste
  * Usage : node build/apps-script.js   (ou npm run build)
  */
@@ -61,6 +62,12 @@ function construire() {
     fs.mkdirSync(DIST, { recursive: true });
     fs.writeFileSync(path.join(DIST, 'Index.html'), html, 'utf8');
     fs.copyFileSync(path.join(SRC, 'Code.gs'), path.join(DIST, 'Code.gs'));
+    // Assistant d'installation : adresse publique de l'application de terrain (build/terrain.config.json, « page »)
+    const cfg = path.join(__dirname, 'terrain.config.json');
+    const page = fs.existsSync(cfg) ? String(JSON.parse(lire(cfg)).page || '') : '';
+    if (page && !/^https:\/\/[^\s"'<>]+\/$/.test(page)) throw new Error('terrain.config.json : « page » doit être une adresse https se terminant par /');
+    fs.writeFileSync(path.join(DIST, 'Installation.gs'), lire(path.join(SRC, 'Installation.gs')).replace('__PAGE_TERRAIN__', page), 'utf8');
+    fs.copyFileSync(path.join(SRC, 'Assistant.html'), path.join(DIST, 'Assistant.html'));
     fs.copyFileSync(path.join(ROOT, 'droits.js'), path.join(DIST, 'Droits.gs'));
     fs.copyFileSync(path.join(SRC, 'recap.js'), path.join(DIST, 'Recap.gs'));
     fs.copyFileSync(path.join(SRC, 'Login.html'), path.join(DIST, 'Login.html'));

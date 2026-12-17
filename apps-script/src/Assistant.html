@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<base target="_blank">
+<meta charset="utf-8">
+<style>
+  body { font: 13px/1.45 Arial, Helvetica, sans-serif; color: #1e293b; margin: 0; padding: 12px; }
+  h1 { font-size: 16px; color: #1e4b7a; margin: 0 0 2px; }
+  .sous { color: #64748b; font-size: 12px; margin: 0 0 12px; }
+  .etape { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+  .etape h2 { font-size: 13px; margin: 0 0 6px; display: flex; gap: 6px; align-items: center; }
+  .num { width: 20px; height: 20px; border-radius: 50%; background: #cbd5e1; color: #fff; font-size: 11px; display: inline-grid; place-items: center; flex-shrink: 0; }
+  .fait .num { background: #059669; }
+  .fait h2::after { content: "fait"; margin-left: auto; font-size: 10px; color: #059669; font-weight: normal; }
+  label { display: block; font-weight: bold; font-size: 12px; margin: 8px 0 2px; }
+  .aide { color: #64748b; font-size: 11px; margin: 2px 0 0; }
+  input, select { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font: inherit; }
+  button { margin-top: 8px; padding: 7px 12px; border: 0; border-radius: 6px; background: #1e4b7a; color: #fff; font: bold 12px Arial, sans-serif; cursor: pointer; }
+  button.second { background: #fff; color: #1e4b7a; border: 1px solid #1e4b7a; }
+  button:disabled { opacity: .5; cursor: wait; }
+  ol { margin: 4px 0 0; padding-left: 18px; } li { margin: 3px 0; }
+  .lien { word-break: break-all; background: #f1f5f9; border-radius: 6px; padding: 6px 8px; font-size: 11px; margin-top: 4px; }
+  .msg { display: none; margin-top: 8px; padding: 6px 8px; border-radius: 6px; font-size: 12px; }
+  .msg.err { display: block; background: #fff1f2; color: #be123c; }
+  .msg.ok { display: block; background: #ecfdf5; color: #047857; }
+  .compte { background: #eff6ff; border-radius: 8px; padding: 8px 10px; font-size: 12px; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<h1>Installer GéoPilot</h1>
+<p class="sous">Tout se règle ici, sans toucher au code. Vous pouvez revenir à cet assistant à tout moment : menu GéoPilot › Assistant d'installation et paramètres.</p>
+<div class="compte" id="compte">Chargement…</div>
+
+<div class="etape" id="e1">
+  <h2><span class="num">1</span>Préparer GéoPilot</h2>
+  <p class="aide">Crée les feuilles, la base de données et le dossier Drive. Google demande une autorisation la première fois : choisissez votre compte, puis « Autoriser » (si « Google n'a pas validé cette application » s'affiche : Paramètres avancés › Accéder à GéoPilot).</p>
+  <button onclick="action('assistantInstaller', [], this)">Préparer</button>
+</div>
+
+<div class="etape" id="e2">
+  <h2><span class="num">2</span>Votre compte administrateur</h2>
+  <p class="aide" id="admins"></p>
+  <label>Identifiant</label><input id="a-id" autocomplete="off" placeholder="ex. A.DIALLO">
+  <label>Nom et prénom</label><input id="a-nom" autocomplete="off">
+  <label>Code d'accès</label><input id="a-code" type="password" autocomplete="new-password">
+  <p class="aide">4 caractères au moins. Il sert à ouvrir l'application ; il est rangé dans la feuille « Utilisateurs » (ne partagez pas ce Sheet en modification).</p>
+  <label>E-mail (récapitulatif hebdomadaire)</label><input id="a-mail" type="email" autocomplete="off">
+  <button onclick="action('assistantAdministrateur', [val('a-id'), val('a-nom'), val('a-code'), val('a-mail')], this, function () { document.getElementById('a-code').value = ''; })">Enregistrer le compte</button>
+  <p class="aide">Les autres personnes s'ajoutent ensuite dans la feuille « Utilisateurs » : une ligne par personne, avec son rôle (Technicien, Laborantin, Ingénieur, Direction ou Administrateur).</p>
+</div>
+
+<div class="etape" id="e3">
+  <h2><span class="num">3</span>Paramètres</h2>
+  <div id="params"></div>
+  <button onclick="enregistrerParametres(this)">Enregistrer les paramètres</button>
+</div>
+
+<div class="etape" id="e4">
+  <h2><span class="num">4</span>Publier l'application</h2>
+  <ol>
+    <li><a id="editeur" href="#">Ouvrir le projet Apps Script</a> (ou Extensions › Apps Script).</li>
+    <li>En haut à droite : <b>Déployer</b> › <b>Nouveau déploiement</b>.</li>
+    <li>Roue dentée › <b>Application Web</b>.</li>
+    <li><b>Exécuter en tant que</b> : <b>Moi</b> (<span class="compte-mail"></span>).</li>
+    <li><b>Qui a accès</b> : <b>Tout le monde</b> (le code d'accès protège l'application).</li>
+    <li><b>Déployer</b>, puis <b>Autoriser l'accès</b>.</li>
+    <li>Revenez ici et cliquez sur « Vérifier ».</li>
+  </ol>
+  <p class="aide">Les PDF, photos et sauvegardes sont rangés dans le Drive de ce compte ; les e-mails partent de son adresse.</p>
+  <button class="second" onclick="action('etatInstallation', [], this)">Vérifier</button>
+  <div id="liens"></div>
+</div>
+
+<div class="etape" id="e5">
+  <h2><span class="num">5</span>Récapitulatif hebdomadaire</h2>
+  <p class="aide" id="recap-info"></p>
+  <button onclick="action('assistantRecap', [true], this)">Programmer l'envoi</button>
+  <button class="second" onclick="action('assistantRecap', [false], this)">Arrêter</button>
+</div>
+
+<div id="msg" class="msg" role="alert"></div>
+
+<script>
+  var etat = null;
+  function val(id) { return document.getElementById(id).value; }
+  function txt(el, t) { el.textContent = t; return el; }
+  function message(t, ok) { var m = document.getElementById('msg'); m.textContent = t; m.className = 'msg ' + (ok ? 'ok' : 'err'); }
+  function marquer(id, oui) { document.getElementById(id).classList.toggle('fait', !!oui); }
+
+  function afficher(e) {
+    etat = e;
+    var c = document.getElementById('compte');
+    c.innerHTML = '';
+    c.appendChild(document.createTextNode('Compte Google utilisé : '));
+    var b = document.createElement('b'); txt(b, e.compte || 'inconnu'); c.appendChild(b);
+    c.appendChild(document.createTextNode('. La base, les photos et les PDF seront rangés dans son Drive.'));
+    Array.prototype.forEach.call(document.querySelectorAll('.compte-mail'), function (x) { txt(x, e.compte || 'votre compte'); });
+    marquer('e1', e.installe);
+    marquer('e2', e.administrateurs.length);
+    txt(document.getElementById('admins'), e.administrateurs.length ? 'Administrateur(s) actif(s) : ' + e.administrateurs.join(', ') + '. Vous pouvez en ajouter un ou changer un code.' : "Aucun administrateur : créez le vôtre pour pouvoir ouvrir l'application.");
+    marquer('e3', e.structure);
+    var p = document.getElementById('params');
+    if (!p.dataset.rempli) {
+      p.innerHTML = '';
+      e.parametres.forEach(function (x) {
+        var l = txt(document.createElement('label'), x.libelle);
+        var i;
+        if (x.cle === 'jourRecap') {
+          i = document.createElement('select');
+          ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'].forEach(function (j) { var o = txt(document.createElement('option'), j); o.value = j; i.appendChild(o); });
+        } else { i = document.createElement('input'); if (x.cle === 'heureRecap') { i.type = 'number'; i.min = 0; i.max = 23; } }
+        i.id = 'p-' + x.cle; i.value = x.valeur == null ? '' : x.valeur;
+        p.appendChild(l); p.appendChild(i); p.appendChild(txt(document.createElement('p'), x.aide)).className = 'aide';
+      });
+      p.dataset.rempli = '1';
+    }
+    if (e.erreurDossier) message(e.erreurDossier, false);
+    document.getElementById('editeur').href = e.editeur || '#';
+    marquer('e4', e.url);
+    var liens = document.getElementById('liens');
+    liens.innerHTML = '';
+    if (e.url) {
+      liens.appendChild(txt(document.createElement('label'), "Adresse de l'application (à envoyer à l'équipe)"));
+      var a = txt(document.createElement('a'), e.url); a.href = e.url; var d = document.createElement('div'); d.className = 'lien'; d.appendChild(a); liens.appendChild(d);
+      if (e.terrain) {
+        liens.appendChild(txt(document.createElement('label'), 'Application de terrain (tablettes, sans réseau)'));
+        var t = txt(document.createElement('a'), e.terrain); t.href = e.terrain; var d2 = document.createElement('div'); d2.className = 'lien'; d2.appendChild(t); liens.appendChild(d2);
+        liens.appendChild(txt(document.createElement('p'), "À ouvrir une fois sur chaque tablette, avec réseau, puis « Installer l'application ». Elle est ensuite reliée à votre GéoPilot.")).className = 'aide';
+      }
+    } else liens.appendChild(txt(document.createElement('p'), "Pas encore publiée : suivez les étapes ci-dessus.")).className = 'aide';
+    marquer('e5', e.recap);
+    txt(document.getElementById('recap-info'), (e.recap ? 'Programmé : ' : 'Non programmé. Il partirait : ') + 'chaque ' + e.jourRecap + ' entre ' + e.heureRecap + ' h et ' + (e.heureRecap + 1) + " h, aux personnes qui ont un e-mail et « Oui » dans la colonne « Récapitulatif hebdomadaire » de la feuille Utilisateurs.");
+  }
+
+  function action(fn, args, btn, apres) {
+    btn.disabled = true;
+    google.script.run.withSuccessHandler(function (e) {
+      btn.disabled = false; afficher(e); if (apres) apres();
+      if (!e.erreurDossier) message('Enregistré.', true);
+    }).withFailureHandler(function (err) {
+      btn.disabled = false; message((err && err.message) || String(err), false);
+    })[fn].apply(null, args);
+  }
+
+  function enregistrerParametres(btn) {
+    var v = {};
+    etat.parametres.forEach(function (x) { v[x.cle] = val('p-' + x.cle); });
+    action('assistantParametres', [v], btn);
+  }
+
+  google.script.run.withSuccessHandler(afficher).withFailureHandler(function (err) {
+    txt(document.getElementById('compte'), 'Commencez par l’étape 1.');
+    message((err && err.message) || String(err), false);
+  }).etatInstallation();
+</script>
+</body>
+</html>

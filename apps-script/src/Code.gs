@@ -5,6 +5,7 @@
  *   - Code.gs         ce fichier : serveur, connexion par code et base de données partagée
  *   - Droits.gs       les droits par rôle (même fichier que droits.js de la page)
  *   - Recap.gs        le contenu du récapitulatif hebdomadaire envoyé par e-mail
+ *   - Installation.gs les paramètres (feuille « Paramètres ») et l'assistant d'installation (Assistant.html)
  *   - Index.html contient aussi xlsx.js (exports Excel)
  *   - Login.html      la page de connexion (seule page servie sans code)
  *   - Index.html      l'application complète, envoyée seulement après une connexion réussie
@@ -35,7 +36,8 @@ const DB_NAME = 'GeoPilot-donnees.json';
 const BACKUP_FOLDER = 'GeoPilot-sauvegardes';
 const BACKUPS_KEPT = 60;
 const MAX_CHARS = 10 * 1024 * 1024;
-const TZ = 'Europe/Paris';
+// Fuseau horaire du projet Apps Script (Paramètres du projet), celui de la structure qui l'installe
+function tz_() { try { return Session.getScriptTimeZone() || 'Europe/Paris'; } catch (e) { return 'Europe/Paris'; } }
 
 const FEUILLE_UTILISATEURS = 'Utilisateurs';
 const FEUILLE_JOURNAL = 'Journal';
@@ -93,7 +95,10 @@ function classeur_() {
   let ss = null;
   try { ss = SpreadsheetApp.getActiveSpreadsheet(); } catch (e) { /* appel depuis l'application web */ }
   if (ss) {
-    if (props_().getProperty('SHEET_ID') !== ss.getId()) props_().setProperty('SHEET_ID', ss.getId());
+    if (props_().getProperty('SHEET_ID') !== ss.getId()) {
+      oublierAutreInstallation_(ss); // copie du modèle : aucun lien avec les fichiers de l'installation d'origine
+      props_().setProperty('SHEET_ID', ss.getId());
+    }
     return ss;
   }
   const id = props_().getProperty('SHEET_ID');
@@ -163,7 +168,7 @@ function connexion(identifiant, code, avecApp) {
   const token = Utilities.getUuid();
   cache_().put('S_' + token, JSON.stringify({ id: u.id, nom: u.nom, role: u.role }), SESSION_S);
   journal_(u.id, 'Connexion');
-  const r = { token: token, id: u.id, nom: u.nom, role: u.role };
+  const r = { token: token, id: u.id, nom: u.nom, role: u.role, parametres: parametresPublics_() };
   if (avecApp) r.html = HtmlService.createHtmlOutputFromFile('Index').getContent();
   return r;
 }
@@ -171,7 +176,7 @@ function connexion(identifiant, code, avecApp) {
 /** Rouvre l'application avec une session encore valide (rechargement de la page). */
 function reprendre(token) {
   const s = session_(token);
-  return { token: token, id: s.id, nom: s.nom, role: s.role, html: HtmlService.createHtmlOutputFromFile('Index').getContent() };
+  return { token: token, id: s.id, nom: s.nom, role: s.role, parametres: parametresPublics_(), html: HtmlService.createHtmlOutputFromFile('Index').getContent() };
 }
 
 function deconnexion(token) {
@@ -328,6 +333,12 @@ const FICHIER_FOLDER = 'GeoPilot-documents';
 const FICHIER_MAX = 14 * 1024 * 1024; // data URL d'un PDF de 10 Mo
 
 function fichierFolder_() {
+  // Dossier choisi dans la feuille « Paramètres » (Drive de l'installateur ou Drive partagé)
+  const choisi = idDossier_(parametres_().dossierPdf);
+  if (choisi) {
+    try { return DriveApp.getFolderById(choisi); }
+    catch (e) { throw new Error('Dossier Drive des PDF inaccessible : vérifiez le paramètre « Dossier Drive des PDF » (feuille Paramètres).'); }
+  }
   const id = props_().getProperty('FICHIER_FOLDER_ID');
   if (id) {
     try {
@@ -366,7 +377,21 @@ function saveFichier(token, id, dataUrl, nom) {
   const propre = String(nom || 'document.pdf').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').slice(0, 120).replace(/\.pdf$/i, '');
   const ancien = fichier_(id);
   if (ancien) ancien.setTrashed(true);
-  fichierFolder_().createFile(Utilities.newBlob(Utilities.base64Decode(m[1]), 'application/pdf', id + ' - ' + propre + '.pdf'));
+  const blob = Utilities.newBlob(Utilities.base64Decode(m[1]), 'application/pdf', id + ' - ' + propre + '.pdf');
+  fichierFolder_().createFile(blob);
+  // Copie par e-mail (feuille « Paramètres ») : seulement au premier dépôt de ce fichier
+  const p = parametres_();
+  const dest = emails_(p.copiePdf);
+  if (dest.length && !ancien) {
+    try {
+      MailApp.sendEmail({
+        to: dest.join(','), name: p.expediteur || 'GéoPilot',
+        subject: (p.structure ? p.structure + ' — ' : '') + 'GéoPilot : nouveau document « ' + propre + ' »',
+        body: 'Document déposé dans GéoPilot par ' + u.nom + ' le ' + Utilities.formatDate(new Date(), tz_(), 'dd/MM/yyyy HH:mm') + '.\nLe fichier est en pièce jointe et rangé dans le dossier Drive « ' + fichierFolder_().getName() + ' ».',
+        attachments: [blob]
+      });
+    } catch (e) { journal_(u.id, 'Copie du PDF par e-mail impossible : ' + ((e && e.message) || e)); }
+  }
   return true;
 }
 
@@ -394,7 +419,7 @@ function backupFolder_() {
 }
 
 function backup_(f) {
-  const today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  const today = Utilities.formatDate(new Date(), tz_(), 'yyyy-MM-dd');
   if (props_().getProperty('LAST_BACKUP') === today) return;
   const content = read_(f);
   if (!content) return; // rien à sauvegarder encore
@@ -411,18 +436,25 @@ function backup_(f) {
 /* ---------- menu du Google Sheet ---------- */
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('GéoPilot')
+    .addItem("Assistant d'installation et paramètres", 'ouvrirAssistant')
     .addItem("Ouvrir l'application", 'ouvrirApplication')
     .addItem('Installer / vérifier', 'installer')
     .addSeparator()
     .addItem('Envoyer le récapitulatif maintenant', 'envoyerRecapMaintenant')
-    .addItem('Programmer le récapitulatif du lundi', 'programmerRecap')
-    .addItem('Arrêter le récapitulatif du lundi', 'arreterRecap')
+    .addItem('Programmer le récapitulatif hebdomadaire', 'programmerRecap')
+    .addItem('Arrêter le récapitulatif hebdomadaire', 'arreterRecap')
     .addToUi();
 }
 
 /** Crée les feuilles si besoin, mémorise le Sheet et la base, demande les autorisations. */
-function installer() {
+function installer(silencieux) {
   const ss = classeur_();
+  // Sheet copié à la racine du Drive : un dossier « GéoPilot » rassemble le Sheet, la base, les photos et les PDF
+  const fichierSheet = DriveApp.getFileById(ss.getId());
+  const parents = fichierSheet.getParents();
+  const racine = DriveApp.getRootFolder();
+  if (!parents.hasNext() || parents.next().getId() === racine.getId()) fichierSheet.moveTo(racine.createFolder('GéoPilot'));
+  feuilleParametres_();
   // En-têtes à jour (rôles, e-mail, récapitulatif) sans toucher aux lignes des utilisateurs
   feuille_(FEUILLE_UTILISATEURS, ENTETES_UTILISATEURS).getRange(1, 1, 1, ENTETES_UTILISATEURS.length).setValues([ENTETES_UTILISATEURS]).setFontWeight('bold');
   feuille_(FEUILLE_JOURNAL, ENTETES_JOURNAL);
@@ -430,7 +462,7 @@ function installer() {
   const msg = 'Base : ' + f.getName() + ' (version ' + rev_() + '), dossier « ' + dossier_().getName() + ' ».\n' +
     "Les personnes autorisées et leur code d'accès se règlent dans la feuille « " + FEUILLE_UTILISATEURS + ' ».';
   Logger.log(msg);
-  try { SpreadsheetApp.getUi().alert('GéoPilot est prêt', msg, SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) { /* lancé depuis l'éditeur */ }
+  if (silencieux !== true) { try { SpreadsheetApp.getUi().alert('GéoPilot est prêt', msg, SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) { /* lancé depuis l'éditeur */ } }
   return ss.getId();
 }
 
@@ -452,7 +484,8 @@ function recapHebdomadaire() {
   const texte = read_(dbFile_(false));
   if (!texte) return 0;
   const data = JSON.parse(texte);
-  const today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  const today = Utilities.formatDate(new Date(), tz_(), 'yyyy-MM-dd');
+  const p = parametres_();
   let lien = '';
   try { lien = ScriptApp.getService().getUrl() || ''; } catch (e) { /* pas encore déployée */ }
   const lignes = feuille_(FEUILLE_UTILISATEURS, ENTETES_UTILISATEURS).getDataRange().getValues().slice(1);
@@ -460,8 +493,8 @@ function recapHebdomadaire() {
   lignes.forEach(function (l) {
     const u = utilisateur_(l[0]);
     if (!u || !u.actif || !u.recap || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(u.email)) return;
-    const r = GeoRecap.construire(data, today, { finances: GeoDroits.peut(u.role, 'finances'), lien: lien, destinataire: u.nom });
-    MailApp.sendEmail({ to: u.email, subject: r.sujet, body: r.texte, htmlBody: r.html, name: 'GéoPilot' });
+    const r = GeoRecap.construire(data, today, { finances: GeoDroits.peut(u.role, 'finances'), lien: lien, destinataire: u.nom, structure: p.structure });
+    MailApp.sendEmail({ to: u.email, subject: r.sujet, body: r.texte, htmlBody: r.html, name: p.expediteur || 'GéoPilot' });
     n++;
   });
   journal_('(automatique)', 'Récapitulatif hebdomadaire envoyé à ' + n + ' personne(s)');
@@ -480,11 +513,17 @@ function arreterRecap_() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'recapHebdomadaire') ScriptApp.deleteTrigger(t); });
 }
 
-/** Un seul déclencheur : chaque lundi entre 7 h et 8 h (heure du projet). */
-function programmerRecap() {
+/** Déclencheur au jour et à l'heure de la feuille « Paramètres » (lundi 7 h par défaut). */
+function programmerRecap_() {
   arreterRecap_();
-  ScriptApp.newTrigger('recapHebdomadaire').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(7).create();
-  try { SpreadsheetApp.getUi().alert('GéoPilot', 'Le récapitulatif partira chaque lundi entre 7 h et 8 h.', SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) { /* éditeur */ }
+  const p = parametres_();
+  ScriptApp.newTrigger('recapHebdomadaire').timeBased().onWeekDay(ScriptApp.WeekDay[JOURS_GAS_[jourRecap_(p)]]).atHour(heureRecap_(p)).create();
+  return p;
+}
+
+function programmerRecap() {
+  const p = programmerRecap_();
+  try { SpreadsheetApp.getUi().alert('GéoPilot', 'Le récapitulatif partira chaque ' + JOURS_[jourRecap_(p)] + ' entre ' + heureRecap_(p) + ' h et ' + (heureRecap_(p) + 1) + ' h.', SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) { /* éditeur */ }
 }
 
 function arreterRecap() {

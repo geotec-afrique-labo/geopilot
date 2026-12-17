@@ -10,7 +10,9 @@
  * Apps Script par doPost : même identifiant, même code, mêmes droits, même base que la version Apps Script.
  *
  * Usage : node build/terrain.js [--serveur https://script.google.com/macros/s/…/exec] [--sortie dossier]
- * Sans --serveur, l'adresse est lue dans build/terrain.config.json.
+ * Sans --serveur, l'adresse est lue dans build/terrain.config.json. Adresse vide : une seule application de terrain
+ * sert toutes les installations ; chacune est reliée par le lien « …/terrain/?serveur=<adresse /exec> » que donne
+ * l'assistant d'installation du Google Sheet. L'adresse est gardée sur l'appareil.
  */
 'use strict';
 const fs = require('fs');
@@ -26,6 +28,42 @@ const MOTEURS = ['geolab.js', 'geofond.js', 'geopressio.js', 'geopieu.js', 'droi
 const LIBS = ['tailwind.js', 'chart.umd.min.js', 'lucide.min.js'];
 
 const lire = f => fs.readFileSync(f, 'utf8');
+const ADRESSE_FIXE = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//;
+
+// Adresse du serveur : fixée à la construction, ou reçue par le lien d'installation (?serveur=) et gardée sur l'appareil.
+// Changer de serveur efface les données de l'installation précédente gardées sur l'appareil.
+function relier(fixe) {
+    return `<script>
+(function () {
+    var fixe = ${JSON.stringify(fixe)};
+    var valide = /^https:\\/\\/script\\.google\\.com\\/macros\\/s\\/[\\w-]+\\/exec$/;
+    var cle = 'geopilot_serveur', serveur = fixe;
+    try {
+        var q = new URLSearchParams(location.search).get('serveur');
+        if (!fixe && q && valide.test(q)) {
+            if (localStorage.getItem(cle) && localStorage.getItem(cle) !== q)
+                ['geopilot_database_v2', 'geopilot_cloud_meta', 'geopilot_identite', 'geopilot_saisies_refusees'].forEach(function (k) { localStorage.removeItem(k); });
+            localStorage.setItem(cle, q);
+        }
+        if (q) history.replaceState(null, '', location.pathname);
+        if (!fixe) serveur = localStorage.getItem(cle) || '';
+    } catch (e) { /* stockage indisponible */ }
+    window.GEOPILOT_SERVEUR = serveur;
+    window.GEOPILOT_TERRAIN = true;
+})();
+</script>`;
+}
+// Message quand l'application n'est reliée à aucun serveur (ouverte sans le lien d'installation)
+const NON_RELIEE = `<script>
+window.addEventListener('DOMContentLoaded', function () {
+    if (window.GEOPILOT_SERVEUR) return;
+    var d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.6);display:grid;place-items:center;padding:16px;font:15px/1.5 system-ui,sans-serif';
+    d.innerHTML = '<div style="max-width:360px;background:#fff;color:#1e293b;border-radius:14px;padding:22px"><div style="font-weight:700;font-size:18px;color:#1e4b7a">GéoPilot — terrain</div>'
+        + '<p style="color:#475569;font-size:14px">Cette application n\\'est reliée à aucun GéoPilot. Ouvrez le <b>lien de l\\'application de terrain</b> envoyé par le responsable de GéoPilot de votre structure (il le trouve dans l\\'assistant d\\'installation du Google Sheet).</p></div>';
+    document.body.appendChild(d);
+});
+</script>`;
 const arg = nom => { const i = process.argv.indexOf(nom); return i > 0 ? process.argv[i + 1] : null; };
 
 // ---------- icône (PNG écrit à la main : ciel, foreuse, couches de sol) ----------
@@ -108,13 +146,14 @@ const ENREGISTREMENT = `<script>
 
 function construire(opts = {}) {
     const pkg = JSON.parse(lire(path.join(ROOT, 'package.json')));
-    let serveur = opts.serveur || arg('--serveur');
-    if (!serveur) {
+    let serveur = opts.serveur !== undefined ? opts.serveur : arg('--serveur');
+    if (serveur === null || serveur === undefined) {
         const cf = path.join(__dirname, 'terrain.config.json');
-        if (fs.existsSync(cf)) serveur = JSON.parse(lire(cf)).serveur;
+        serveur = fs.existsSync(cf) ? String(JSON.parse(lire(cf)).serveur || '') : '';
     }
-    if (!serveur || !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(serveur))
-        throw new Error('Adresse du serveur Apps Script manquante ou invalide (https://script.google.com/macros/s/…/exec)');
+    // Adresse vide : application reliée par lien (?serveur=) ; sinon adresse fixe, vérifiée
+    if (serveur && !ADRESSE_FIXE.test(serveur))
+        throw new Error('Adresse du serveur Apps Script invalide (https://script.google.com/macros/s/…/exec)');
     const sortie = path.resolve(ROOT, opts.sortie || arg('--sortie') || 'terrain-dist');
 
     let html = lire(path.join(ROOT, APP));
@@ -134,7 +173,9 @@ function construire(opts = {}) {
     if (fin < 0) throw new Error('</body> introuvable');
     const build = { version: pkg.version, date: new Date().toISOString().slice(0, 10), terrain: true };
     html = html.slice(0, fin) + [
-        `<script>window.GEOPILOT_SERVEUR = ${JSON.stringify(serveur)}; window.GEOPILOT_BUILD = ${JSON.stringify(build)};</script>`,
+        relier(serveur),
+        `<script>window.GEOPILOT_BUILD = ${JSON.stringify(build)};</script>`,
+        NON_RELIEE,
         '<script src="sync.js"></script>',
         '<script src="cloud.js"></script>',
         ENREGISTREMENT
@@ -178,6 +219,6 @@ function construire(opts = {}) {
 
 if (require.main === module) {
     const r = construire();
-    console.log(`GéoPilot terrain (cache ${r.version}) : ${r.sortie}\n  serveur : ${r.serveur}`);
+    console.log(`GéoPilot terrain (cache ${r.version}) : ${r.sortie}\n  serveur : ${r.serveur || 'reçu par le lien d\'installation (?serveur=…)'}`);
 }
 module.exports = { construire, png };
