@@ -72,7 +72,9 @@ const API_TERRAIN = {
   deletePhoto: function (a) { return deletePhoto(a[0], a[1]); },
   saveFichier: function (a) { return saveFichier(a[0], a[1], a[2], a[3]); },
   getFichier: function (a) { return getFichier(a[0], a[1]); },
-  deleteFichier: function (a) { return deleteFichier(a[0], a[1]); }
+  deleteFichier: function (a) { return deleteFichier(a[0], a[1]); },
+  parametresInstallation: function (a) { return parametresInstallation(a[0]); },
+  enregistrerParametresInstallation: function (a) { return enregistrerParametresInstallation(a[0], a[1]); }
 };
 
 function doPost(e) {
@@ -448,6 +450,7 @@ function onOpen() {
 
 /** Crée les feuilles si besoin, mémorise le Sheet et la base, demande les autorisations. */
 function installer(silencieux) {
+  exigerResponsable_();
   const ss = classeur_();
   // Sheet copié à la racine du Drive : un dossier « GéoPilot » rassemble le Sheet, la base, les photos et les PDF
   const fichierSheet = DriveApp.getFileById(ss.getId());
@@ -492,7 +495,14 @@ function ouvrirApplication() {
  * « Récapitulatif hebdomadaire ». Les factures n'apparaissent qu'aux rôles qui voient les finances.
  * Lancé chaque lundi par le déclencheur créé avec « Programmer le récapitulatif du lundi ». Renvoie le nombre d'envois.
  */
-function recapHebdomadaire() {
+/** Lancé par le déclencheur hebdomadaire ; tout autre appel est réservé au responsable (Google Sheet). */
+function recapHebdomadaire(e) {
+  const declencheur = e && e.triggerUid && ScriptApp.getProjectTriggers().some(function (t) { return String(t.getUniqueId()) === String(e.triggerUid); });
+  if (!declencheur) exigerResponsable_();
+  return recapHebdomadaire_();
+}
+
+function recapHebdomadaire_() {
   const texte = read_(dbFile_(false));
   if (!texte) return 0;
   const data = JSON.parse(texte);
@@ -514,7 +524,8 @@ function recapHebdomadaire() {
 }
 
 function envoyerRecapMaintenant() {
-  const n = recapHebdomadaire();
+  exigerResponsable_();
+  const n = recapHebdomadaire_();
   const msg = n ? 'Récapitulatif envoyé à ' + n + ' personne(s).'
     : 'Aucun envoi : renseignez la colonne « E-mail » et mettez « Oui » dans « Récapitulatif hebdomadaire » (feuille « ' + FEUILLE_UTILISATEURS + ' »).';
   try { SpreadsheetApp.getUi().alert('GéoPilot', msg, SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) { Logger.log(msg); }
@@ -534,11 +545,13 @@ function programmerRecap_() {
 }
 
 function programmerRecap() {
+  exigerResponsable_();
   const p = programmerRecap_();
   try { SpreadsheetApp.getUi().alert('GéoPilot', 'Le récapitulatif partira chaque ' + JOURS_[jourRecap_(p)] + ' entre ' + heureRecap_(p) + ' h et ' + (heureRecap_(p) + 1) + ' h.', SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) { /* éditeur */ }
 }
 
 function arreterRecap() {
+  exigerResponsable_();
   arreterRecap_();
-  try { SpreadsheetApp.getUi().alert('GéoPilot', 'Le récapitulatif du lundi est arrêté.', SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) { /* éditeur */ }
+  try { SpreadsheetApp.getUi().alert('GéoPilot', 'Le récapitulatif hebdomadaire est arrêté.', SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) { /* éditeur */ }
 }

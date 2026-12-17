@@ -84,8 +84,37 @@ function oublierAutreInstallation_(ss) {
   if (ancien && ancien !== ss.getId()) PROPRIETES_DONNEES_.forEach(function (k) { props_().deleteProperty(k); });
 }
 
+/* ---------- qui peut régler l'installation ---------- */
+/**
+ * Réservé aux personnes qui ouvrent le Google Sheet (assistant, menu GéoPilot) : le script y tourne avec leur compte,
+ * l'utilisateur actif est donc aussi l'utilisateur effectif. Depuis l'application web (exécutée avec le compte
+ * qui l'a déployée), un visiteur n'est pas l'utilisateur effectif : ces fonctions lui sont refusées, même appelées
+ * directement par google.script.run.
+ */
+function exigerResponsable_() {
+  let actif = '', effectif = '';
+  try { actif = String(Session.getActiveUser().getEmail() || '').toLowerCase(); } catch (e) { /* inconnu */ }
+  try { effectif = String(Session.getEffectiveUser().getEmail() || '').toLowerCase(); } catch (e) { /* inconnu */ }
+  if (!actif || actif !== effectif) throw new Error('Réservé au responsable de GéoPilot : ouvrez le Google Sheet, menu GéoPilot.');
+  return actif;
+}
+
+/** Rôles qui règlent les paramètres depuis l'application : Administrateur et Direction. */
+const ROLES_PARAMETRES = ['Administrateur', 'Direction'];
+function exigerRoleParametres_(u) {
+  if (ROLES_PARAMETRES.indexOf(GeoDroits.role(u.role)) < 0) throw new Error('DROITS : les paramètres de l\'installation sont réservés aux rôles Administrateur et Direction.');
+}
+
+function recapProgramme_() {
+  try { return ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'recapHebdomadaire'; }); } catch (e) { return false; }
+}
+
 /* ---------- état de l'installation, lu par l'assistant ---------- */
 function etatInstallation() {
+  exigerResponsable_();
+  return etatInstallation_();
+}
+function etatInstallation_() {
   const ss = classeur_();
   const p = parametres_();
   const utilisateurs = classeur_().getSheetByName(FEUILLE_UTILISATEURS);
@@ -97,8 +126,7 @@ function etatInstallation() {
   let dossierPdf = '', erreurDossier = '';
   // Avant l'étape 1, aucun dossier n'est créé (le Sheet peut encore être à la racine du Drive)
   if (installe) { try { dossierPdf = fichierFolder_().getName(); } catch (e) { erreurDossier = String(e.message || e); } }
-  let recap = false;
-  try { recap = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'recapHebdomadaire'; }); } catch (e) { /* rien */ }
+  const recap = recapProgramme_();
   let editeur = '';
   try { editeur = 'https://script.google.com/home/projects/' + ScriptApp.getScriptId() + '/edit'; } catch (e) { /* rien */ }
   let compte = '';
@@ -120,12 +148,20 @@ function etatInstallation() {
 
 /* ---------- actions de l'assistant (réservées aux personnes qui peuvent modifier le Sheet) ---------- */
 function assistantInstaller() {
+  exigerResponsable_();
   installer(true);
-  return etatInstallation();
+  return etatInstallation_();
 }
 
 /** Enregistre les paramètres saisis dans l'assistant (clé → valeur). Vérifie le dossier Drive. */
 function assistantParametres(valeurs) {
+  exigerResponsable_();
+  enregistrerParametres_(valeurs);
+  return etatInstallation_();
+}
+
+/** Écrit les paramètres (clé → valeur) dans la feuille, après contrôle ; reprogramme le récapitulatif s'il est actif. */
+function enregistrerParametres_(valeurs) {
   const sh = feuilleParametres_();
   const v = sh.getDataRange().getValues();
   PARAMETRES.forEach(function (p) {
@@ -144,11 +180,42 @@ function assistantParametres(valeurs) {
     sh.appendRow([p.libelle, val, p.aide]);
   });
   props_().deleteProperty('FICHIER_FOLDER_ID'); // le dossier des PDF est relu
-  return etatInstallation();
+  if (valeurs && ('jourRecap' in valeurs || 'heureRecap' in valeurs) && recapProgramme_()) programmerRecap_();
+}
+
+/* ---------- paramètres depuis l'application (rôles Administrateur et Direction) ---------- */
+function etatParametres_() {
+  const p = parametres_();
+  let dossierPdf = '', erreurDossier = '';
+  try { dossierPdf = fichierFolder_().getName(); } catch (e) { erreurDossier = String(e.message || e); }
+  return {
+    parametres: PARAMETRES.map(function (x) { return { cle: x.cle, libelle: x.libelle, valeur: p[x.cle], aide: x.aide }; }),
+    jours: JOURS_.map(function (j) { return j.charAt(0).toUpperCase() + j.slice(1); }),
+    compte: compteCourant_(),
+    dossierPdf: dossierPdf, erreurDossier: erreurDossier,
+    recap: recapProgramme_(), jourRecap: JOURS_[jourRecap_(p)], heureRecap: heureRecap_(p),
+    publics: parametresPublics_()
+  };
+}
+
+function parametresInstallation(token) {
+  exigerRoleParametres_(session_(token));
+  return etatParametres_();
+}
+
+function enregistrerParametresInstallation(token, valeurs) {
+  const u = session_(token);
+  exigerRoleParametres_(u);
+  const permis = {};
+  PARAMETRES.forEach(function (p) { if (valeurs && Object.prototype.hasOwnProperty.call(valeurs, p.cle)) permis[p.cle] = valeurs[p.cle]; });
+  enregistrerParametres_(permis);
+  journal_(u.id, 'Paramètres de l\'installation modifiés (' + Object.keys(permis).join(', ') + ')');
+  return etatParametres_();
 }
 
 /** Crée (ou met à jour) un compte administrateur dans la feuille « Utilisateurs ». */
 function assistantAdministrateur(identifiant, nom, code, email) {
+  exigerResponsable_();
   const id = norm_(identifiant), c = norm_(code);
   if (!/^[\w.@-]{2,40}$/.test(id)) throw new Error("Identifiant : 2 à 40 caractères, lettres, chiffres, point, tiret.");
   if (c.length < 4) throw new Error("Code d'accès : 4 caractères au moins.");
@@ -157,16 +224,17 @@ function assistantAdministrateur(identifiant, nom, code, email) {
   const v = sh.getDataRange().getValues();
   const ligne = [id, norm_(nom) || id, c, 'Administrateur', 'Oui', norm_(email), email ? 'Oui' : 'Non'];
   for (let i = 1; i < v.length; i++) {
-    if (cle_(v[i][0]) === cle_(id)) { sh.getRange(i + 1, 1, 1, ligne.length).setValues([ligne]); journal_(id, 'Compte administrateur mis à jour (assistant)'); return etatInstallation(); }
+    if (cle_(v[i][0]) === cle_(id)) { sh.getRange(i + 1, 1, 1, ligne.length).setValues([ligne]); journal_(id, 'Compte administrateur mis à jour (assistant)'); return etatInstallation_(); }
   }
   sh.appendRow(ligne);
   journal_(id, 'Compte administrateur créé (assistant)');
-  return etatInstallation();
+  return etatInstallation_();
 }
 
 function assistantRecap(actif) {
+  exigerResponsable_();
   if (actif) programmerRecap_(); else arreterRecap_();
-  return etatInstallation();
+  return etatInstallation_();
 }
 
 function compteCourant_() {

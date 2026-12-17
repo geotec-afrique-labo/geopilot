@@ -117,9 +117,11 @@ function creerServeur({ utilisateurs = [['ADMIN', 'Admin Test', '1234', 'Adminis
         getService: () => ({ getUrl: () => 'https://script.example/exec' }),
         getProjectTriggers: () => declencheurs.slice(),
         deleteTrigger: t => { declencheurs.splice(declencheurs.indexOf(t), 1); },
-        newTrigger: fn => { const o = { fn }; const b = { timeBased: () => b, onWeekDay: j => { o.jour = j; return b; }, atHour: h => { o.heure = h; return b; }, create: () => { const t = { ...o, getHandlerFunction: () => o.fn }; declencheurs.push(t); return t; } }; return b; }
+        newTrigger: fn => { const o = { fn }; const b = { timeBased: () => b, onWeekDay: j => { o.jour = j; return b; }, atHour: h => { o.heure = h; return b; }, create: () => { const uid = 'trig' + (declencheurs.length + 1) + '_' + Date.now(); const t = { ...o, uid, getHandlerFunction: () => o.fn, getUniqueId: () => uid }; declencheurs.push(t); return t; } }; return b; }
     };
-    ctx.Session = { getScriptTimeZone: () => 'Africa/Dakar', getEffectiveUser: () => ({ getEmail: () => 'responsable@example.com' }) };
+    // Utilisateur actif : le responsable dans le Google Sheet ; '' = visiteur de l'application web (voir visiteur())
+    let actif = 'responsable@example.com';
+    ctx.Session = { getScriptTimeZone: () => 'Africa/Dakar', getEffectiveUser: () => ({ getEmail: () => 'responsable@example.com' }), getActiveUser: () => ({ getEmail: () => actif }) };
     vm.createContext(ctx);
     // Fichiers du projet Apps Script, dans l'ordre de chargement
     const racine = path.join(__dirname, '..', '..');
@@ -129,7 +131,7 @@ function creerServeur({ utilisateurs = [['ADMIN', 'Admin Test', '1234', 'Adminis
     const connecter = (id = 'ADMIN', code = '1234') => ctx.connexion(id, code, false).token;
     // Appel du point d'accès de l'application de terrain, comme le ferait fetch
     const post = (fn, ...args) => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify({ fn, args }) } }).getContent());
-    return { ctx, post, mails, listes, RACINE, SHEET, dossiers, declencheurs, fichiers, proprietes, cache, feuilles, sauvegardes, connecter, APP, deposer: (nom, contenu) => creerFichier(nom, contenu, APP) };
+    return { ctx, post, mails, listes, visiteur: (email) => { actif = email || ''; }, RACINE, SHEET, dossiers, declencheurs, fichiers, proprietes, cache, feuilles, sauvegardes, connecter, APP, deposer: (nom, contenu) => creerFichier(nom, contenu, APP) };
 }
 
 module.exports = { creerServeur };

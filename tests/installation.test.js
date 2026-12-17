@@ -82,3 +82,62 @@ test('construction Apps Script : assistant et adresse de l\'application de terra
     assert.ok(inst.includes(`const PAGE_TERRAIN = '${cfg.page}';`));
     assert.ok(fs.existsSync(path.join(r.dist, 'Assistant.html')));
 });
+
+test("sécurité : un visiteur de l'application web ne peut pas utiliser l'assistant ni le menu du Sheet", () => {
+    const s = creerServeur();
+    s.visiteur('');                         // visiteur anonyme de la page de connexion
+    const refus = /Réservé au responsable/;
+    assert.throws(() => s.ctx.assistantAdministrateur('PIRATE', 'x', '123456'), refus);
+    assert.throws(() => s.ctx.assistantParametres({ copiePdf: 'pirate@example.com' }), refus);
+    assert.throws(() => s.ctx.assistantRecap(false), refus);
+    assert.throws(() => s.ctx.assistantInstaller(), refus);
+    assert.throws(() => s.ctx.etatInstallation(), refus);
+    assert.throws(() => s.ctx.installer(), refus);
+    assert.throws(() => s.ctx.recapHebdomadaire(), refus);
+    assert.throws(() => s.ctx.recapHebdomadaire({ triggerUid: 'invente' }), refus);
+    assert.throws(() => s.ctx.envoyerRecapMaintenant(), refus);
+    assert.throws(() => s.ctx.programmerRecap(), refus);
+    assert.throws(() => s.ctx.arreterRecap(), refus);
+    s.visiteur('autre.personne@example.com'); // compte Google d'un visiteur connecté
+    assert.throws(() => s.ctx.assistantAdministrateur('PIRATE', 'x', '123456'), refus);
+    assert.ok(!s.feuilles.get('Utilisateurs').some(l => l[0] === 'PIRATE'));
+    assert.equal(s.mails.length, 0);
+
+    // Le déclencheur hebdomadaire, lui, fonctionne sans utilisateur actif
+    s.visiteur('responsable@example.com');
+    s.ctx.programmerRecap();
+    s.visiteur('');
+    assert.doesNotThrow(() => s.ctx.recapHebdomadaire({ triggerUid: s.declencheurs[0].getUniqueId() }));
+});
+
+test("paramètres depuis l'application : Administrateur et Direction seulement, mêmes contrôles, récapitulatif reprogrammé", () => {
+    const s = creerServeur();
+    s.ctx.assistantInstaller();
+    s.ctx.assistantAdministrateur('DIR', 'Directrice', 'dir-2026');
+    s.feuilles.get('Utilisateurs').push(['TECH', 'Technicien', 'tech-2026', 'Technicien', 'Oui', '', 'Non'], ['DIRE', 'Direction', 'dire-2026', 'Direction', 'Oui', '', 'Non']);
+    s.ctx.assistantRecap(true);
+    s.visiteur('');                         // la suite se passe dans l'application web
+
+    const tech = s.connecter('TECH', 'tech-2026');
+    assert.throws(() => s.ctx.parametresInstallation(tech), /réservés aux rôles Administrateur et Direction/);
+    assert.throws(() => s.ctx.enregistrerParametresInstallation(tech, { structure: 'X' }), /réservés/);
+    assert.throws(() => s.ctx.parametresInstallation('jeton-faux'), /SESSION_EXPIREE/);
+    assert.match(s.post('enregistrerParametresInstallation', tech, { structure: 'X' }).err, /réservés/);
+
+    const dir = s.connecter('DIRE', 'dire-2026');
+    let e = s.ctx.parametresInstallation(dir);
+    assert.deepEqual([...e.parametres.map(p => p.cle)], ['structure', 'dossierPdf', 'copiePdf', 'expediteur', 'jourRecap', 'heureRecap']);
+    assert.equal(e.dossierPdf, 'GeoPilot-documents');
+    assert.equal(e.recap, true);
+    assert.equal(e.administrateurs, undefined, 'pas de liste des comptes dans l\'application');
+    assert.throws(() => s.ctx.enregistrerParametresInstallation(dir, { copiePdf: 'pas-une-adresse' }), /non valide/);
+    assert.throws(() => s.ctx.enregistrerParametresInstallation(dir, { heureRecap: '25' }), /de 0 à 23/);
+    e = s.ctx.enregistrerParametresInstallation(dir, { structure: 'Labo du Sahel', jourRecap: 'Vendredi', heureRecap: '16', inconnu: 'ignoré' });
+    assert.equal(e.publics.structure, 'Labo du Sahel');
+    assert.equal(s.declencheurs.length, 1);
+    assert.deepEqual([s.declencheurs[0].jour, s.declencheurs[0].heure], ['FRIDAY', 16]);
+    assert.ok(!s.feuilles.get('Paramètres').some(l => l[0] === 'inconnu'));
+    assert.ok(s.feuilles.get('Journal').some(l => l[1] === 'DIRE' && /Paramètres de l'installation modifiés/.test(l[2])));
+    // Application de terrain : même point d'accès, mêmes contrôles
+    assert.equal(s.post('parametresInstallation', dir).r.publics.structure, 'Labo du Sahel');
+});

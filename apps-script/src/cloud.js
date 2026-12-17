@@ -53,6 +53,9 @@
             return rawCall(fn, session.token, ...args);
         }
     }
+    // Appels réservés de l'application (paramètres de l'installation) : même jeton, même reconnexion
+    window.GeoServeur = { appeler: (fn, ...args) => call(fn, ...args) };
+    if (typeof appliquerDroits === 'function') appliquerDroits();
     const clone = x => JSON.parse(JSON.stringify(x));
     const st = { ready: false, rev: null, base: null, pending: false, saving: false, again: false, timer: null, retry: null, poll: null, stopped: false };
     const localSave = saveDatabase; // écriture dans le navigateur, fournie par l'application
