@@ -584,6 +584,33 @@
                         </div>
                     </div>
 
+                    <!-- Implantation des sondages -->
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h4 class="text-sm font-semibold text-slate-800">Implantation des sondages</h4>
+                                <p class="text-xs text-slate-500">Coordonnées prévues et relevées, plan disponible hors ligne, export pour un SIG</p>
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="exportImplantationCSV()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg flex items-center gap-1"><i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Export CSV (SIG)</button>
+                                <button onclick="printImplantation()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg flex items-center gap-1"><i data-lucide="printer" class="w-3.5 h-3.5"></i> Imprimer le plan</button>
+                            </div>
+                        </div>
+                        <div id="detail-implantation" class="space-y-3"></div>
+                    </div>
+
+                    <!-- Suivi piézométrique -->
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h4 class="text-sm font-semibold text-slate-800">Suivi piézométrique</h4>
+                                <p class="text-xs text-slate-500">Relevés datés des niveaux d'eau et niveau de calcul proposé</p>
+                            </div>
+                            <button onclick="openPiezoModal()" class="bg-geo-500 hover:bg-geo-600 text-white text-xs px-3 py-1.5 rounded-lg flex items-center gap-1"><i data-lucide="droplets" class="w-3.5 h-3.5"></i> Ajouter un relevé</button>
+                        </div>
+                        <div id="detail-piezo" class="space-y-3"></div>
+                    </div>
+
                     <!-- Essais de Laboratoire -->
                     <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
                         <div class="flex items-center justify-between">
@@ -1257,7 +1284,7 @@
                                     <label class="block"><span class="block text-slate-600 mb-1">Profondeur de la base D (m)</span><input id="gf-D" inputmode="decimal" class="w-full p-2 border rounded-lg outline-none focus:ring-2 focus:ring-geo-500"></label>
                                     <label class="block"><span class="block text-slate-600 mb-1">Cote d'origine de De (m)</span><input id="gf-d" inputmode="decimal" placeholder="0 = terrain naturel" class="w-full p-2 border rounded-lg outline-none focus:ring-2 focus:ring-geo-500"></label>
                                     <label class="block"><span class="block text-slate-600 mb-1">γ du sol (kN/m³)</span><input id="gf-gamma" inputmode="decimal" placeholder="20" class="w-full p-2 border rounded-lg outline-none focus:ring-2 focus:ring-geo-500"></label>
-                                    <label class="block"><span class="block text-slate-600 mb-1">Nappe (m de profondeur)</span><input id="gf-zw" inputmode="decimal" placeholder="non rencontrée" class="w-full p-2 border rounded-lg outline-none focus:ring-2 focus:ring-geo-500"></label>
+                                    <label class="block"><span class="flex items-center justify-between gap-2 text-slate-600 mb-1">Nappe (m de profondeur)<button type="button" id="gf-zw-projet" onclick="gfAppliquerNiveauProjet()" class="hidden text-[10px] text-sky-700 underline whitespace-nowrap"></button></span><input id="gf-zw" inputmode="decimal" placeholder="non rencontrée" class="w-full p-2 border rounded-lg outline-none focus:ring-2 focus:ring-geo-500"></label>
                                 </div>
                             </div>
                             <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
@@ -1619,7 +1646,7 @@
 
     <!-- MODAL: AJOUT SONDAGE -->
     <div id="modal-sondage" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden">
-        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl">
+        <div class="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
             <div class="flex items-center justify-between border-b pb-3 mb-4">
                 <h3 class="font-bold text-slate-800 text-sm">Ajouter un Sondage In-Situ</h3>
                 <button onclick="closeModal('modal-sondage')" class="text-slate-400 hover:text-slate-600">
@@ -1664,6 +1691,37 @@
                     <label class="block font-medium text-slate-700 mb-1">Observations / résultats <span class="font-normal text-slate-400">(ex. SPT : valeurs N)</span></label>
                     <textarea id="s-obs" rows="2" placeholder="ex : SPT N = 8 à 3,0 m ; 14 à 4,5 m ; 22 à 6,0 m. Venue d'eau à 4,2 m." class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none"></textarea>
                 </div>
+                <div class="border border-slate-200 rounded-lg p-3 space-y-2">
+                    <p class="font-semibold text-slate-700 flex items-center gap-1.5"><i data-lucide="map-pin" class="w-4 h-4 text-geo-500"></i> Implantation <span class="font-normal text-slate-400">(mètres, dans le système choisi pour l'affaire)</span></p>
+                    <div class="grid grid-cols-2 md:grid-cols-5 gap-2">
+                        <label><span class="block font-medium text-slate-700 mb-1">X prévu</span><input type="number" step="0.01" id="s-xp" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none"></label>
+                        <label><span class="block font-medium text-slate-700 mb-1">Y prévu</span><input type="number" step="0.01" id="s-yp" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none"></label>
+                        <label><span class="block font-medium text-slate-700 mb-1">X relevé</span><input type="number" step="0.01" id="s-x" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none"></label>
+                        <label><span class="block font-medium text-slate-700 mb-1">Y relevé</span><input type="number" step="0.01" id="s-y" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none"></label>
+                        <label><span class="block font-medium text-slate-700 mb-1">Z / cote (m)</span><input type="number" step="0.01" id="s-z" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none"></label>
+                    </div>
+                </div>
+                <div class="border border-slate-200 rounded-lg p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <p class="font-semibold text-slate-700 flex items-center gap-1.5"><i data-lucide="layers" class="w-4 h-4 text-geo-500"></i> Coupe lithologique</p>
+                        <button type="button" onclick="addPasseRow()" class="text-geo-600 hover:text-geo-700 font-medium">+ Ajouter une passe</button>
+                    </div>
+                    <table class="w-full"><thead class="text-[10px] uppercase text-slate-500 text-left"><tr><th class="w-20 font-semibold">De (m)</th><th class="w-20 font-semibold">À (m)</th><th class="w-36 font-semibold">Nature</th><th class="font-semibold">Description</th><th class="w-8"></th></tr></thead><tbody id="s-passes"></tbody></table>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div class="border border-slate-200 rounded-lg p-3 space-y-2">
+                        <p class="font-semibold text-slate-700 flex items-center gap-1.5"><i data-lucide="droplets" class="w-4 h-4 text-sky-600"></i> Eau</p>
+                        <label><span class="block font-medium text-slate-700 mb-1">Niveau en fin de forage (m)</span><input type="number" step="0.01" min="0" id="s-eau" placeholder="non rencontrée" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none"></label>
+                        <p class="text-[10px] text-slate-400">Les mesures suivantes se saisissent dans le suivi piézométrique de l'affaire.</p>
+                    </div>
+                    <div class="md:col-span-2 border border-slate-200 rounded-lg p-3 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <p class="font-semibold text-slate-700 flex items-center gap-1.5"><i data-lucide="hammer" class="w-4 h-4 text-geo-500"></i> Essais SPT</p>
+                            <span class="flex gap-3"><button type="button" onclick="sptFromObs()" class="text-slate-500 hover:text-geo-700" title="Lit les valeurs écrites « N à z m » dans les observations">Lire les observations</button><button type="button" onclick="addSptRow()" class="text-geo-600 hover:text-geo-700 font-medium">+ Ajouter</button></span>
+                        </div>
+                        <table class="w-full"><thead class="text-[10px] uppercase text-slate-500 text-left"><tr><th class="font-semibold">Prof. (m)</th><th class="font-semibold">N</th><th class="font-semibold text-center w-14">Refus</th><th class="w-8"></th></tr></thead><tbody id="s-spt"></tbody></table>
+                    </div>
+                </div>
                 <div class="flex justify-end gap-2 pt-3 border-t">
                     <button type="button" onclick="closeModal('modal-sondage')" class="px-4 py-2 border rounded-lg">Annuler</button>
                     <button type="submit" class="px-4 py-2 bg-geo-500 text-white rounded-lg font-medium">Ajouter le sondage</button>
@@ -1674,7 +1732,7 @@
 
     <!-- MODAL: AJOUT ESSAI LABO -->
     <div id="modal-labo" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden">
-        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl">
+        <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
             <div class="flex items-center justify-between border-b pb-3 mb-4">
                 <h3 class="font-bold text-slate-800 text-sm">Programmer un Essai Géotechnique de Laboratoire</h3>
                 <button onclick="closeModal('modal-labo')" class="text-slate-400 hover:text-slate-600">
@@ -1726,14 +1784,63 @@
                     <select id="l-status" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none">
                         <option value="Demandé">Demandé au laboratoire</option>
                         <option value="En cours">Essai sous presse / banc</option>
-                        <option value="Conforme">Rapporté / Validé ingénieur</option>
+                        <option value="Conforme">Résultats rapportés</option>
                     </select>
+                </div>
+                <div class="border border-slate-200 rounded-lg p-3 space-y-3 bg-slate-50/60">
+                    <p class="font-semibold text-slate-700 flex items-center gap-1.5"><i data-lucide="shield-check" class="w-4 h-4 text-geo-500"></i> Contrôle de l'essai</p>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div><label class="block font-medium text-slate-700 mb-1">Matériel utilisé</label><select id="l-materiel" onchange="laboEtalInfo()" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none"></select><p id="l-etal-info" class="text-[10px] mt-1"></p></div>
+                        <div><label class="block font-medium text-slate-700 mb-1">Étape du contrôle</label><select id="l-etat" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none"><option value="Saisi">Saisi</option><option value="Vérifié">Vérifié (relecture)</option><option value="Validé">Validé (ingénieur)</option></select></div>
+                        <div><label class="block font-medium text-slate-700 mb-1">Vérifié par</label><input type="text" id="l-verif-par" list="dl-personnel" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none"></div>
+                        <div><label class="block font-medium text-slate-700 mb-1">Le</label><input type="date" id="l-verif-le" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none"></div>
+                        <div><label class="block font-medium text-slate-700 mb-1">Validé par</label><input type="text" id="l-valid-par" list="dl-personnel" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none"></div>
+                        <div><label class="block font-medium text-slate-700 mb-1">Le</label><input type="date" id="l-valid-le" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none"></div>
+                    </div>
+                    <datalist id="dl-personnel"></datalist>
+                    <p class="text-[10px] text-slate-500">Circuit : saisi, puis vérifié (relecture des mesures et calculs), puis validé par une autre personne. Un essai fait avec un matériel hors étalonnage ne peut pas être validé.</p>
                 </div>
                 <div class="flex justify-end gap-2 pt-3 border-t">
                     <button type="button" onclick="closeModal('modal-labo')" class="px-4 py-2 border rounded-lg">Annuler</button>
                     <button type="submit" class="px-4 py-2 bg-geo-500 text-white rounded-lg font-medium">Enregistrer l'essai</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- MODAL: RELEVÉ PIÉZOMÉTRIQUE -->
+    <div id="modal-piezo" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between border-b pb-3 mb-4">
+                <h3 class="font-bold text-slate-800 text-sm">Relevé piézométrique</h3>
+                <button onclick="closeModal('modal-piezo')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="form-piezo" onsubmit="handlePiezoSubmit(event)" class="space-y-4 text-xs">
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="block font-medium text-slate-700 mb-1">Date *</label><input type="date" id="pz-date" required class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none"></div>
+                    <div><label class="block font-medium text-slate-700 mb-1">Ouvrage</label><input type="text" id="pz-ouvrage" list="pz-ouvrages" placeholder="ex : SC-01 équipé" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none"><datalist id="pz-ouvrages"></datalist></div>
+                </div>
+                <div><label class="block font-medium text-slate-700 mb-1">Profondeur de l'eau sous le terrain naturel (m) *</label><input type="number" id="pz-prof" step="0.01" min="0" required class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none"></div>
+                <div><label class="block font-medium text-slate-700 mb-1">Observations</label><input type="text" id="pz-obs" placeholder="ex : après fortes pluies" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none"></div>
+                <div class="flex justify-end gap-2 pt-3 border-t">
+                    <button type="button" onclick="closeModal('modal-piezo')" class="px-4 py-2 border rounded-lg">Annuler</button>
+                    <button type="submit" class="px-4 py-2 bg-geo-500 text-white rounded-lg font-medium">Ajouter le relevé</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: LOG DE SONDAGE -->
+    <div id="modal-log" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl max-w-4xl w-full p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b pb-3 mb-4">
+                <h3 id="log-title" class="font-bold text-slate-800 text-sm">Log de sondage</h3>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="printSondageLog()" class="text-xs bg-slate-800 hover:bg-slate-900 text-white px-3 py-1.5 rounded-lg flex items-center gap-1.5"><i data-lucide="printer" class="w-3.5 h-3.5"></i> Imprimer / PDF</button>
+                    <button onclick="closeModal('modal-log')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+            </div>
+            <div id="log-content"></div>
         </div>
     </div>
 
@@ -1932,6 +2039,10 @@
                 <div>
                     <label class="block font-medium text-slate-700 mb-1">Habilitations / Certifications</label>
                     <input type="text" id="r-certifs" placeholder="ex: AIPR Opérateur, CACES R482" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none">
+                </div>
+                <div>
+                    <label class="block font-medium text-slate-700 mb-1">Étalonnage / vérification valable jusqu'au <span class="font-normal text-slate-400">(matériel)</span></label>
+                    <input type="date" id="r-etalonnage" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none">
                 </div>
                 <div class="flex justify-end gap-2 pt-3 border-t">
                     <button type="button" onclick="closeModal('modal-resource')" class="px-4 py-2 border rounded-lg">Annuler</button>
@@ -2525,6 +2636,7 @@
             const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
             const date = v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
             const list = v => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : []);
+            const nn = v => { if (v === '' || v == null) return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
             const hhmm = v => (typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : '');
             const seen = new Set();
             const id = (v, prefix) => {
@@ -2568,6 +2680,10 @@
                         profPrevue: num(s.profPrevue), profReelle: num(s.profReelle),
                         date: date(s.date), state: str(s.state) || 'Planifié',
                         obs: str(s.obs),
+                        // Implantation (prévue et relevée), niveau d'eau en fin de forage, coupe et SPT
+                        xp: nn(s.xp), yp: nn(s.yp), x: nn(s.x), y: nn(s.y), z: nn(s.z), eau: nn(s.eau),
+                        passes: list(s.passes).map(x => ({ de: nn(x.de) || 0, a: nn(x.a), sol: str(x.sol) || 'Autre', desc: str(x.desc) })).filter(x => x.a !== null && x.a > x.de),
+                        spt: list(s.spt).map(x => ({ z: nn(x.z), n: nn(x.n), refus: !!x.refus })).filter(x => x.z !== null && x.n !== null),
                         // Saisie GéoPressio des essais pressiométriques du sondage
                         calc: (s.calc && typeof s.calc === 'object' && !Array.isArray(s.calc)) ? JSON.parse(JSON.stringify(s.calc)) : null
                     })),
@@ -2576,9 +2692,15 @@
                         date: date(l.date), params: str(l.params), status: str(l.status) || 'Demandé',
                         // Planification : date de lancement et durée (0 = durée type de l'essai)
                         debut: date(l.debut), duree: Math.max(0, Math.round(num(l.duree))),
+                        // Contrôle : saisi, vérifié, validé ; matériel utilisé (ressource) pour l'étalonnage
+                        etat: ['Saisi', 'Vérifié', 'Validé'].includes(l.etat) ? l.etat : 'Saisi', materiel: str(l.materiel),
+                        verifPar: str(l.verifPar), verifLe: date(l.verifLe), validPar: str(l.validPar), validLe: date(l.validLe),
                         // Saisie GéoLab complète, pour rouvrir et recalculer l'essai
                         calc: (l.calc && typeof l.calc === 'object' && !Array.isArray(l.calc)) ? JSON.parse(JSON.stringify(l.calc)) : null
                     })),
+                    // Système de coordonnées de l'implantation et relevés piézométriques
+                    crs: str(p.crs),
+                    piezo: list(p.piezo).map(r => ({ id: id(r.id, 'pz'), date: date(r.date), ouvrage: str(r.ouvrage), prof: nn(r.prof), obs: str(r.obs) })).filter(r => r.prof !== null),
                     milestones: list(p.milestones).map(m => ({
                         id: id(m.id, 'm'), title: str(m.title), date: date(m.date), done: !!m.done
                     })),
@@ -2635,7 +2757,9 @@
                 })),
                 resources: list(data.resources).map(r => ({
                     id: id(r.id, 'r'), name: str(r.name), role: str(r.role), type: str(r.type) || 'Personnel',
-                    certifs: str(r.certifs)
+                    certifs: str(r.certifs),
+                    // Fin de validité de l'étalonnage ou de la vérification (matériel)
+                    etalonnage: date(r.etalonnage)
                 })),
                 // Réglages communs à toute la base (logo des rapports : l'image est rangée à part, dans PhotoStore)
                 settings: (() => {
@@ -2814,7 +2938,7 @@
                 alertsContainer.innerHTML = `<div class="p-4 bg-emerald-50 text-emerald-700 text-xs rounded-lg text-center font-medium">Aucun retard ni anomalie critique signalée. Tous les indicateurs sont au vert.</div>`;
             } else {
                 alertsContainer.innerHTML = alerts.slice(0, 4).map(a => `
-                    <button type="button" onclick="openProjectDetail('${a.projectId}', '${a.tab}')" class="w-full text-left p-3 bg-${a.color}-50 border border-${a.color}-200 rounded-lg flex items-start gap-2.5 hover:shadow-sm transition">
+                    <button type="button" onclick="${alertAction(a)}" class="w-full text-left p-3 bg-${a.color}-50 border border-${a.color}-200 rounded-lg flex items-start gap-2.5 hover:shadow-sm transition">
                         <i data-lucide="${a.icon}" class="w-4 h-4 text-${a.color}-600 mt-0.5 flex-shrink-0"></i>
                         <span class="flex-1 block">
                             <span class="block text-xs font-semibold text-slate-800">${esc(a.title)}</span>
@@ -2990,6 +3114,7 @@
                 });
             });
 
+            alerts.push(...alertesLot3());
             chargeAteliers().conflits.forEach(c => {
                 alerts.push({
                     title: `Double affectation : ${c.res.name}`,
@@ -3139,6 +3264,8 @@
 
             renderProgramme(p);
             renderProjectSondages(p);
+            renderImplantation(p);
+            renderPiezo(p);
             renderProjectLabo(p);
             renderPhotos(p);
             renderProjectMilestones(p);
@@ -3189,7 +3316,7 @@
                     <td class="px-3 py-2 font-mono font-semibold ${s.profReelle >= s.profPrevue ? 'text-emerald-600' : 'text-slate-700'}">${s.profReelle} m</td>
                     <td class="px-3 py-2 font-mono text-[11px] text-slate-500">${formatDate(s.date)}</td>
                     <td class="px-3 py-2"><span class="px-2 py-0.5 rounded text-[10px] font-medium ${getSondageStateBadge(s.state)}">${esc(s.state)}</span></td>
-                    ${rowActions('openSondageModal', 'deleteSondage', s.id, (s.calc || /pressio/i.test(s.type)) ? `<button type="button" title="${s.calc ? 'Rouvrir les essais dans GéoPressio' : 'Dépouiller les essais dans GéoPressio'}" onclick="gpOpenFromSondage('${s.id}')" class="${s.calc ? 'text-violet-600' : 'text-slate-400'} hover:text-violet-700 p-1"><i data-lucide="gauge" class="w-3.5 h-3.5"></i></button>` : '')}
+                    ${rowActions('openSondageModal', 'deleteSondage', s.id, `<button type="button" title="Log de sondage (coupe, eau, SPT, pressiomètre)" onclick="openSondageLog('${s.id}')" class="${sondageHasLog(s) ? 'text-geo-600' : 'text-slate-400'} hover:text-geo-700 p-1"><i data-lucide="layers" class="w-3.5 h-3.5"></i></button>` + ((s.calc || /pressio/i.test(s.type)) ? `<button type="button" title="${s.calc ? 'Rouvrir les essais dans GéoPressio' : 'Dépouiller les essais dans GéoPressio'}" onclick="gpOpenFromSondage('${s.id}')" class="${s.calc ? 'text-violet-600' : 'text-slate-400'} hover:text-violet-700 p-1"><i data-lucide="gauge" class="w-3.5 h-3.5"></i></button>` : ''))}
                 </tr>
             `).join('');
         }
@@ -3207,7 +3334,7 @@
                     <td class="px-3 py-2 text-slate-500">${esc(l.sondage) || '-'}</td>
                     <td class="px-3 py-2 font-mono text-[11px]">${formatDate(l.date)}</td>
                     <td class="px-3 py-2 font-mono text-slate-700">${esc(l.params) || 'En attente résultats'}</td>
-                    <td class="px-3 py-2"><span class="px-2 py-0.5 rounded text-[10px] font-medium ${l.status === 'Conforme' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${esc(l.status)}</span></td>
+                    <td class="px-3 py-2"><span class="px-2 py-0.5 rounded text-[10px] font-medium ${l.status === 'Conforme' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${esc(l.status)}</span>${verifBadge(l)}</td>
                     ${rowActions('openLaboModal', 'deleteLabo', l.id, `<button type="button" title="${l.calc ? 'Rouvrir dans GéoLab' : 'Saisir les résultats dans GéoLab'}" onclick="glOpenFromLabo('${l.id}')" class="${l.calc ? 'text-cyan-600' : 'text-slate-400'} hover:text-cyan-700 p-1"><i data-lucide="flask-conical" class="w-3.5 h-3.5"></i></button>`)}
                 </tr>
             `).join('');
@@ -3767,6 +3894,7 @@
                             <i data-lucide="award" class="w-3.5 h-3.5 text-geo-accent flex-shrink-0"></i>
                             <span>${esc(r.certifs)}</span>
                         </p>` : ''}
+                        ${(() => { const et = etalonnageEtat(r, todayISO()); return et ? `<p class="text-[11px] mt-2 flex items-center gap-1.5 ${!et.ok ? 'text-rose-600 font-semibold' : et.bientot ? 'text-amber-600' : 'text-emerald-700'}"><i data-lucide="calendar-clock" class="w-3.5 h-3.5"></i> ${esc(et.txt.charAt(0).toUpperCase() + et.txt.slice(1))}</p>` : ''; })()}
                         ${projs.length ? `<p class="text-[11px] text-slate-500 mt-2">Affaires : ${projs.map(p => `<button type="button" title="${esc(p.title)}" onclick="openProjectDetail('${p.id}')" class="font-mono text-geo-600 hover:underline mr-1.5">${esc(p.code)}</button>`).join('')}</p>` : ''}
                     </div>
                     <div class="flex items-center justify-end gap-1 pt-4 mt-4 border-t border-slate-100">
@@ -3806,8 +3934,8 @@
                             <span class="text-[11px] font-mono text-slate-500 mt-1.5 inline-block font-semibold">${esc(a.ref)}</span>
                         </div>
                     </div>
-                    <button type="button" onclick="openProjectDetail('${a.projectId}', '${a.tab}')" class="text-xs font-medium px-3 py-1.5 bg-white border border-${a.color}-300 text-${a.color}-700 rounded-lg shadow-sm hover:bg-slate-50 whitespace-nowrap">
-                        Examiner l'affaire
+                    <button type="button" onclick="${alertAction(a)}" class="text-xs font-medium px-3 py-1.5 bg-white border border-${a.color}-300 text-${a.color}-700 rounded-lg shadow-sm hover:bg-slate-50 whitespace-nowrap">
+                        ${a.projectId ? "Examiner l'affaire" : 'Voir les ressources'}
                     </button>
                 </div>
             `).join('');
@@ -3985,7 +4113,7 @@
             } else {
                 const p = {
                     id: uid('p'), ...fields, updatedAt: 0,
-                    sondages: [], labo: [], invoices: [], documents: [], journal: [], photos: [],
+                    sondages: [], labo: [], invoices: [], documents: [], journal: [], photos: [], piezo: [], crs: '',
                     programme: { desc: '', horaires: '', demarrage: '', redaction: 0, reference: null, lignes: [] },
                     milestones: fields.deadline ? [{ id: uid('m'), title: "Validation rapport final", date: fields.deadline, done: false }] : []
                 };
@@ -4070,14 +4198,25 @@
                 $('s-date').value = s.date;
                 setSelectValue($('s-state'), s.state);
                 $('s-obs').value = s.obs || '';
+                [['s-xp', 'xp'], ['s-yp', 'yp'], ['s-x', 'x'], ['s-y', 'y'], ['s-z', 'z'], ['s-eau', 'eau']].forEach(([el, k]) => { $(el).value = s[k] === null ? '' : s[k]; });
             }
+            $('s-passes').innerHTML = '';
+            $('s-spt').innerHTML = '';
+            (s ? s.passes : []).forEach(x => addPasseRow(x));
+            (s ? s.spt : []).forEach(x => addSptRow(x));
             openModal('modal-sondage');
         }
 
         function handleSondageSubmit(e) {
             e.preventDefault();
+            const rows = sondageFormRows();
+            if (rows.err) { showToast(rows.err, 'error'); return; }
             closeModal('modal-sondage');
             saveItem('sondages', 'sondage', {
+                xp: numOrNull($('s-xp').value), yp: numOrNull($('s-yp').value),
+                x: numOrNull($('s-x').value), y: numOrNull($('s-y').value), z: numOrNull($('s-z').value),
+                eau: numOrNull($('s-eau').value),
+                passes: rows.passes, spt: rows.spt,
                 name: $('s-name').value.trim(),
                 type: $('s-type').value,
                 profPrevue: Number($('s-prof-prevue').value) || 0,
@@ -4104,6 +4243,9 @@
             const names = [...new Set(p.sondages.map(s => s.name).filter(Boolean))];
             $('l-sondage').innerHTML = `<option value="">— Non précisé —</option>` + names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
 
+            $('l-materiel').innerHTML = `<option value="">— Non précisé —</option>` + appData.resources.filter(r => r.type === 'Matériel' || r.type === 'Sous-traitant').map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
+            $('dl-personnel').innerHTML = appData.resources.filter(r => r.type === 'Personnel').map(r => `<option value="${esc(r.name)}">`).join('');
+            $('l-date').onchange = laboEtalInfo;
             const majDuree = () => { $('l-duree').placeholder = `${LABO_DUREES[$('l-type').value] || 7} (type)`; };
             $('l-type').onchange = majDuree;
             if (l) {
@@ -4115,15 +4257,32 @@
                 $('l-date').value = l.date;
                 $('l-params').value = l.params;
                 setSelectValue($('l-status'), l.status);
+                setSelectValue($('l-materiel'), l.materiel);
+                setSelectValue($('l-etat'), l.etat);
+                $('l-verif-par').value = l.verifPar; $('l-verif-le').value = l.verifLe;
+                $('l-valid-par').value = l.validPar; $('l-valid-le').value = l.validLe;
             }
+            laboEtalInfo();
             majDuree();
             openModal('modal-labo');
         }
 
         function handleLaboSubmit(e) {
             e.preventDefault();
+            const etat = $('l-etat').value, verifPar = $('l-verif-par').value.trim(), validPar = $('l-valid-par').value.trim();
+            if (etat !== 'Saisi' && !verifPar) { showToast("Indiquez qui a vérifié l'essai", 'error'); return; }
+            if (etat === 'Validé') {
+                if (!validPar) { showToast("Indiquez qui valide l'essai", 'error'); return; }
+                if (sansAccent(validPar) === sansAccent(verifPar)) { showToast("La validation doit être faite par une autre personne que la vérification", 'error'); return; }
+                const mat = appData.resources.find(r => r.id === $('l-materiel').value);
+                const et = etalonnageEtat(mat, $('l-date').value || todayISO());
+                if (et && !et.ok) { showToast(`${mat.name} : ${et.txt} à la date de l'essai. Validation impossible.`, 'error'); return; }
+            }
             closeModal('modal-labo');
             saveItem('labo', 'labo', {
+                etat, materiel: $('l-materiel').value,
+                verifPar, verifLe: etat !== 'Saisi' ? ($('l-verif-le').value || todayISO()) : $('l-verif-le').value,
+                validPar, validLe: etat === 'Validé' ? ($('l-valid-le').value || todayISO()) : $('l-valid-le').value,
                 sample: $('l-sample').value.trim(),
                 type: $('l-type').value,
                 sondage: $('l-sondage').value,
@@ -4275,6 +4434,7 @@
                 setSelectValue($('r-type'), r.type);
                 $('r-role').value = r.role;
                 $('r-certifs').value = r.certifs;
+                $('r-etalonnage').value = r.etalonnage || '';
             }
             $('r-assigned').textContent = r ? `${resourceProjects(r).length} — calculé automatiquement` : 'Calculé automatiquement';
             openModal('modal-resource');
@@ -4286,7 +4446,8 @@
                 name: $('r-name').value.trim(),
                 role: $('r-role').value.trim(),
                 type: $('r-type').value,
-                certifs: $('r-certifs').value.trim()
+                certifs: $('r-certifs').value.trim(),
+                etalonnage: $('r-etalonnage').value
             };
             const existing = editing.resource ? appData.resources.find(x => x.id === editing.resource) : null;
             if (existing) Object.assign(existing, data);
@@ -4512,6 +4673,507 @@
             downloadFile("﻿" + rows.join('\n') + '\n', `geopilot_projets_${todayISO()}.csv`, 'text/csv;charset=utf-8;');
             showToast("Export CSV généré");
         }
+
+        // =====================================================================
+        // DONNÉES GÉOTECHNIQUES (lot 3) : implantation, log de sondage, piézométrie, contrôle des essais
+        // =====================================================================
+        const fmtN = (v, d = 2) => (typeof v === 'number' && Number.isFinite(v)) ? v.toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: d }) : '—';
+        const numOrNull = v => { if (v === '' || v == null) return null; const n = Number(String(v).replace(',', '.')); return Number.isFinite(n) ? n : null; };
+
+        // Natures de sol de la coupe, avec leur motif de log
+        const SOLS = [
+            { k: 'Terre végétale', c: '#a07a4a', m: 'tv' },
+            { k: 'Remblai', c: '#b8b2ad', m: 'rb' },
+            { k: 'Argile', c: '#a9cdb1', m: 'ar' },
+            { k: 'Limon', c: '#e8d898', m: 'li' },
+            { k: 'Sable', c: '#f5e19a', m: 'sa' },
+            { k: 'Grave', c: '#eec08a', m: 'gr' },
+            { k: 'Latérite', c: '#d27a54', m: 'la' },
+            { k: 'Cuirasse', c: '#a0533a', m: 'cu' },
+            { k: 'Marne', c: '#c3cfdc', m: 'ma' },
+            { k: 'Calcaire', c: '#dedbcc', m: 'ca' },
+            { k: 'Roche altérée', c: '#cdb3a5', m: 'ra' },
+            { k: 'Roche saine', c: '#ab958b', m: 'rs' },
+            { k: 'Autre', c: '#e2e8f0', m: '' }
+        ];
+        function solPatterns(pre) {
+            const st = 'stroke="#334155" stroke-width="0.7" fill="none"', dot = 'fill="#334155"';
+            const motifs = {
+                tv: `<path d="M2 8 L5 3 L8 8" ${st}/>`,
+                rb: `<path d="M0 0 L10 10 M10 0 L0 10" ${st} opacity=".6"/>`,
+                ar: `<path d="M0 3 H6 M4 8 H10" ${st}/>`,
+                li: `<path d="M0 3 H4 M6 8 H10" ${st}/><circle cx="7" cy="3" r=".7" ${dot}/>`,
+                sa: `<circle cx="2" cy="3" r=".8" ${dot}/><circle cx="7" cy="7" r=".8" ${dot}/><circle cx="8" cy="1.5" r=".6" ${dot}/>`,
+                gr: `<circle cx="3" cy="3" r="2" ${st}/><circle cx="8" cy="8" r="1.5" ${st}/>`,
+                la: `<circle cx="3" cy="3" r="1.2" fill="#7c2d12"/><circle cx="8" cy="7.5" r="1" fill="#7c2d12"/>`,
+                cu: `<path d="M0 5 H10" ${st}/><circle cx="3" cy="2.5" r="1.2" fill="#3f1d0f"/><circle cx="7.5" cy="7.5" r="1.2" fill="#3f1d0f"/>`,
+                ma: `<path d="M0 3 H10 M0 8 H4 M6 8 H10" ${st}/><circle cx="5" cy="8" r=".6" ${dot}/>`,
+                ca: `<path d="M0 0.5 H10 M0 5.5 H10 M3 0.5 V5.5 M8 5.5 V10" ${st}/>`,
+                ra: `<path d="M1 2 L4 5 M6 6 L9 9 M7 1 L9 3" ${st}/>`,
+                rs: `<path d="M2 2 L5 5 M5 2 L2 5 M7 6 L10 9 M10 6 L7 9" ${st}/>`
+            };
+            return SOLS.filter(s => s.m).map(s => `<pattern id="${pre}-${s.m}" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="${s.c}"/>${motifs[s.m]}</pattern>`).join('');
+        }
+        const solFill = (pre, sol) => { const s = SOLS.find(x => x.k === sol); return s && s.m ? `url(#${pre}-${s.m})` : (s ? s.c : '#e2e8f0'); };
+
+        function wrapText(txt, n) {
+            const out = [];
+            let cur = '';
+            String(txt).split(/\s+/).filter(Boolean).forEach(w => {
+                if (cur && (cur + ' ' + w).length > n) { out.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w;
+            });
+            if (cur) out.push(cur);
+            return out;
+        }
+
+        // Essais pressiométriques dépouillés (GéoPressio) d'un sondage : z, EM, pl*, EM/pl*
+        function sondagePressio(s) {
+            if (!s.calc || s.calc.module !== 'geopressio' || !window.GeoPressio) return [];
+            const f = s.calc.fields || {};
+            const opt = { unite: f.unite, vs: f.vs, hc: f.hc, a: f.a, gamma: f.gamma, k0: f.k0, zw: f.zw, membrane: Array.isArray(s.calc.membrane) ? s.calc.membrane : [] };
+            try {
+                return GeoPressio.profil(s.calc.tests || [], opt).map(x => x.r).filter(r => typeof r.em === 'number' || typeof r.plNet === 'number');
+            } catch (e) { return []; }
+        }
+        const sondageHasLog = s => s.passes.length > 0 || s.spt.length > 0 || s.eau !== null || sondagePressio(s).length > 0;
+
+        // ---------- Log de sondage (SVG imprimable) ----------
+        function sondageLogSVG(p, s) {
+            const pre = 'lg' + String(s.id).replace(/[^A-Za-z0-9]/g, '');
+            const passes = [...s.passes].sort((a, b) => (a.de || 0) - (b.de || 0));
+            const spt = [...s.spt].sort((a, b) => a.z - b.z);
+            const pm = sondagePressio(s);
+            const piezo = p.piezo.filter(r => r.ouvrage && r.ouvrage === s.name);
+            const zmax = Math.max(1, Math.ceil(Math.max(s.profReelle || 0, s.profPrevue || 0, ...passes.map(x => x.a || 0), ...spt.map(x => x.z), ...pm.map(r => r.z || 0))));
+            const k = Math.max(16, Math.min(40, 640 / zmax));
+            const top = 98, W = 760, H = top + zmax * k + 40;
+            const Y = z => +(top + z * k).toFixed(1);
+            const xA = 44, xL = 50, wL = 56, xD = 112, wD = 222, xS = 342, wS = 146, xP = 496, wP = 178, xR = 680, wR = 70;
+            const t = (x, y, txt, o = '') => `<text x="${x}" y="${y}" ${o}>${esc(String(txt))}</text>`;
+            let g = '';
+            g += t(10, 18, `Log de sondage ${s.name}`, 'font-size="14" font-weight="700" fill="#0f172a"');
+            g += t(10, 33, `${p.code} · ${p.title}`.slice(0, 120), 'font-size="10" fill="#475569"');
+            g += t(10, 47, `${s.type} · ${s.date ? formatDate(s.date) : 'date non saisie'} · profondeur atteinte ${fmtN(s.profReelle)} m (prévue ${fmtN(s.profPrevue)} m) · ${s.state}`, 'font-size="10" fill="#475569"');
+            g += t(10, 61, s.x !== null && s.y !== null ? `X ${fmtN(s.x)} · Y ${fmtN(s.y)}${s.z !== null ? ` · Z ${fmtN(s.z)} m` : ''}${p.crs ? ` · ${p.crs}` : ''}` : 'Coordonnées non relevées', 'font-size="10" fill="#475569"');
+            const th = (x, w, txt, sub) => t(x + w / 2, 80, txt, 'font-size="9" font-weight="700" fill="#334155" text-anchor="middle"') + (sub ? t(x + w / 2, 91, sub, 'font-size="8" fill="#64748b" text-anchor="middle"') : '');
+            g += th(xA - 34, wL + 40, 'Coupe', 'prof. (m)') + th(xD, wD, 'Description') + th(xS, wS, 'SPT', 'N (coups / 30 cm)') + th(xP, wP, 'Pressiomètre (MPa)', 'EM ■   pl* ●   échelle log') + th(xR, wR, 'EM / pl*');
+
+            const pas = zmax <= 12 ? 1 : zmax <= 30 ? 2 : 5;
+            for (let z = 0; z <= zmax; z += pas) {
+                g += `<line x1="${xA}" x2="${xR + wR}" y1="${Y(z)}" y2="${Y(z)}" stroke="#eef2f7"/>` + t(xA - 4, Y(z) + 3, fmtN(z, 1), 'font-size="9" fill="#64748b" text-anchor="end"');
+            }
+
+            // Coupe lithologique et descriptions
+            passes.forEach(ps => {
+                const de = Math.max(0, ps.de || 0), a = Math.min(ps.a, zmax);
+                if (a <= de) return;
+                const h = (a - de) * k;
+                g += `<rect x="${xL}" y="${Y(de)}" width="${wL}" height="${h.toFixed(1)}" fill="${solFill(pre, ps.sol)}" stroke="#334155" stroke-width=".8"/>`;
+                const lignes = wrapText(`${ps.sol}${ps.desc ? ' : ' + ps.desc : ''}`, 46);
+                const maxL = Math.max(1, Math.floor((h - 3) / 11));
+                lignes.slice(0, maxL).forEach((ln, i) => {
+                    const coupe = i === maxL - 1 && lignes.length > maxL;
+                    g += t(xD + 4, Y(de) + 11 + i * 11, coupe ? ln.slice(0, 42) + '…' : ln, `font-size="9" fill="#1e293b"${i === 0 ? ' font-weight="600"' : ''}`);
+                });
+                g += `<line x1="${xD}" x2="${xD + wD}" y1="${Y(a)}" y2="${Y(a)}" stroke="#cbd5e1"/>` + t(xD + wD - 3, Y(a) - 2, `${fmtN(a)} m`, 'font-size="8" fill="#64748b" text-anchor="end"');
+            });
+            if (!passes.length) g += t(xD + wD / 2, top + 16, 'Coupe lithologique non saisie', 'font-size="9" fill="#94a3b8" text-anchor="middle" font-style="italic"');
+
+            // Fin du sondage
+            if (s.profReelle > 0 && s.profReelle <= zmax) {
+                g += `<line x1="${xL - 4}" x2="${xD + wD}" y1="${Y(s.profReelle)}" y2="${Y(s.profReelle)}" stroke="#e11d48" stroke-width="1.2" stroke-dasharray="4 3"/>`
+                    + t(xD + 4, Y(s.profReelle) + 10, s.state === 'Refus / Bloqué' ? `Refus à ${fmtN(s.profReelle)} m` : `Fin du sondage à ${fmtN(s.profReelle)} m`, 'font-size="8" fill="#e11d48"');
+            }
+
+            // Niveaux d'eau
+            const eaux = [];
+            if (s.eau !== null) eaux.push({ z: s.eau, lib: `Eau ${fmtN(s.eau)} m (fin de forage)` });
+            if (piezo.length) {
+                const hi = piezo.reduce((a, b) => (b.prof < a.prof ? b : a));
+                eaux.push({ z: hi.prof, lib: `Piézomètre ${fmtN(hi.prof)} m (${formatDate(hi.date)}, plus haut)` });
+            }
+            eaux.filter(e => e.z <= zmax).forEach((e, i) => {
+                const y = Y(e.z);
+                g += `<line x1="${xL - 6}" x2="${xD + wD}" y1="${y}" y2="${y}" stroke="#0284c7" stroke-width="1.4"${i ? ' stroke-dasharray="2 2"' : ''}/>`
+                    + `<path d="M${xL + wL / 2 - 6} ${y - 9} h12 l-6 9 z" fill="#0284c7"/>`
+                    + t(xD + wD - 3, y - 3 - i * 10, e.lib, 'font-size="8" fill="#0369a1" text-anchor="end"');
+            });
+
+            // SPT
+            const NX = n => +(xS + 6 + Math.min(n, 60) / 60 * (wS - 12)).toFixed(1);
+            [0, 10, 20, 30, 40, 50, 60].forEach(n => {
+                g += `<line x1="${NX(n)}" x2="${NX(n)}" y1="${top}" y2="${Y(zmax)}" stroke="#eef2f7"/>` + t(NX(n), Y(zmax) + 11, n, 'font-size="8" fill="#94a3b8" text-anchor="middle"');
+            });
+            if (spt.length) {
+                if (spt.length > 1) g += `<polyline points="${spt.map(x => `${NX(x.n)},${Y(x.z)}`).join(' ')}" fill="none" stroke="#1e4b7a" stroke-width="1.3"/>`;
+                spt.forEach(x => {
+                    g += `<circle cx="${NX(x.n)}" cy="${Y(x.z)}" r="2.8" fill="${x.refus ? '#e11d48' : '#1e4b7a'}"/>` + t(NX(x.n) + 5, Y(x.z) + 3, x.refus ? `R (${x.n})` : x.n, 'font-size="8" fill="#0f172a"');
+                });
+            } else g += t(xS + wS / 2, top + 16, 'Pas d’essai SPT', 'font-size="9" fill="#94a3b8" text-anchor="middle" font-style="italic"');
+
+            // Pressiomètre (échelle logarithmique 0,1 à 100 MPa)
+            const LX = v => +(xP + 6 + (Math.log10(Math.min(100, Math.max(0.1, v))) + 1) / 3 * (wP - 12)).toFixed(1);
+            [0.1, 1, 10, 100].forEach(v => {
+                g += `<line x1="${LX(v)}" x2="${LX(v)}" y1="${top}" y2="${Y(zmax)}" stroke="#e2e8f0"/>` + t(LX(v), Y(zmax) + 11, v.toLocaleString('fr-FR'), 'font-size="8" fill="#94a3b8" text-anchor="middle"');
+            });
+            if (pm.length) {
+                const em = pm.filter(r => typeof r.em === 'number' && r.em > 0 && typeof r.z === 'number');
+                const pl = pm.filter(r => typeof r.plNet === 'number' && r.plNet > 0 && typeof r.z === 'number');
+                if (em.length > 1) g += `<polyline points="${em.map(r => `${LX(r.em)},${Y(r.z)}`).join(' ')}" fill="none" stroke="#0f172a" stroke-width="1"/>`;
+                if (pl.length > 1) g += `<polyline points="${pl.map(r => `${LX(r.plNet)},${Y(r.z)}`).join(' ')}" fill="none" stroke="#dc2626" stroke-width="1"/>`;
+                em.forEach(r => { g += `<rect x="${LX(r.em) - 2.6}" y="${Y(r.z) - 2.6}" width="5.2" height="5.2" fill="#0f172a"><title>EM ${fmtN(r.em, 1)} MPa à ${fmtN(r.z)} m</title></rect>`; });
+                pl.forEach(r => { g += `<circle cx="${LX(r.plNet)}" cy="${Y(r.z)}" r="2.8" fill="#dc2626"><title>pl* ${fmtN(r.plNet, 2)} MPa à ${fmtN(r.z)} m</title></circle>`; });
+                pm.forEach(r => { if (typeof r.ratio === 'number' && typeof r.z === 'number') g += t(xR + wR / 2, Y(r.z) + 3, fmtN(r.ratio, 1), 'font-size="9" fill="#0f172a" text-anchor="middle"'); });
+            } else {
+                g += t(xP + wP / 2, top + 16, 'Pas d’essai pressiométrique', 'font-size="9" fill="#94a3b8" text-anchor="middle" font-style="italic"');
+                g += t(xP + wP / 2, top + 28, 'dépouillé dans GéoPressio', 'font-size="9" fill="#94a3b8" text-anchor="middle" font-style="italic"');
+            }
+
+            [[xL, wL], [xD, wD], [xS, wS], [xP, wP], [xR, wR]].forEach(([x, w]) => { g += `<rect x="${x}" y="${top}" width="${w}" height="${(zmax * k).toFixed(1)}" fill="none" stroke="#94a3b8"/>`; });
+            g += t(10, H - 6, 'Coupe et observations : relevés de terrain. SPT : NF EN ISO 22476-3. Pressiomètre Ménard : NF EN ISO 22476-4, dépouillement GéoPressio. Document de travail à viser par l’ingénieur.', 'font-size="7.5" fill="#64748b"');
+            return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H.toFixed(0)}" width="100%" style="max-width:${W}px;height:auto;font-family:Arial,Helvetica,sans-serif;background:#fff"><defs>${solPatterns(pre)}</defs>${g}</svg>`;
+        }
+
+        let logSondageId = null;
+        function openSondageLog(id) {
+            const p = currentProject();
+            const s = p && p.sondages.find(x => x.id === id);
+            if (!s) return;
+            logSondageId = id;
+            $('log-title').textContent = `Log de sondage ${s.name}`;
+            $('log-content').innerHTML = sondageLogSVG(p, s);
+            openModal('modal-log');
+        }
+
+        // Impression d'une feuille isolée (même mécanisme que les rapports)
+        function printSheetHTML(docTitle, html) {
+            $('print-sheet').innerHTML = html;
+            document.body.classList.add('printing-sheet');
+            savedDocumentTitle = document.title;
+            document.title = docTitle.replace(/[\\/:*?"<>|]+/g, '-');
+            setTimeout(() => window.print(), 50);
+        }
+        function printSondageLog() {
+            const p = currentProject();
+            const s = p && p.sondages.find(x => x.id === logSondageId);
+            if (!s) return;
+            closeModal('modal-log');
+            printSheetHTML(`${p.code} - Log ${s.name} - ${todayISO()}`, sondageLogSVG(p, s));
+        }
+
+        // ---------- Implantation des sondages ----------
+        const ecartImplantation = s => (s.x !== null && s.y !== null && s.xp !== null && s.yp !== null) ? Math.hypot(s.x - s.xp, s.y - s.yp) : null;
+
+        function implantationSVG(p) {
+            const pts = p.sondages.map(s => ({ s, r: s.x !== null && s.y !== null ? [s.x, s.y] : null, pv: s.xp !== null && s.yp !== null ? [s.xp, s.yp] : null })).filter(o => o.r || o.pv);
+            if (!pts.length) return '';
+            const all = pts.flatMap(o => [o.r, o.pv].filter(Boolean));
+            const xs = all.map(a => a[0]), ys = all.map(a => a[1]);
+            const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+            const W = 640, H = 440, m = 40;
+            const spanX = Math.max(x1 - x0, 10) * 1.2, spanY = Math.max(y1 - y0, 10) * 1.2;
+            const sc = Math.min((W - 2 * m) / spanX, (H - 2 * m) / spanY);
+            const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+            const PX = x => +(W / 2 + (x - cx) * sc).toFixed(1), PY = y => +(H / 2 - (y - cy) * sc).toFixed(1);
+            const types = [...new Set(p.sondages.map(s => s.type))];
+            const col = type => PF_COULEURS[Math.max(0, types.indexOf(type)) % PF_COULEURS.length];
+            let g = `<rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" fill="#fbfdff" stroke="#cbd5e1"/>`;
+            pts.forEach(({ s, r, pv }) => {
+                const c = col(s.type);
+                if (r && pv) g += `<line x1="${PX(pv[0])}" y1="${PY(pv[1])}" x2="${PX(r[0])}" y2="${PY(r[1])}" stroke="${c}" stroke-dasharray="3 2"/>`;
+                if (pv) g += `<circle cx="${PX(pv[0])}" cy="${PY(pv[1])}" r="${r ? 3 : 5.5}" fill="#fff" stroke="${c}" stroke-width="1.5"${r ? '' : ' stroke-dasharray="2 1.5"'}/>`;
+                const q = r || pv;
+                if (r) g += `<circle cx="${PX(r[0])}" cy="${PY(r[1])}" r="5.5" fill="${c}" stroke="#fff" stroke-width="1"/>`;
+                g += `<text x="${PX(q[0]) + 8}" y="${PY(q[1]) - 6}" font-size="11" font-weight="700" fill="#0f172a">${esc(s.name)}</text>`;
+                const d = ecartImplantation(s);
+                if (d !== null && d >= 0.5) g += `<text x="${PX(q[0]) + 8}" y="${PY(q[1]) + 6}" font-size="9" fill="${d > 2 ? '#c2410c' : '#64748b'}">Δ ${fmtN(d, 1)} m</text>`;
+            });
+            // Nord
+            g += `<path d="M${W - 28} 14 l8 20 l-8 -6 l-8 6 z" fill="#0f172a"/><text x="${W - 28}" y="47" font-size="11" font-weight="700" text-anchor="middle" fill="#0f172a">N</text>`;
+            // Échelle graphique
+            const cible = (W - 2 * m) / 4 / sc, pow = 10 ** Math.floor(Math.log10(cible));
+            const L = [1, 2, 5, 10].map(f => f * pow).filter(v => v <= cible).pop() || pow;
+            const lw = L * sc;
+            g += `<rect x="16" y="${H - 22}" width="${(lw / 2).toFixed(1)}" height="6" fill="#0f172a"/><rect x="${(16 + lw / 2).toFixed(1)}" y="${H - 22}" width="${(lw / 2).toFixed(1)}" height="6" fill="#fff" stroke="#0f172a"/>`
+                + `<text x="16" y="${H - 27}" font-size="9" fill="#0f172a">0</text><text x="${(16 + lw).toFixed(1)}" y="${H - 27}" font-size="9" text-anchor="middle" fill="#0f172a">${fmtN(L)} m</text>`;
+            g += `<text x="${W - 10}" y="${H - 10}" font-size="8" text-anchor="end" fill="#64748b">${esc(p.crs || 'Système de coordonnées non précisé')}</text>`;
+            // Légende
+            const leg = types.filter(tp => p.sondages.some(s => s.type === tp && (s.x !== null || s.xp !== null)));
+            leg.forEach((tp, i) => { g += `<circle cx="20" cy="${18 + i * 14}" r="4.5" fill="${col(tp)}"/><text x="30" y="${21 + i * 14}" font-size="9" fill="#334155">${esc(tp)}</text>`; });
+            const yl = 18 + leg.length * 14;
+            g += `<circle cx="20" cy="${yl}" r="4.5" fill="#fff" stroke="#64748b" stroke-dasharray="2 1.5"/><text x="30" y="${yl + 3}" font-size="9" fill="#334155">Implantation prévue, non relevée</text>`;
+            return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;height:auto;font-family:Arial,Helvetica,sans-serif">${g}</svg>`;
+        }
+
+        function implantationTableRows(p, print) {
+            return p.sondages.map(s => {
+                const d = ecartImplantation(s);
+                const reel = s.x !== null && s.y !== null;
+                const X = reel ? fmtN(s.x) : s.xp !== null ? fmtN(s.xp) + ' (prévu)' : '—';
+                const Yv = reel ? fmtN(s.y) : s.yp !== null ? fmtN(s.yp) + ' (prévu)' : '—';
+                const ec = d === null ? '—' : `${fmtN(d, 2)} m`;
+                if (print) return `<tr><td>${esc(s.name)}</td><td>${esc(s.type)}</td><td class="ps-num">${X}</td><td class="ps-num">${Yv}</td><td class="ps-num">${fmtN(s.z)}</td><td class="ps-num">${ec}</td></tr>`;
+                return `<tr class="border-b border-slate-100"><td class="px-2 py-1.5 font-mono font-bold text-geo-700">${esc(s.name)}</td><td class="px-2 py-1.5 font-mono text-right ${reel ? '' : 'text-slate-400 italic'}">${X}</td><td class="px-2 py-1.5 font-mono text-right ${reel ? '' : 'text-slate-400 italic'}">${Yv}</td><td class="px-2 py-1.5 font-mono text-right">${fmtN(s.z)}</td><td class="px-2 py-1.5 font-mono text-right ${d !== null && d > 2 ? 'text-orange-600 font-bold' : ''}">${ec}</td></tr>`;
+            });
+        }
+
+        function renderImplantation(p) {
+            const box = $('detail-implantation');
+            const svg = implantationSVG(p);
+            const releves = p.sondages.filter(s => s.x !== null && s.y !== null).length;
+            box.innerHTML = `
+                <div class="flex flex-wrap items-center gap-3 text-xs">
+                    <label class="flex items-center gap-2">Système de coordonnées
+                        <input id="impl-crs" value="${esc(p.crs)}" placeholder="ex : UTM zone 30N – WGS 84" onchange="setProjectCRS(this.value)" class="p-1.5 border rounded-lg w-56 outline-none focus:ring-2 focus:ring-geo-500"></label>
+                    <span class="text-slate-500">${releves} / ${p.sondages.length} sondage(s) relevé(s)</span>
+                </div>
+                ${svg ? `<div class="grid grid-cols-1 xl:grid-cols-5 gap-4">
+                    <div class="xl:col-span-3">${svg}</div>
+                    <div class="xl:col-span-2 overflow-x-auto"><table class="w-full text-xs"><thead class="bg-slate-50 text-slate-500 uppercase text-[10px]"><tr><th class="px-2 py-1.5 text-left">Repère</th><th class="px-2 py-1.5 text-right">X</th><th class="px-2 py-1.5 text-right">Y</th><th class="px-2 py-1.5 text-right">Z</th><th class="px-2 py-1.5 text-right" title="Distance entre l'implantation prévue et la position relevée">Écart</th></tr></thead><tbody>${implantationTableRows(p).join('')}</tbody></table></div>
+                </div>` : `<p class="text-xs text-slate-400 text-center py-4">Aucune coordonnée saisie. Ouvrez un sondage (crayon) pour renseigner ses coordonnées prévues et relevées.</p>`}`;
+        }
+
+        function setProjectCRS(v) {
+            const p = currentProject();
+            if (!p) return;
+            p.crs = String(v || '').trim();
+            commit(p);
+        }
+
+        function exportImplantationCSV() {
+            const p = currentProject();
+            if (!p) return;
+            const cell = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+            const n = v => (v === null || v === undefined ? '' : String(v));
+            const rows = [['Repere', 'Type', 'X_prevu', 'Y_prevu', 'X', 'Y', 'Z', 'Systeme', 'Prof_prevue_m', 'Prof_atteinte_m', 'Niveau_eau_m', 'Etat', 'Date'].join(';')];
+            p.sondages.forEach(s => rows.push([cell(s.name), cell(s.type), n(s.xp), n(s.yp), n(s.x), n(s.y), n(s.z), cell(p.crs), s.profPrevue, s.profReelle, n(s.eau), cell(s.state), cell(s.date)].join(';')));
+            downloadFile('﻿' + rows.join('\n') + '\n', `${p.code}_implantation_${todayISO()}.csv`, 'text/csv;charset=utf-8;');
+            showToast("Coordonnées exportées (point décimal, séparateur « ; »)");
+        }
+
+        function printImplantation() {
+            const p = currentProject();
+            if (!p) return;
+            const svg = implantationSVG(p);
+            if (!svg) { showToast("Aucune coordonnée à imprimer", 'error'); return; }
+            printSheetHTML(`${p.code} - Implantation - ${todayISO()}`, `
+                <div class="ps-head"><div><div><span class="ps-code">${esc(p.code)}</span> · ${esc(p.title)}</div><h1>Plan d'implantation des sondages</h1><div>${esc(p.location)}</div></div>
+                <div class="ps-brand"><strong>GéoPilot</strong>Édité le ${esc(formatDate(todayISO()))}</div></div>
+                <div style="max-width:640px">${svg}</div>
+                <table><thead><tr><th>Repère</th><th>Type</th><th class="ps-num">X</th><th class="ps-num">Y</th><th class="ps-num">Z</th><th class="ps-num">Écart prévu / relevé</th></tr></thead><tbody>${implantationTableRows(p, true).join('')}</tbody></table>
+                <p class="ps-sub">Système : ${esc(p.crs || 'non précisé')}</p>`);
+        }
+
+        // ---------- Suivi piézométrique ----------
+        // Niveau de calcul proposé : le plus haut niveau mesuré (relevés piézométriques et fin de forage)
+        function niveauCalcul(p) {
+            const rel = [
+                ...p.piezo.map(r => ({ prof: r.prof, src: `${r.ouvrage || 'relevé'} le ${formatDate(r.date)}`, ouvrage: r.ouvrage })),
+                ...p.sondages.filter(s => s.eau !== null).map(s => ({ prof: s.eau, src: `${s.name} en fin de forage`, ouvrage: s.name }))
+            ];
+            if (!rel.length) return null;
+            const m = rel.reduce((a, b) => (b.prof < a.prof ? b : a));
+            const s = p.sondages.find(x => x.name === m.ouvrage);
+            return { prof: m.prof, src: m.src, n: rel.length, cote: s && s.z !== null ? s.z - m.prof : null };
+        }
+
+        let piezoChart = null;
+        function renderPiezo(p) {
+            const box = $('detail-piezo');
+            const rel = [...p.piezo].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+            const nc = niveauCalcul(p);
+            const zOf = name => { const s = p.sondages.find(x => x.name === name); return s && s.z !== null ? s.z : null; };
+            if (piezoChart) { piezoChart.destroy(); piezoChart = null; }
+            box.innerHTML = `
+                ${nc ? `<div class="p-3 rounded-lg bg-sky-50 border border-sky-200 text-xs text-sky-900 flex flex-wrap items-center justify-between gap-2">
+                    <div><strong>Niveau de calcul proposé : ${fmtN(nc.prof)} m sous le terrain naturel${nc.cote !== null ? ` (cote ${fmtN(nc.cote)})` : ''}</strong>
+                    <span class="block text-[11px] text-sky-700 mt-0.5">Plus haut niveau mesuré (${esc(nc.src)}), sur ${nc.n} mesure(s). À ajuster par l'ingénieur selon la saison et les crues avant de l'utiliser dans les calculs.</span></div>
+                    <button type="button" onclick="useNiveauInGeoFond()" class="text-xs bg-white border border-sky-300 text-sky-800 px-3 py-1.5 rounded-lg hover:bg-sky-100 whitespace-nowrap">Utiliser dans GéoFond</button>
+                </div>` : `<p class="text-xs text-slate-400">Aucun niveau d'eau mesuré : ajoutez un relevé, ou le niveau en fin de forage dans la fiche d'un sondage.</p>`}
+                ${rel.length ? `<div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                    <div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-slate-50 text-slate-500 uppercase text-[10px]"><tr><th class="px-2 py-1.5 text-left">Date</th><th class="px-2 py-1.5 text-left">Ouvrage</th><th class="px-2 py-1.5 text-right">Profondeur</th><th class="px-2 py-1.5 text-right">Cote</th><th class="px-2 py-1.5 text-left">Observations</th><th></th></tr></thead>
+                    <tbody>${rel.map(r => { const z = zOf(r.ouvrage); return `<tr class="border-b border-slate-100"><td class="px-2 py-1.5 font-mono">${formatDate(r.date)}</td><td class="px-2 py-1.5 font-medium">${esc(r.ouvrage) || '-'}</td><td class="px-2 py-1.5 font-mono text-right">${fmtN(r.prof)} m</td><td class="px-2 py-1.5 font-mono text-right">${z !== null ? fmtN(z - r.prof) : '—'}</td><td class="px-2 py-1.5 text-slate-500">${esc(r.obs)}</td>${rowActions('openPiezoModal', 'deletePiezo', r.id)}</tr>`; }).join('')}</tbody></table></div>
+                    <div class="h-60"><canvas id="piezo-chart"></canvas></div>
+                </div>` : ''}`;
+            if (!rel.length || !window.Chart) return;
+            const ouvrages = [...new Set(rel.map(r => r.ouvrage || 'Relevé'))];
+            piezoChart = new Chart($('piezo-chart'), {
+                type: 'scatter',
+                data: {
+                    datasets: ouvrages.map((o, i) => ({
+                        label: o, showLine: true, borderColor: PF_COULEURS[i % PF_COULEURS.length], backgroundColor: PF_COULEURS[i % PF_COULEURS.length], tension: 0,
+                        data: rel.filter(r => (r.ouvrage || 'Relevé') === o && r.date).map(r => ({ x: gTime(r.date), y: r.prof })).sort((a, b) => a.x - b.x)
+                    }))
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, animation: false,
+                    plugins: { legend: { labels: { font: { size: 10 }, boxWidth: 10 } }, tooltip: { callbacks: { label: c => `${c.dataset.label} : ${fmtN(c.parsed.y)} m le ${formatDate(gISO(c.parsed.x))}` } } },
+                    scales: {
+                        x: { ticks: { font: { size: 9 }, maxTicksLimit: 6, callback: v => formatDate(gISO(v)) } },
+                        y: { reverse: true, title: { display: true, text: 'Profondeur (m)', font: { size: 10 } }, ticks: { font: { size: 9 } } }
+                    }
+                }
+            });
+        }
+
+        function openPiezoModal(id) {
+            const p = currentProject();
+            if (!p) return;
+            const r = id ? p.piezo.find(x => x.id === id) : null;
+            $('form-piezo').reset();
+            editing.piezo = r ? r.id : null;
+            setModalLabels('modal-piezo', r ? 'Modifier le relevé' : 'Relevé piézométrique', r ? 'Enregistrer' : 'Ajouter le relevé');
+            $('pz-ouvrages').innerHTML = [...new Set(p.sondages.map(s => s.name).filter(Boolean))].map(n => `<option value="${esc(n)}">`).join('');
+            $('pz-date').value = r ? r.date : todayISO();
+            $('pz-ouvrage').value = r ? r.ouvrage : '';
+            $('pz-prof').value = r ? r.prof : '';
+            $('pz-obs').value = r ? r.obs : '';
+            openModal('modal-piezo');
+        }
+        function handlePiezoSubmit(e) {
+            e.preventDefault();
+            const prof = numOrNull($('pz-prof').value);
+            if (prof === null || prof < 0) { showToast("Indiquez la profondeur de l'eau sous le terrain naturel", 'error'); return; }
+            closeModal('modal-piezo');
+            saveItem('piezo', 'piezo', { date: $('pz-date').value, ouvrage: $('pz-ouvrage').value.trim(), prof, obs: $('pz-obs').value.trim() }, "Relevé piézométrique ajouté", "Relevé mis à jour");
+        }
+        function deletePiezo(id) { removeItem('piezo', id, "Relevé supprimé"); }
+
+        function useNiveauInGeoFond() {
+            const p = currentProject();
+            if (!p || !niveauCalcul(p)) return;
+            navigate('geofond');
+            const sel = $('gf-project');
+            if (sel.value !== p.id) { sel.value = p.id; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+            gfAppliquerNiveauProjet();
+        }
+        function gfMajNiveauProjet() {
+            const btn = $('gf-zw-projet');
+            if (!btn) return;
+            const p = appData.projects.find(x => x.id === gf.projectId);
+            const nc = p && niveauCalcul(p);
+            btn.classList.toggle('hidden', !nc);
+            if (nc) { btn.textContent = `Niveau proposé : ${fmtN(nc.prof)} m`; btn.title = `Plus haut niveau mesuré sur l'affaire ${p.code} (${nc.src})`; }
+        }
+        function gfAppliquerNiveauProjet() {
+            const p = appData.projects.find(x => x.id === gf.projectId);
+            const nc = p && niveauCalcul(p);
+            if (!nc) return;
+            $('gf-zw').value = String(nc.prof).replace('.', ',');
+            $('gf-zw').dispatchEvent(new Event('input', { bubbles: true }));
+            gfCompute();
+            showToast(`Nappe à ${fmtN(nc.prof)} m reprise du suivi de l'affaire : à vérifier selon la saison`);
+        }
+
+        // ---------- Sondage : saisie de la coupe et des SPT ----------
+        function addPasseRow(x) {
+            const inp = 'w-full p-1.5 border rounded outline-none focus:ring-2 focus:ring-geo-500';
+            const tbody = $('s-passes');
+            const prev = [...tbody.querySelectorAll('.lp-a')].pop();
+            const de = x ? (x.de ?? '') : (prev ? prev.value : (tbody.children.length ? '' : 0));
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td class="pr-1 py-0.5"><input type="number" step="0.01" min="0" class="lp-de ${inp}" value="${esc(de)}"></td>
+                <td class="pr-1 py-0.5"><input type="number" step="0.01" min="0" class="lp-a ${inp}" value="${x ? esc(x.a) : ''}"></td>
+                <td class="pr-1 py-0.5"><select class="lp-sol ${inp}">${SOLS.map(s => `<option ${x && x.sol === s.k ? 'selected' : ''}>${esc(s.k)}</option>`).join('')}</select></td>
+                <td class="pr-1 py-0.5"><input type="text" class="lp-desc ${inp}" value="${x ? esc(x.desc) : ''}" placeholder="ex : argile brune plastique, traces d'oxydation"></td>
+                <td class="py-0.5 text-right"><button type="button" title="Retirer" onclick="this.closest('tr').remove()" class="text-slate-300 hover:text-rose-500 p-1">✕</button></td>`;
+            tbody.appendChild(tr);
+        }
+        function addSptRow(x) {
+            const inp = 'w-full p-1.5 border rounded outline-none focus:ring-2 focus:ring-geo-500';
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td class="pr-1 py-0.5"><input type="number" step="0.01" min="0" class="spt-z ${inp}" value="${x ? esc(x.z) : ''}"></td>
+                <td class="pr-1 py-0.5"><input type="number" step="1" min="0" class="spt-n ${inp}" value="${x ? esc(x.n) : ''}"></td>
+                <td class="pr-1 py-0.5 text-center"><input type="checkbox" class="spt-r" ${x && x.refus ? 'checked' : ''}></td>
+                <td class="py-0.5 text-right"><button type="button" title="Retirer" onclick="this.closest('tr').remove()" class="text-slate-300 hover:text-rose-500 p-1">✕</button></td>`;
+            $('s-spt').appendChild(tr);
+        }
+        // Reprend les valeurs N écrites dans les observations (« N = 8 à 3,0 m ; 14 à 4,5 m »)
+        function sptFromObs() {
+            const txt = $('s-obs').value;
+            const re = /(\d+)\s*(?:coups\s*)?(?:à|a|@)\s*(\d+(?:[.,]\d+)?)\s*m/gi;
+            let m, n = 0;
+            const deja = new Set([...document.querySelectorAll('#s-spt .spt-z')].map(i => Number(i.value)));
+            while ((m = re.exec(txt))) {
+                const z = Number(m[2].replace(',', '.'));
+                if (deja.has(z)) continue;
+                addSptRow({ z, n: Number(m[1]), refus: false });
+                deja.add(z); n++;
+            }
+            showToast(n ? `${n} valeur(s) SPT reprise(s) des observations` : "Aucune valeur « N à z m » trouvée dans les observations", n ? 'success' : 'error');
+        }
+        function sondageFormRows() {
+            const passes = [...document.querySelectorAll('#s-passes tr')].map(tr => ({
+                de: numOrNull(tr.querySelector('.lp-de').value), a: numOrNull(tr.querySelector('.lp-a').value),
+                sol: tr.querySelector('.lp-sol').value, desc: tr.querySelector('.lp-desc').value.trim()
+            })).filter(x => x.a !== null || x.desc);
+            const spt = [...document.querySelectorAll('#s-spt tr')].map(tr => ({
+                z: numOrNull(tr.querySelector('.spt-z').value), n: numOrNull(tr.querySelector('.spt-n').value), refus: tr.querySelector('.spt-r').checked
+            })).filter(x => x.z !== null || x.n !== null);
+            for (const x of passes) {
+                if (x.a === null) return { err: `Passe « ${x.sol} » : indiquez la profondeur de fin` };
+                if (x.de === null) x.de = 0;
+                if (x.a <= x.de) return { err: `Passe « ${x.sol} » : la fin (${fmtN(x.a)} m) doit être plus profonde que le début (${fmtN(x.de)} m)` };
+            }
+            for (const x of spt) if (x.z === null || x.n === null) return { err: 'Essai SPT incomplet : indiquez la profondeur et le nombre de coups N' };
+            passes.sort((a, b) => a.de - b.de);
+            spt.sort((a, b) => a.z - b.z);
+            return { passes, spt };
+        }
+
+        // ---------- Contrôle des essais de laboratoire et étalonnage du matériel ----------
+        const LABO_ETATS = ['Saisi', 'Vérifié', 'Validé'];
+        function etalonnageEtat(r, dateRef) {
+            if (!r || !r.etalonnage) return null;
+            if (r.etalonnage < (dateRef || todayISO())) return { ok: false, txt: `étalonnage expiré le ${formatDate(r.etalonnage)}` };
+            const j = diffDays(r.etalonnage, todayISO());
+            return { ok: true, bientot: j <= 30, txt: `étalonnage valable jusqu'au ${formatDate(r.etalonnage)}` };
+        }
+        function laboEtalInfo() {
+            const r = appData.resources.find(x => x.id === $('l-materiel').value);
+            const el = $('l-etal-info');
+            const et = etalonnageEtat(r, $('l-date').value || todayISO());
+            el.textContent = !r ? '' : et ? et.txt.charAt(0).toUpperCase() + et.txt.slice(1) : "Date d'étalonnage non renseignée dans la fiche du matériel";
+            el.className = `text-[10px] mt-1 ${!et ? 'text-slate-500' : !et.ok ? 'text-rose-600 font-semibold' : et.bientot ? 'text-amber-600' : 'text-emerald-700'}`;
+        }
+        function verifBadge(l) {
+            const cls = { 'Saisi': 'bg-slate-100 text-slate-600', 'Vérifié': 'bg-sky-100 text-sky-800', 'Validé': 'bg-emerald-100 text-emerald-800' }[l.etat] || 'bg-slate-100 text-slate-600';
+            const tip = [l.verifPar && l.etat !== 'Saisi' && `Vérifié par ${l.verifPar}${l.verifLe ? ' le ' + formatDate(l.verifLe) : ''}`,
+                l.validPar && l.etat === 'Validé' && `validé par ${l.validPar}${l.validLe ? ' le ' + formatDate(l.validLe) : ''}`].filter(Boolean).join(', ');
+            const mat = l.materiel && appData.resources.find(r => r.id === l.materiel);
+            const et = etalonnageEtat(mat, l.date || todayISO());
+            return `<span title="${esc(tip || 'Ni vérifié ni validé')}" class="ml-1 px-2 py-0.5 rounded text-[10px] font-medium ${cls}">${esc(l.etat)}</span>`
+                + (et && !et.ok ? `<span title="${esc(`${mat.name} : ${et.txt}`)}" class="inline-flex align-middle ml-1 text-rose-600"><i data-lucide="triangle-alert" class="w-3.5 h-3.5"></i></span>` : '');
+        }
+        function controleTexte(l) {
+            if (l.etat === 'Validé') return `Validé par ${l.validPar}${l.validLe ? ' le ' + formatDate(l.validLe) : ''}`;
+            if (l.etat === 'Vérifié') return `Vérifié par ${l.verifPar}`;
+            return 'Non vérifié';
+        }
+
+        function alertesLot3() {
+            const out = [];
+            const today = todayISO();
+            appData.projects.forEach(p => {
+                if (p.status === 'Clôturé') return;
+                const ref = `${p.code} - ${p.title}`;
+                const hors = p.labo.filter(l => {
+                    const r = l.materiel && appData.resources.find(x => x.id === l.materiel);
+                    const et = etalonnageEtat(r, l.date || today);
+                    return et && !et.ok;
+                });
+                if (hors.length) out.push({ title: 'Essai réalisé avec un matériel hors étalonnage', desc: `${hors.map(l => l.sample).join(', ')} : le matériel n'était plus étalonné à la date de l'essai. Résultats à reprendre ou à justifier.`, ref, icon: 'shield-alert', color: 'rose', projectId: p.id, tab: 'technical' });
+                const loin = p.sondages.filter(s => { const d = ecartImplantation(s); return d !== null && d > 2; });
+                if (loin.length) out.push({ title: 'Sondages décalés de leur implantation', desc: `${loin.map(s => `${s.name} (${fmtN(ecartImplantation(s), 1)} m)`).join(', ')} : écart de plus de 2 m avec l'implantation prévue, à justifier dans le rapport.`, ref, icon: 'map-pin', color: 'amber', projectId: p.id, tab: 'technical' });
+            });
+            appData.resources.forEach(r => {
+                const et = etalonnageEtat(r, today);
+                if (!et || (et.ok && !et.bientot)) return;
+                out.push({ title: et.ok ? `Étalonnage à renouveler : ${r.name}` : `Étalonnage expiré : ${r.name}`, desc: `${r.name} (${r.role || r.type}) : ${et.txt}.`, ref: 'Ressources', icon: 'calendar-clock', color: et.ok ? 'amber' : 'rose', projectId: null, view: 'resources' });
+            });
+            return out;
+        }
+        const alertAction = a => a.projectId ? `openProjectDetail('${a.projectId}', '${a.tab}')` : `navigate('${a.view || 'resources'}')`;
 
         // =====================================================================
         // TERRAIN : TYPES DE SONDAGE, PROGRAMME GÉNÉRAL, HORAIRES DE TRAVAIL, PHOTOS D'ÉCHANTILLONS
@@ -5894,6 +6556,9 @@
             { key: 'programme', label: "Programme général et sondages restants", hint: "Prévu, exécuté, restant par type" },
             { key: 'jalons',    label: "Jalons et planning" },
             { key: 'sondages',  label: "Sondages in-situ",                  hint: "Avec observations (valeurs SPT…)" },
+            { key: 'implantation', label: "Implantation des sondages",      hint: "Plan et coordonnées" },
+            { key: 'logs',      label: "Logs de sondage",                   hint: "Coupe, eau, SPT, pressiomètre" },
+            { key: 'piezo',     label: "Suivi piézométrique",               hint: "Relevés et niveau proposé" },
             { key: 'horaires',  label: "Horaires de travail",               hint: "Journal de chantier, heures, mètres forés" },
             { key: 'labo',      label: "Essais de laboratoire" },
             { key: 'photos',    label: "Photos d'échantillons",             hint: "Celles marquées « Inclure dans les rapports »" },
@@ -5904,7 +6569,7 @@
             { key: 'rentabilite', label: "Dépenses et marge",               hint: "Coûts engagés, marge brute", internal: true }
         ];
         const REPORT_PRESETS = {
-            client:  ['synthese', 'note', 'programme', 'jalons', 'sondages', 'horaires', 'labo', 'photos', 'sol', 'documents'],
+            client:  ['synthese', 'note', 'programme', 'jalons', 'sondages', 'implantation', 'logs', 'piezo', 'horaires', 'labo', 'photos', 'sol', 'documents'],
             interne: REPORT_SECTIONS.map(s => s.key)
         };
         const REPORT_TITLES = { client: "Rapport d'avancement", interne: "Fiche affaire" };
@@ -6011,6 +6676,30 @@
                     'Aucun sondage programmé.')}`);
             }
 
+            if (has('implantation')) {
+                const svg = implantationSVG(p);
+                parts.push(`
+                <h2>Implantation des sondages</h2>
+                ${svg ? `<div style="max-width:600px;break-inside:avoid">${svg}</div>
+                ${table(['Repère', 'Type', '>X', '>Y', '>Z', '>Écart prévu / relevé'], implantationTableRows(p, true), '')}
+                <p class="ps-sub">Système de coordonnées : ${esc(p.crs || 'non précisé')}</p>` : '<p class="ps-empty">Aucune coordonnée relevée.</p>'}`);
+            }
+
+            if (has('logs')) {
+                const avec = p.sondages.filter(sondageHasLog);
+                parts.push(`
+                <h2>Logs de sondage (${avec.length})</h2>
+                ${avec.length ? avec.map(s => `<div style="break-inside:avoid;page-break-inside:avoid;margin-bottom:10px">${sondageLogSVG(p, s)}</div>`).join('') : '<p class="ps-empty">Aucune coupe ni essai saisi.</p>'}`);
+            }
+
+            if (has('piezo')) {
+                const nc = niveauCalcul(p);
+                parts.push(`
+                <h2>Suivi piézométrique (${p.piezo.length} relevé${p.piezo.length > 1 ? 's' : ''})</h2>
+                ${nc ? `<p style="margin:0 0 6px"><strong>Plus haut niveau mesuré :</strong> ${fmtN(nc.prof)} m sous le terrain naturel (${esc(nc.src)}). Niveau à confirmer par l'ingénieur selon la saison.</p>` : ''}
+                ${table(['Date', 'Ouvrage', '>Profondeur', 'Observations'], [...p.piezo].sort((a, b) => (a.date || '').localeCompare(b.date || '')).map(r => `<tr><td>${formatDate(r.date)}</td><td>${esc(r.ouvrage) || '-'}</td><td class="ps-num">${fmtN(r.prof)} m</td><td>${esc(r.obs)}</td></tr>`), 'Aucun relevé piézométrique.')}`);
+            }
+
             if (has('horaires')) {
                 const js = journalStats(p);
                 parts.push(`
@@ -6029,8 +6718,8 @@
             if (has('labo')) {
                 parts.push(`
                 <h2>Essais de laboratoire (${p.labo.length})</h2>
-                ${table(['Échantillon', 'Essai', 'Sondage', 'Date résultat', 'Paramètres clés', 'Statut'], p.labo.map(l => `
-                    <tr><td>${esc(l.sample)}</td><td>${esc(l.type)}</td><td>${esc(l.sondage) || '-'}</td><td>${formatDate(l.date)}</td><td>${esc(l.params) || '-'}</td><td>${esc(l.status)}</td></tr>`),
+                ${table(['Échantillon', 'Essai', 'Sondage', 'Date résultat', 'Paramètres clés', 'Statut', 'Contrôle'], p.labo.map(l => `
+                    <tr><td>${esc(l.sample)}</td><td>${esc(l.type)}</td><td>${esc(l.sondage) || '-'}</td><td>${formatDate(l.date)}</td><td>${esc(l.params) || '-'}</td><td>${esc(l.status)}</td><td>${esc(controleTexte(l))}</td></tr>`),
                     'Aucun essai de laboratoire.')}`);
             }
 
@@ -6760,6 +7449,7 @@
                 gf.docId = null;
                 gfFillSondages('');
                 gfEditingBanner();
+                gfMajNiveauProjet();
             });
             gfReset(true);
         }
@@ -6768,6 +7458,7 @@
             gfEnsureInit();
             if (!gf.ready) return;
             gfFillProjects();
+            gfMajNiveauProjet();
             gfInitChart();
             gfCompute();
             icons();
