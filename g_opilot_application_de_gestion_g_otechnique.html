@@ -1911,7 +1911,7 @@
 
     <!-- MODAL: PROGRAMME GÉNÉRAL -->
     <div id="modal-programme" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden">
-        <div class="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl overflow-y-auto max-h-[92vh] custom-scrollbar">
+        <div class="bg-white rounded-2xl max-w-5xl w-full p-6 shadow-2xl overflow-y-auto max-h-[92vh] custom-scrollbar">
             <div class="flex items-center justify-between border-b pb-3 mb-4">
                 <h3 class="font-bold text-slate-800 text-sm">Programme général de reconnaissance</h3>
                 <button type="button" onclick="closeModal('modal-programme')" class="text-slate-400 hover:text-slate-600">
@@ -1939,6 +1939,8 @@
                                     <th class="px-2 py-1.5">Type de sondage</th>
                                     <th class="px-2 py-1.5 w-20">Nombre</th>
                                     <th class="px-2 py-1.5 w-28">Prof. unitaire (m)</th>
+                                    <th class="px-2 py-1.5 w-32">Début prévu</th>
+                                    <th class="px-2 py-1.5 w-32">Fin prévue</th>
                                     <th class="px-2 py-1.5">Observations</th>
                                     <th class="px-2 py-1.5 w-8"></th>
                                 </tr>
@@ -1946,7 +1948,7 @@
                             <tbody id="pg-lines"></tbody>
                         </table>
                     </div>
-                    <p class="text-[11px] text-slate-500 mt-1.5">Les sondages restants sont calculés en comparant ce programme aux sondages saisis du même type.</p>
+                    <p class="text-[11px] text-slate-500 mt-1.5">Les sondages restants sont calculés en comparant ce programme aux sondages saisis du même type. Les dates prévues alimentent le diagramme de Gantt (prévu / réalisé / estimation).</p>
                 </div>
                 <div class="flex justify-end gap-2 pt-3 border-t">
                     <button type="button" onclick="closeModal('modal-programme')" class="px-4 py-2 border rounded-lg">Annuler</button>
@@ -2544,7 +2546,9 @@
                                 id: id(l.id, 'pl'), type: str(l.type),
                                 nombre: Math.max(0, Math.round(num(l.nombre))),
                                 profondeur: Math.max(0, num(l.profondeur)),
-                                obs: str(l.obs)
+                                obs: str(l.obs),
+                                // Dates prévues au planning (diagramme de Gantt)
+                                debut: date(l.debut), fin: date(l.fin)
                             })).filter(l => l.type)
                         };
                     })(),
@@ -3231,6 +3235,7 @@
                     <div class="w-full bg-slate-200 h-3 rounded-full overflow-hidden mt-1 relative">
                         <div class="bg-gradient-to-r from-geo-500 to-emerald-500 h-3 rounded-full" style="width: ${p.progress}%"></div>
                     </div>
+                    ${p.programme.lignes.length ? `<div class="mt-3 p-2 bg-white rounded-lg border border-slate-200">${programmeGantt(p, { compact: true })}</div>` : ''}
 
                     <div class="flex flex-wrap gap-2 mt-3 pt-2 border-t border-slate-200/60">
                         ${p.milestones.map(m => {
@@ -4191,6 +4196,154 @@
             };
         }
 
+        // ---------- Diagramme de Gantt du programme : prévu, réalisé, estimation, jalons, journées ----------
+        const G_DAY = 86400000;
+        const gTime = iso => { const [y, m, d] = iso.split('-').map(Number); return Date.UTC(y, m - 1, d); };
+        const gISO = t => new Date(t).toISOString().slice(0, 10);
+        const G_COL = { prevu: '#e2e8f0', prevuBord: '#94a3b8', fini: '#10b981', cours: '#f59e0b', retard: '#e11d48', estim: '#f59e0b', jour: '#1e4b7a', ajd: '#e11d48', ech: '#334155' };
+
+        // Une ligne par type de sondage du programme
+        function programmeGanttData(p) {
+            const st = programmeStatus(p);
+            const today = todayISO();
+            const rows = st.rows.map(r => {
+                const ls = p.programme.lignes.filter(l => l.type === r.type);
+                const debs = ls.map(l => l.debut).filter(Boolean).sort();
+                const fins = ls.map(l => l.fin).filter(Boolean).sort();
+                const deb = debs[0] || '', fin = fins[fins.length - 1] || '';
+                const ss = p.sondages.filter(s => s.type === r.type);
+                const dates = ss.map(s => s.date).filter(Boolean).sort();
+                const rDeb = dates[0] || '';
+                let rFin = dates[dates.length - 1] || '';
+                if (rDeb && ss.some(s => s.state === 'En cours') && today > rFin) rFin = today;
+                // Estimation au rythme du chantier (mètres forés par journée du journal)
+                let estFin = '';
+                if (r.resteM > 0 && st.cadence > 0) {
+                    const depart = rFin && rFin > today ? rFin : today;
+                    estFin = gISO(gTime(depart) + Math.max(0, Math.ceil(r.resteM / st.cadence) - 1) * G_DAY);
+                }
+                const done = r.nombre > 0 && r.resteNb === 0;
+                const late = !done && !!fin && fin < today;
+                const risque = !done && !late && !!fin && !!estFin && estFin > fin;
+                const pct = r.metres > 0 ? Math.min(100, Math.round(r.mReal / r.metres * 100))
+                    : (r.nombre ? Math.round(Math.min(r.faits, r.nombre) / r.nombre * 100) : 0);
+                const etat = done ? 'Terminé' : late ? 'En retard' : risque ? 'Risque de retard' : (rDeb || r.faits || r.enCours) ? 'En cours' : (deb && deb < today ? 'Démarrage en retard' : 'À démarrer');
+                return { ...r, deb, fin, rDeb, rFin, estFin, done, late: late || etat === 'Démarrage en retard', risque, pct, etat };
+            });
+            return { st, rows, today };
+        }
+
+        // Graduations : semaines (lundis) sur une courte période, sinon mois
+        function ganttTicks(t0, t1) {
+            const out = [];
+            const days = (t1 - t0) / G_DAY;
+            if (days <= 75) {
+                let t = t0;
+                while (new Date(t).getUTCDay() !== 1) t += G_DAY;
+                for (; t <= t1; t += 7 * G_DAY) out.push({ t, label: new Date(t).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', timeZone: 'UTC' }) });
+            } else {
+                const d = new Date(t0);
+                let y = d.getUTCFullYear(), m = d.getUTCMonth() + 1;
+                for (;;) {
+                    if (m > 11) { m = 0; y++; }
+                    const t = Date.UTC(y, m, 1);
+                    if (t > t1) break;
+                    out.push({ t, label: new Date(t).toLocaleDateString('fr-FR', { month: 'short', year: days > 300 ? '2-digit' : undefined, timeZone: 'UTC' }) });
+                    m++;
+                }
+            }
+            return out;
+        }
+
+        // opts.compact : version courte (planning global) ; opts.print : rapport imprimé (couleurs en ligne, pas de Tailwind)
+        function programmeGantt(p, opts = {}) {
+            const compact = !!opts.compact;
+            const { st, rows, today } = programmeGanttData(p);
+            if (!rows.length) return '';
+            const pts = [];
+            rows.forEach(r => [r.deb, r.fin, r.rDeb, r.rFin, r.estFin].forEach(d => { if (d) pts.push(d); }));
+            if (!rows.some(r => r.deb || r.fin || r.rDeb)) {
+                return `<p style="font-size:11px;color:#64748b;font-style:italic;margin:6px 0">Diagramme de Gantt : indiquez les dates prévues dans le programme (début / fin de chaque ligne) ou les dates de réalisation des sondages.</p>`;
+            }
+            const ms = compact ? [] : p.milestones.filter(m => m.date);
+            const jr = compact ? [] : p.journal.filter(j => j.date);
+            ms.forEach(m => pts.push(m.date));
+            jr.forEach(j => pts.push(j.date));
+            if (p.deadline) pts.push(p.deadline);
+            pts.push(today);
+            pts.sort();
+            const t0 = gTime(pts[0]) - 2 * G_DAY;
+            const t1 = gTime(pts[pts.length - 1]) + 3 * G_DAY;
+            const span = t1 - t0;
+            const X = iso => ((gTime(iso) - t0) / span * 100);
+            const W = (a, b) => Math.max(0.5, (gTime(b) + G_DAY - gTime(a)) / span * 100);
+            const ticks = ganttTicks(t0, t1);
+            const H = compact ? 30 : 36;
+            const lab = compact ? 150 : 210;
+            const fs = compact ? 9 : 10;
+            const fond = ticks.map(t => `<span style="position:absolute;top:0;bottom:0;left:${((t.t - t0) / span * 100).toFixed(3)}%;border-left:1px solid #eef2f7"></span>`).join('')
+                + `<span title="Aujourd'hui ${formatDate(today)}" style="position:absolute;top:0;bottom:0;left:${X(today).toFixed(3)}%;border-left:2px solid ${G_COL.ajd};opacity:.75"></span>`
+                + (p.deadline ? `<span title="Échéance ${formatDate(p.deadline)}" style="position:absolute;top:0;bottom:0;left:${(X(p.deadline) + W(p.deadline, p.deadline)).toFixed(3)}%;border-left:2px dashed ${G_COL.ech}"></span>` : '');
+            const bar = (a, b, style, title) => `<span title="${esc(title)}" style="position:absolute;left:${X(a).toFixed(3)}%;width:${W(a, b).toFixed(3)}%;${style}"></span>`;
+            const cell = (inner, extra = '') => `<div style="position:relative;height:${H}px;border-top:1px solid #e2e8f0;overflow:hidden;${extra}">${fond}${inner}</div>`;
+            const label = (html) => `<div style="height:${H}px;border-top:1px solid #e2e8f0;padding:0 8px 0 0;display:flex;flex-direction:column;justify-content:center;overflow:hidden;white-space:nowrap">${html}</div>`;
+            const couleur = r => r.done ? G_COL.fini : (r.late || r.risque) ? G_COL.retard : G_COL.cours;
+
+            const lignes = [];
+            rows.forEach(r => {
+                const c = couleur(r);
+                let inner = '';
+                const hp = compact ? 8 : 10;
+                if (r.deb && r.fin) inner += bar(r.deb, r.fin, `top:${compact ? 4 : 5}px;height:${hp}px;background:${G_COL.prevu};border:1px solid ${G_COL.prevuBord};border-radius:3px;box-sizing:border-box`, `${r.type} — prévu du ${formatDate(r.deb)} au ${formatDate(r.fin)}`);
+                else if (r.deb || r.fin) { const d = r.deb || r.fin; inner += bar(d, d, `top:${compact ? 4 : 5}px;height:${hp}px;background:${G_COL.prevuBord};border-radius:2px`, `${r.type} — ${r.deb ? 'début' : 'fin'} prévu(e) le ${formatDate(d)}`); }
+                const yR = compact ? 16 : 19;
+                if (r.rDeb) inner += bar(r.rDeb, r.rFin || r.rDeb, `top:${yR}px;height:${hp}px;background:${c};border-radius:3px`, `${r.type} — réalisé du ${formatDate(r.rDeb)} au ${formatDate(r.rFin || r.rDeb)} : ${Math.min(r.faits, r.nombre)} / ${r.nombre} sondage(s), ${fmtM(r.mReal)} / ${fmtM(r.metres)}`);
+                if (r.estFin) {
+                    const dep = r.rFin && r.rFin > today ? gISO(gTime(r.rFin) + G_DAY) : today;
+                    if (r.estFin >= dep) inner += bar(dep, r.estFin, `top:${yR}px;height:${hp}px;border:1.5px dashed ${r.risque || r.late ? G_COL.retard : G_COL.estim};border-radius:3px;box-sizing:border-box;background:repeating-linear-gradient(45deg,transparent 0 3px,rgba(245,158,11,.18) 3px 6px)`, `${r.type} — estimation au rythme actuel : fin vers le ${formatDate(r.estFin)} (reste ${fmtM(r.resteM)})`);
+                }
+                lignes.push(label(`<span style="font-weight:600;color:#1e293b;font-size:${fs + 1}px;overflow:hidden;text-overflow:ellipsis">${esc(r.type)}</span>`
+                    + `<span style="color:#64748b;font-size:${fs}px">${Math.min(r.faits, r.nombre)}/${r.nombre} · ${fmtM(r.mReal)} / ${fmtM(r.metres)} · <strong style="color:${c}">${r.pct} %</strong>${compact ? '' : ` · ${esc(r.etat)}`}</span>`));
+                lignes.push(cell(inner));
+            });
+
+            if (ms.length) {
+                const inner = ms.map(m => {
+                    const late = !m.done && m.date < today;
+                    const c = m.done ? G_COL.fini : late ? G_COL.retard : G_COL.cours;
+                    return `<span title="${esc(`${m.title} — ${formatDate(m.date)}${m.done ? ' (atteint)' : late ? ' (en retard)' : ''}`)}" style="position:absolute;top:${H / 2 - 5}px;left:calc(${(X(m.date) + W(m.date, m.date) / 2).toFixed(3)}% - 5px);width:10px;height:10px;background:${c};transform:rotate(45deg);border:1px solid #fff"></span>`;
+                }).join('');
+                lignes.push(label(`<span style="font-weight:600;color:#1e293b;font-size:${fs + 1}px">Jalons</span><span style="color:#64748b;font-size:${fs}px">${ms.filter(m => m.done).length} / ${ms.length} atteint(s)</span>`));
+                lignes.push(cell(inner));
+            }
+            if (jr.length) {
+                const maxM = Math.max(1, ...jr.map(j => j.metres || 0));
+                const parJour = new Map();
+                jr.forEach(j => parJour.set(j.date, (parJour.get(j.date) || 0) + (j.metres || 0)));
+                const inner = [...parJour.entries()].map(([d, m]) => {
+                    const h = Math.max(3, Math.round((H - 8) * Math.min(1, m / maxM)));
+                    return `<span title="${esc(`${formatDate(d)} : ${m ? fmtM(m) + ' forés' : 'journée sans métrage'}`)}" style="position:absolute;bottom:3px;left:${X(d).toFixed(3)}%;width:${Math.max(0.35, W(d, d) * 0.8).toFixed(3)}%;height:${h}px;background:${m ? G_COL.jour : '#94a3b8'};border-radius:1px"></span>`;
+                }).join('');
+                const js = journalStats(p);
+                lignes.push(label(`<span style="font-weight:600;color:#1e293b;font-size:${fs + 1}px">Journées travaillées</span><span style="color:#64748b;font-size:${fs}px">${js.jours} j · ${fmtM(js.metres)}${st.cadence ? ` · ${fmtM(st.cadence)}/j` : ''}</span>`));
+                lignes.push(cell(inner));
+            }
+
+            const entete = `<div></div><div style="position:relative;height:16px;overflow:hidden">${ticks.filter(t => { const x = (t.t - t0) / span * 100; return x > 2.5 && x < 96; }).map(t => `<span style="position:absolute;left:${((t.t - t0) / span * 100).toFixed(3)}%;transform:translateX(-50%);font-size:${fs}px;color:#64748b;white-space:nowrap">${esc(t.label)}</span>`).join('')}</div>`;
+            const pastille = (style, txt) => `<span style="display:inline-flex;align-items:center;gap:4px;margin-right:12px"><span style="display:inline-block;width:14px;height:7px;${style}"></span>${txt}</span>`;
+            const legende = compact ? '' : `<div style="margin-top:6px;font-size:${fs}px;color:#475569">`
+                + pastille(`background:${G_COL.prevu};border:1px solid ${G_COL.prevuBord};border-radius:2px`, 'Prévu')
+                + pastille(`background:${G_COL.fini};border-radius:2px`, 'Réalisé (terminé)')
+                + pastille(`background:${G_COL.cours};border-radius:2px`, 'Réalisé (en cours)')
+                + pastille(`background:${G_COL.retard};border-radius:2px`, 'En retard')
+                + pastille(`border:1.5px dashed ${G_COL.estim};border-radius:2px`, 'Estimation au rythme actuel')
+                + pastille(`border-left:2px solid ${G_COL.ajd};width:0`, "Aujourd'hui")
+                + (p.deadline ? pastille(`border-left:2px dashed ${G_COL.ech};width:0`, `Échéance (${formatDate(p.deadline)})`) : '')
+                + `</div>`;
+            const minW = compact ? 520 : 680;
+            return `<div class="gantt-prog" style="overflow-x:auto"><div style="min-width:${minW}px;display:grid;grid-template-columns:${lab}px 1fr;border-bottom:1px solid #e2e8f0">${entete}${lignes.join('')}</div>${legende}</div>`;
+        }
+
         function renderProgramme(p) {
             const box = $('detail-programme');
             const pg = p.programme;
@@ -4209,6 +4362,13 @@
                     <div class="bg-slate-50 p-3 rounded-lg border border-slate-100"><span class="text-slate-500 block text-[11px]">Sondages exécutés</span><span class="font-bold text-slate-800 text-base">${st.tot.faits} / ${st.tot.nombre}</span></div>
                     <div class="bg-amber-50 p-3 rounded-lg border border-amber-100"><span class="text-amber-700 block text-[11px]">Sondages restants</span><span class="font-bold text-amber-800 text-base">${st.tot.resteNb}</span> <span class="text-amber-700">· ${fmtM(st.tot.resteM)}</span></div>
                     <div class="bg-slate-50 p-3 rounded-lg border border-slate-100"><span class="text-slate-500 block text-[11px]">Estimation</span><span class="font-semibold text-slate-800">${st.joursRestants ? `≈ ${st.joursRestants} jour(s) de forage` : (st.tot.resteM > 0 ? 'Saisir les mètres forés dans les horaires' : 'Programme réalisé')}</span>${st.cadence ? `<span class="block text-[10px] text-slate-500">cadence ${fmtM(st.cadence)} / jour</span>` : ''}</div>
+                </div>
+                <div class="mb-4 p-3 rounded-lg border border-slate-200 bg-white">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <p class="text-xs font-semibold text-slate-700 flex items-center gap-1.5"><i data-lucide="gantt-chart" class="w-3.5 h-3.5 text-geo-500"></i> Diagramme de Gantt du programme</p>
+                        <button type="button" onclick="openProgrammeModal()" class="text-[11px] text-geo-600 hover:underline">Dates prévues…</button>
+                    </div>
+                    ${programmeGantt(p)}
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs">
@@ -4242,6 +4402,8 @@
                 <td class="px-1 py-1"><select class="pl-type ${inp}">${SONDAGE_TYPES.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('')}</select></td>
                 <td class="px-1 py-1"><input type="number" min="0" step="1" class="pl-nombre ${inp}" value="${l ? l.nombre : 1}"></td>
                 <td class="px-1 py-1"><input type="number" min="0" step="0.5" class="pl-prof ${inp}" value="${l ? l.profondeur : ''}" placeholder="15"></td>
+                <td class="px-1 py-1"><input type="date" class="pl-debut ${inp}" value="${l ? l.debut : ''}"></td>
+                <td class="px-1 py-1"><input type="date" class="pl-fin ${inp}" value="${l ? l.fin : ''}"></td>
                 <td class="px-1 py-1"><input type="text" class="pl-obs ${inp}" value="${l ? esc(l.obs) : ''}" placeholder="ex : SPT tous les 1,5 m"></td>
                 <td class="px-1 py-1 text-center"><button type="button" title="Retirer la ligne" class="text-slate-400 hover:text-rose-600 p-1" onclick="this.closest('tr').remove()"><i data-lucide="x" class="w-4 h-4"></i></button></td>`;
             if (l) setSelectValue(tr.querySelector('.pl-type'), l.type);
@@ -4274,8 +4436,12 @@
                 type: tr.querySelector('.pl-type').value,
                 nombre: Math.max(0, Math.round(Number(tr.querySelector('.pl-nombre').value) || 0)),
                 profondeur: Math.max(0, Number(tr.querySelector('.pl-prof').value) || 0),
-                obs: tr.querySelector('.pl-obs').value.trim()
+                obs: tr.querySelector('.pl-obs').value.trim(),
+                debut: tr.querySelector('.pl-debut').value,
+                fin: tr.querySelector('.pl-fin').value
             })).filter(l => l.type && l.nombre > 0);
+            const mauvais = lignes.find(l => l.debut && l.fin && l.fin < l.debut);
+            if (mauvais) { showToast(`${mauvais.type} : la fin prévue est avant le début`, 'error'); return; }
             p.programme = { desc: $('pg-desc').value.trim(), horaires: $('pg-horaires').value.trim(), lignes };
             closeModal('modal-programme');
             commit(p);
@@ -5142,6 +5308,7 @@
                     ...st.rows.map(r => `<tr><td>${esc(r.type)}${r.obs.length ? `<div class="ps-sub">${esc(r.obs.join(' · '))}</div>` : ''}</td><td class="ps-num">${r.nombre}</td><td class="ps-num">${r.faits}</td><td class="ps-num">${r.resteNb ? `<strong>${r.resteNb}</strong>` : '<span class="ps-ok">0</span>'}</td><td class="ps-num">${fmtM(r.metres)}</td><td class="ps-num">${fmtM(r.mReal)}</td><td class="ps-num">${fmtM(r.resteM)}</td></tr>`),
                     `<tr class="ps-tot"><td>Total</td><td class="ps-num">${st.tot.nombre}</td><td class="ps-num">${st.tot.faits}</td><td class="ps-num">${st.tot.resteNb}</td><td class="ps-num">${fmtM(st.tot.metres)}</td><td class="ps-num">${fmtM(st.tot.mReal)}</td><td class="ps-num">${fmtM(st.tot.resteM)}</td></tr>`
                 ], '')}
+                <div style="margin-top:8px;break-inside:avoid">${programmeGantt(p, { print: true })}</div>
                 ${st.aFaire.length ? `<p style="margin-top:6px"><strong>Sondages en attente ou en cours :</strong> ${st.aFaire.map(s => `${esc(s.name)} (${esc(s.state)}, ${fmtM(s.profReelle)} / ${fmtM(s.profPrevue)})`).join(' ; ')}.</p>` : ''}`
                 : '<p class="ps-empty">Aucun sondage prévu au programme.</p>'}`);
             }
