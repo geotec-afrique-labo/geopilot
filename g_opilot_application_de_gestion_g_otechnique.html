@@ -745,19 +745,34 @@
             <!-- SECTION: PLANNING GLOBAL -->
             <section id="view-planning" class="hidden space-y-5">
                 <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-                    <div class="flex items-center justify-between mb-4">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
                         <div>
-                            <h3 class="text-base font-bold text-slate-800">Planning Prévisionnel & Suivi des Jalons</h3>
-                            <p class="text-xs text-slate-500">Visualisation chronologique des missions de terrain et dates limites de rapports</p>
+                            <h3 class="text-base font-bold text-slate-800">Planning du portefeuille, plan de charge et jalons</h3>
+                            <p class="text-xs text-slate-500">Toutes les affaires sur un même axe de temps, occupation des ateliers et équipes, suivi par affaire</p>
                         </div>
-                        <div class="flex items-center gap-2">
-                            <span class="inline-flex items-center gap-1 text-[11px] text-slate-600"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Validé</span>
-                            <span class="inline-flex items-center gap-1 text-[11px] text-slate-600"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> En cours</span>
-                            <span class="inline-flex items-center gap-1 text-[11px] text-slate-600"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Retard</span>
+                        <div class="flex flex-wrap gap-1.5" role="tablist">
+                            <button type="button" data-ptab="portefeuille" onclick="setPlanningTab('portefeuille')" class="planning-tab text-xs px-3 py-1.5 rounded-lg font-medium">Portefeuille</button>
+                            <button type="button" data-ptab="charge" onclick="setPlanningTab('charge')" class="planning-tab text-xs px-3 py-1.5 rounded-lg font-medium">Plan de charge <span id="charge-conflits-badge" class="hidden ml-1 text-[10px] font-bold bg-rose-600 text-white px-1.5 rounded-full"></span></button>
+                            <button type="button" data-ptab="affaires" onclick="setPlanningTab('affaires')" class="planning-tab text-xs px-3 py-1.5 rounded-lg font-medium">Par affaire</button>
                         </div>
                     </div>
-                    <div id="gantt-schedule-container" class="space-y-4">
-                        <!-- Chronogramme inséré par JS -->
+                    <div class="flex flex-wrap items-center gap-2 mb-4 text-xs">
+                        <select id="pf-manager" onchange="renderGlobalPlanning()" class="p-1.5 border rounded-lg"></select>
+                        <select id="pf-mission" onchange="renderGlobalPlanning()" class="p-1.5 border rounded-lg">
+                            <option value="">Toutes les missions</option>
+                            <option>G1</option><option>G2 AVP</option><option>G2 PRO</option><option>G3</option><option>G4</option><option>G5</option>
+                        </select>
+                        <select id="pf-status" onchange="renderGlobalPlanning()" class="p-1.5 border rounded-lg">
+                            <option value="ouvertes">Affaires en cours</option>
+                            <option value="">Toutes les affaires</option>
+                            <option value="risque">Remise menacée seulement</option>
+                        </select>
+                        <span id="pf-count" class="text-slate-500"></span>
+                    </div>
+                    <div id="planning-portefeuille"></div>
+                    <div id="planning-charge" class="hidden"></div>
+                    <div id="gantt-schedule-container" class="hidden space-y-4">
+                        <!-- Chronogramme par affaire inséré par JS -->
                     </div>
                 </div>
             </section>
@@ -881,6 +896,8 @@
                             <i data-lucide="printer" class="w-4 h-4"></i> Imprimer la page
                         </button>
                     </div>
+
+                    <div id="indicateurs-box" class="space-y-4"></div>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div class="border border-slate-200 p-4 rounded-xl">
@@ -1975,6 +1992,7 @@
                                     <th class="px-2 py-1.5 w-28">Prof. unitaire (m)</th>
                                     <th class="px-2 py-1.5 w-32">Début prévu</th>
                                     <th class="px-2 py-1.5 w-32">Fin prévue</th>
+                                    <th class="px-2 py-1.5 w-40">Atelier / équipe</th>
                                     <th class="px-2 py-1.5">Observations</th>
                                     <th class="px-2 py-1.5 w-8"></th>
                                 </tr>
@@ -2594,7 +2612,9 @@
                                 profondeur: Math.max(0, num(l.profondeur)),
                                 obs: str(l.obs),
                                 // Dates prévues au planning (diagramme de Gantt)
-                                debut: date(l.debut), fin: date(l.fin)
+                                debut: date(l.debut), fin: date(l.fin),
+                                // Atelier ou équipe affecté (ressource) : plan de charge et doubles affectations
+                                atelier: str(l.atelier)
                             })).filter(l => l.type)
                         };
                     })(),
@@ -2733,6 +2753,7 @@
             renderGlobalFinancial();
             renderResourcesCards();
             renderFullAlertsList();
+            renderIndicateurs();
         }
 
         // RECHERCHE GLOBALE (se combine avec les filtres de la liste)
@@ -2969,6 +2990,13 @@
                 });
             });
 
+            chargeAteliers().conflits.forEach(c => {
+                alerts.push({
+                    title: `Double affectation : ${c.res.name}`,
+                    desc: `${c.a.p.code} (${c.a.type}) et ${c.b.p.code} (${c.b.type}) se chevauchent du ${formatDate(c.debut)} au ${formatDate(c.fin)} (${c.jours} j). Décalez une des lignes du programme ou affectez un autre atelier.`,
+                    ref: `${c.b.p.code} - ${c.b.p.title}`, icon: 'calendar-x', color: 'amber', projectId: c.b.p.id, tab: 'technical'
+                });
+            });
             return alerts;
         }
 
@@ -3267,15 +3295,302 @@
             `).join('');
         }
 
-        // PLANNING GLOBAL (GANTT SIMPLIFIÉ)
+        // =====================================================================
+        // PORTEFEUILLE (lot 2) : Gantt multi-affaires, plan de charge des ateliers, indicateurs
+        // =====================================================================
+        let planningTab = 'portefeuille';
+        function setPlanningTab(t) { planningTab = t; renderGlobalPlanning(); }
+
+        const affaireOuverte = p => !['Clôturé', 'Rapport validé'].includes(p.status);
+        const sansAccent = v => String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+        // Une équipe du journal (texte libre) désigne-t-elle cette ressource ? (au moins deux mots significatifs de son nom)
+        function equipeNomme(equipe, nom) {
+            const e = sansAccent(equipe);
+            const mots = sansAccent(nom).split(/[^a-z0-9]+/).filter(w => w.length >= 4);
+            if (!e || !mots.length) return false;
+            return mots.filter(w => e.includes(w)).length >= Math.min(2, mots.length);
+        }
+
+        function planningProjects() {
+            const man = $('pf-manager').value, mis = $('pf-mission').value, st = $('pf-status').value;
+            return appData.projects.filter(p => (!man || p.manager === man) && (!mis || p.mission === mis)
+                && (st !== 'ouvertes' || affaireOuverte(p))
+                && (st !== 'risque' || !!(remisePrevue(p) || {}).retard));
+        }
+
+        // Étendue d'une affaire : du premier jour prévu ou réalisé à la remise (prévue, sinon échéance)
+        function projectSpan(p) {
+            const data = programmeGanttData(p);
+            const debut = [p.programme.demarrage, ...p.programme.lignes.map(l => l.debut), ...p.sondages.map(s => s.date),
+                ...p.journal.map(j => j.date), ...p.labo.map(l => l.debut)].filter(Boolean).sort()[0] || '';
+            const rem = remisePrevue(p);
+            const fin = rem && rem.date ? rem.date : maxISO(p.deadline, ...p.milestones.map(m => m.date));
+            return { debut, fin, terrain: terrainFin(p, data), rem };
+        }
+
+        // Axe de temps commun (pourcentages), graduations et repère « aujourd'hui »
+        function timeAxis(pts, fs = 10) {
+            const today = todayISO();
+            pts = pts.filter(Boolean).concat(today).sort();
+            const t0 = gTime(pts[0]) - 3 * G_DAY, t1 = gTime(pts[pts.length - 1]) + 4 * G_DAY, span = t1 - t0;
+            const X = iso => ((gTime(iso) - t0) / span * 100);
+            const W = (a, b) => Math.max(0.4, (gTime(b) + G_DAY - gTime(a)) / span * 100);
+            const ticks = ganttTicks(t0, t1);
+            const fond = ticks.map(t => `<span style="position:absolute;top:0;bottom:0;left:${((t.t - t0) / span * 100).toFixed(3)}%;border-left:1px solid #eef2f7"></span>`).join('')
+                + `<span title="Aujourd'hui ${formatDate(today)}" style="position:absolute;top:0;bottom:0;left:${X(today).toFixed(3)}%;border-left:2px solid ${G_COL.ajd};opacity:.75"></span>`;
+            const entete = `<div style="position:relative;height:16px;overflow:hidden">${ticks.filter(t => { const x = (t.t - t0) / span * 100; return x > 2.5 && x < 96; }).map(t => `<span style="position:absolute;left:${((t.t - t0) / span * 100).toFixed(3)}%;transform:translateX(-50%);font-size:${fs}px;color:#64748b;white-space:nowrap">${esc(t.label)}</span>`).join('')}</div>`;
+            return { X, W, fond, entete, today };
+        }
+
+        const PF_COULEURS = ['#1e4b7a', '#0891b2', '#7c3aed', '#c2410c', '#047857', '#be185d', '#4d7c0f', '#b45309'];
+
+        function renderPortefeuille(projects) {
+            const box = $('planning-portefeuille');
+            const spans = projects.map(p => ({ p, ...projectSpan(p) }));
+            const pts = [];
+            spans.forEach(s => pts.push(s.debut, s.fin, s.p.deadline, ...s.p.milestones.map(m => m.date)));
+            if (!spans.length) { box.innerHTML = `<p class="text-center py-6 text-slate-400 text-xs">Aucune affaire ne correspond aux filtres.</p>`; return; }
+            const ax = timeAxis(pts);
+            const H = 40;
+            const rows = spans.map(s => {
+                const p = s.p;
+                const late = s.rem && s.rem.retard;
+                const done = s.rem && s.rem.faite;
+                let inner = '';
+                if (s.debut && s.fin && s.fin >= s.debut) {
+                    const bord = late ? G_COL.retard : done ? G_COL.fini : '#1e4b7a';
+                    // barre complète (terrain foncé, puis laboratoire et rédaction), avancement en surimpression
+                    inner += `<span title="${esc(`${p.code} — du ${formatDate(s.debut)} au ${formatDate(s.fin)}${s.rem && s.rem.date ? ' (remise prévue)' : ''}`)}" style="position:absolute;top:9px;height:16px;left:${ax.X(s.debut).toFixed(3)}%;width:${ax.W(s.debut, s.fin).toFixed(3)}%;background:#e0e7ef;border:1.5px solid ${bord};border-radius:4px;box-sizing:border-box;overflow:hidden">`
+                        + (s.terrain && s.terrain >= s.debut ? `<span style="position:absolute;left:0;top:0;bottom:0;width:${Math.min(100, ax.W(s.debut, s.terrain) / ax.W(s.debut, s.fin) * 100).toFixed(2)}%;background:rgba(30,75,122,.25)"></span>` : '')
+                        + `<span style="position:absolute;left:0;bottom:0;height:5px;width:${p.progress}%;background:${done ? G_COL.fini : late ? G_COL.retard : G_COL.cours}"></span></span>`;
+                } else {
+                    inner += `<span style="position:absolute;top:12px;left:4px;font-size:10px;color:#94a3b8;font-style:italic">Pas de dates : définir le programme</span>`;
+                }
+                if (p.deadline) inner += `<span title="Échéance ${formatDate(p.deadline)}" style="position:absolute;top:4px;height:26px;left:${(ax.X(p.deadline) + ax.W(p.deadline, p.deadline)).toFixed(3)}%;border-left:2px dashed ${G_COL.ech}"></span>`;
+                const ref = p.programme.reference && p.programme.reference.remise;
+                if (ref) inner += `<span title="Remise de référence ${formatDate(ref)}" style="position:absolute;top:27px;height:8px;left:${(ax.X(ref) + ax.W(ref, ref)).toFixed(3)}%;border-left:3px solid ${G_COL.ref}"></span>`;
+                p.milestones.filter(m => m.date).forEach(m => {
+                    const c = m.done ? G_COL.fini : m.date < ax.today ? G_COL.retard : G_COL.cours;
+                    inner += `<span title="${esc(`${m.title} — ${formatDate(m.date)}`)}" style="position:absolute;top:29px;left:calc(${(ax.X(m.date) + ax.W(m.date, m.date) / 2).toFixed(3)}% - 4px);width:8px;height:8px;background:${c};transform:rotate(45deg);border:1px solid #fff"></span>`;
+                });
+                const remTxt = done ? '<span style="color:#047857">rapport remis</span>'
+                    : s.rem && s.rem.date ? `remise ${formatDate(s.rem.date)}${s.rem.ecartEcheance !== null ? ` <strong style="color:${late ? G_COL.retard : G_COL.fini}">(${s.rem.ecartEcheance > 0 ? '+' : ''}${s.rem.ecartEcheance} j)</strong>` : ''}` : '';
+                return `<button type="button" onclick="openProjectDetail('${p.id}', 'technical')" title="Ouvrir la fiche" style="height:${H}px;border-top:1px solid #e2e8f0;padding:0 8px 0 0;display:flex;flex-direction:column;justify-content:center;overflow:hidden;white-space:nowrap;text-align:left;background:none">
+                        <span style="font-size:11px;color:#1e293b"><strong style="font-family:Consolas,monospace;color:#1e4b7a">${esc(p.code)}</strong> ${esc(p.title)}</span>
+                        <span style="font-size:10px;color:#64748b">${esc(p.mission)} · ${esc(p.manager || '-')} · ${p.progress} %${remTxt ? ' · ' + remTxt : ''}</span>
+                    </button>
+                    <div style="position:relative;height:${H}px;border-top:1px solid #e2e8f0;overflow:hidden">${ax.fond}${inner}</div>`;
+            }).join('');
+            const pastille = (style, txt) => `<span style="display:inline-flex;align-items:center;gap:4px;margin-right:12px"><span style="display:inline-block;width:14px;height:7px;${style}"></span>${txt}</span>`;
+            box.innerHTML = `<div style="overflow-x:auto"><div style="min-width:760px;display:grid;grid-template-columns:300px 1fr;border-bottom:1px solid #e2e8f0"><div></div>${ax.entete}${rows}</div></div>
+                <div style="margin-top:6px;font-size:10px;color:#475569">
+                    ${pastille('background:rgba(30,75,122,.25);border:1.5px solid #1e4b7a;border-radius:2px', 'Terrain')}
+                    ${pastille('background:#e0e7ef;border:1.5px solid #1e4b7a;border-radius:2px', 'Laboratoire et rédaction, jusqu’à la remise prévue')}
+                    ${pastille(`background:${G_COL.cours};height:4px`, 'Avancement')}
+                    ${pastille(`border:1.5px solid ${G_COL.retard};border-radius:2px`, 'Remise après l’échéance')}
+                    ${pastille(`border-left:2px dashed ${G_COL.ech};width:0`, 'Échéance')}
+                    ${pastille(`border-left:3px solid ${G_COL.ref};width:0`, 'Remise de référence')}
+                    ${pastille(`border-left:2px solid ${G_COL.ajd};width:0`, 'Aujourd’hui')}
+                </div>`;
+        }
+
+        // ---------- Plan de charge : lignes de programme affectées à un atelier, journées du journal ----------
+        function chargeAteliers() {
+            const projects = appData.projects.filter(affaireOuverte);
+            const aff = [];
+            projects.forEach(p => {
+                const data = programmeGanttData(p);
+                p.programme.lignes.forEach(l => {
+                    if (!l.atelier || !l.debut || !l.fin) return;
+                    const row = data.rows.find(r => r.type === l.type);
+                    const done = !!(row && row.done);
+                    // glissement : une ligne non terminée occupe l'atelier jusqu'à sa fin estimée
+                    const fin = !done && row && row.estFin && row.estFin > l.fin ? row.estFin : l.fin;
+                    aff.push({ res: l.atelier, p, type: l.type, debut: l.debut, fin, prevuFin: l.fin, done });
+                });
+            });
+            const jours = [];
+            projects.forEach(p => p.journal.forEach(j => {
+                if (!j.date || !j.equipe) return;
+                appData.resources.forEach(r => { if (equipeNomme(j.equipe, r.name)) jours.push({ res: r.id, p, date: j.date, metres: j.metres }); });
+            }));
+            const conflits = [];
+            appData.resources.forEach(r => {
+                const a = aff.filter(x => x.res === r.id && !x.done);
+                for (let i = 0; i < a.length; i++) for (let k = i + 1; k < a.length; k++) {
+                    const x = a[i], y = a[k];
+                    if (x.debut <= y.fin && y.debut <= x.fin) {
+                        const debut = maxISO(x.debut, y.debut), fin = [x.fin, y.fin].sort()[0];
+                        conflits.push({ res: r, a: x, b: y, debut, fin, jours: diffDays(fin, debut) + 1 });
+                    }
+                }
+            });
+            return { aff, jours, conflits };
+        }
+
+        function renderPlanCharge() {
+            const box = $('planning-charge');
+            const { aff, jours, conflits } = chargeAteliers();
+            const res = appData.resources.filter(r => aff.some(a => a.res === r.id) || jours.some(j => j.res === r.id));
+            const libres = appData.resources.filter(r => !res.includes(r) && r.type !== 'Personnel' || false);
+            if (!res.length) {
+                box.innerHTML = `<div class="text-center py-6 text-slate-500 text-xs space-y-1"><p>Aucun atelier affecté.</p><p class="text-slate-400">Dans « Définir le programme » de chaque affaire, choisissez l'atelier ou l'équipe de chaque ligne : la charge et les doubles affectations apparaîtront ici. Les journées du journal de chantier sont reconnues quand l'équipe saisie reprend le nom de la ressource.</p></div>`;
+                return;
+            }
+            const pts = [];
+            aff.forEach(a => pts.push(a.debut, a.fin));
+            jours.forEach(j => pts.push(j.date));
+            const ax = timeAxis(pts);
+            const couleurProjet = new Map();
+            appData.projects.forEach((p, i) => couleurProjet.set(p.id, PF_COULEURS[i % PF_COULEURS.length]));
+            const H = 44;
+            const rows = res.map(r => {
+                const a = aff.filter(x => x.res === r.id);
+                const c = conflits.filter(x => x.res.id === r.id);
+                let inner = a.map(x => {
+                    const col = couleurProjet.get(x.p.id);
+                    const glisse = x.fin > x.prevuFin;
+                    return `<span title="${esc(`${x.p.code} · ${x.type} — du ${formatDate(x.debut)} au ${formatDate(x.fin)}${glisse ? ` (prévu jusqu'au ${formatDate(x.prevuFin)}, prolongé au rythme actuel)` : ''}${x.done ? ' — terminé' : ''}`)}" style="position:absolute;top:6px;height:18px;left:${ax.X(x.debut).toFixed(3)}%;width:${ax.W(x.debut, x.fin).toFixed(3)}%;background:${col};opacity:${x.done ? .35 : .9};border-radius:3px;color:#fff;font-size:9px;line-height:18px;padding:0 3px;overflow:hidden;white-space:nowrap;box-sizing:border-box">${esc(x.p.code)}</span>`;
+                }).join('');
+                inner += c.map(x => `<span title="${esc(`Double affectation : ${x.a.p.code} (${x.a.type}) et ${x.b.p.code} (${x.b.type}), du ${formatDate(x.debut)} au ${formatDate(x.fin)}`)}" style="position:absolute;top:2px;height:26px;left:${ax.X(x.debut).toFixed(3)}%;width:${ax.W(x.debut, x.fin).toFixed(3)}%;border:2px solid ${G_COL.retard};background:repeating-linear-gradient(45deg,rgba(225,29,72,.25) 0 4px,transparent 4px 8px);border-radius:3px;box-sizing:border-box"></span>`).join('');
+                inner += jours.filter(j => j.res === r.id).map(j => `<span title="${esc(`${formatDate(j.date)} · ${j.p.code}${j.metres ? ' · ' + fmtM(j.metres) : ''} (journal)`)}" style="position:absolute;bottom:4px;height:8px;left:${ax.X(j.date).toFixed(3)}%;width:${Math.max(0.3, ax.W(j.date, j.date) * 0.8).toFixed(3)}%;background:${couleurProjet.get(j.p.id)};border-radius:1px"></span>`).join('');
+                const actives = new Set(a.filter(x => !x.done).map(x => x.p.code));
+                return `<div style="height:${H}px;border-top:1px solid #e2e8f0;padding:0 8px 0 0;display:flex;flex-direction:column;justify-content:center;overflow:hidden;white-space:nowrap">
+                        <span style="font-size:11px;font-weight:600;color:#1e293b;overflow:hidden;text-overflow:ellipsis">${esc(r.name)}</span>
+                        <span style="font-size:10px;color:#64748b">${esc(r.type)} · ${actives.size} affaire(s)${c.length ? ` · <strong style="color:${G_COL.retard}">${c.length} conflit(s)</strong>` : ''}</span>
+                    </div>
+                    <div style="position:relative;height:${H}px;border-top:1px solid #e2e8f0;overflow:hidden">${ax.fond}${inner}</div>`;
+            }).join('');
+            const liste = conflits.length ? `<div class="mt-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800 space-y-1">
+                    <p class="font-semibold flex items-center gap-1.5"><i data-lucide="calendar-x" class="w-4 h-4"></i> ${conflits.length} double(s) affectation(s) à résoudre</p>
+                    ${conflits.map(x => `<p>• <strong>${esc(x.res.name)}</strong> : ${esc(x.a.p.code)} (${esc(x.a.type)}) et ${esc(x.b.p.code)} (${esc(x.b.type)}) du ${formatDate(x.debut)} au ${formatDate(x.fin)} — ${x.jours} j.
+                        <button type="button" class="underline" onclick="openProjectDetail('${x.b.p.id}', 'technical'); openProgrammeModal()">Décaler ${esc(x.b.p.code)}</button></p>`).join('')}
+                </div>` : `<p class="mt-3 text-xs text-emerald-700 flex items-center gap-1.5"><i data-lucide="check-circle-2" class="w-4 h-4"></i> Aucune double affectation sur les affaires en cours.</p>`;
+            box.innerHTML = `<div style="overflow-x:auto"><div style="min-width:760px;display:grid;grid-template-columns:240px 1fr;border-bottom:1px solid #e2e8f0"><div></div>${ax.entete}${rows}</div></div>
+                <p class="text-[10px] text-slate-500 mt-1.5">Barres : lignes de programme affectées (couleur par affaire, prolongées au rythme actuel si elles glissent) · petits traits : journées du journal de chantier · hachures rouges : double affectation. Calculé sur toutes les affaires en cours, quels que soient les filtres.</p>
+                ${liste}
+                ${libres.length ? `<p class="text-[11px] text-slate-500 mt-2">Matériel et sous-traitants sans affectation : ${libres.map(r => esc(r.name)).join(', ')}.</p>` : ''}`;
+        }
+
+        // ---------- Indicateurs de performance ----------
+        function renderIndicateurs() {
+            const box = $('indicateurs-box');
+            if (!box) return;
+            const th = 'px-3 py-2 text-left font-semibold';
+            const td = 'px-3 py-1.5';
+            const num = 'text-right font-mono';
+            const ouvertes = appData.projects.filter(affaireOuverte);
+            const menacees = ouvertes.filter(p => (remisePrevue(p) || {}).retard);
+            const { conflits } = chargeAteliers();
+
+            // Rendement par atelier / équipe (journal de chantier)
+            const eq = new Map();
+            appData.projects.forEach(p => p.journal.forEach(j => {
+                const k = (j.equipe || 'Équipe non précisée').trim();
+                const e = eq.get(k) || { nom: k, jours: new Set(), heures: 0, metres: 0, affaires: new Set() };
+                if (j.date) e.jours.add(p.id + j.date);
+                e.heures += journalHeures(j);
+                e.metres += j.metres || 0;
+                e.affaires.add(p.code);
+                eq.set(k, e);
+            }));
+            const equipes = [...eq.values()].sort((a, b) => b.metres - a.metres);
+            const totJ = equipes.reduce((a, e) => a + e.jours.size, 0), totM = equipes.reduce((a, e) => a + e.metres, 0);
+
+            // Par type de sondage
+            const ty = new Map();
+            appData.projects.forEach(p => p.sondages.forEach(s => {
+                const e = ty.get(s.type) || { type: s.type, n: 0, faits: 0, refus: 0, prevu: 0, atteint: 0 };
+                e.n++;
+                if (sondageExecute(s)) { e.faits++; e.prevu += s.profPrevue || 0; e.atteint += Math.min(s.profReelle || 0, s.profPrevue || s.profReelle || 0); }
+                if (s.state === 'Refus / Bloqué') e.refus++;
+                ty.set(s.type, e);
+            }));
+            const types = [...ty.values()].sort((a, b) => b.n - a.n);
+
+            // Par mission
+            const mi = new Map();
+            appData.projects.forEach(p => {
+                const e = mi.get(p.mission) || { mission: p.mission, n: 0, ouvertes: 0, devis: 0, depenses: 0, avancement: 0, menacees: 0, retards: [] };
+                e.n++;
+                e.devis += p.budget; e.depenses += p.expenses;
+                if (affaireOuverte(p)) {
+                    e.ouvertes++; e.avancement += p.progress;
+                    const r = remisePrevue(p);
+                    if (r && r.retard) { e.menacees++; e.retards.push(r.ecartEcheance); }
+                }
+                mi.set(p.mission, e);
+            });
+            const missions = [...mi.values()].sort((a, b) => a.mission.localeCompare(b.mission));
+
+            const tuile = (lib, val, sub, tone = 'slate') => `<div class="bg-${tone}-50 p-3 rounded-lg border border-${tone}-100"><span class="text-${tone}-600 block text-[11px]">${lib}</span><span class="font-bold text-${tone}-800 text-lg">${val}</span>${sub ? `<span class="block text-[10px] text-${tone}-600">${sub}</span>` : ''}</div>`;
+            box.innerHTML = `
+                <div>
+                    <h4 class="font-semibold text-slate-800 text-sm mb-2 flex items-center gap-1.5"><i data-lucide="gauge" class="w-4 h-4 text-geo-500"></i> Indicateurs de performance</h4>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                        ${tuile('Affaires en cours', ouvertes.length, `${appData.projects.length} au total`)}
+                        ${tuile('Remises menacées', menacees.length, menacees.map(p => p.code).join(', ') || 'aucune', menacees.length ? 'rose' : 'emerald')}
+                        ${tuile('Doubles affectations', conflits.length, conflits.length ? 'voir Planning › Plan de charge' : 'aucune', conflits.length ? 'rose' : 'emerald')}
+                        ${tuile('Rendement moyen', totJ ? fmtM(totM / totJ) + ' / j' : '-', `${totJ} journée(s), ${fmtM(totM)}`)}
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                    <div class="border border-slate-200 rounded-xl overflow-x-auto">
+                        <p class="text-xs font-semibold text-slate-700 px-3 pt-3">Rendement par atelier / équipe <span class="font-normal text-slate-400">(journal de chantier)</span></p>
+                        <table class="w-full text-xs mt-2"><thead class="bg-slate-50 text-slate-500 uppercase text-[10px]"><tr><th class="${th}">Atelier / équipe</th><th class="${th} text-right">Jours</th><th class="${th} text-right">Heures</th><th class="${th} text-right">Mètres</th><th class="${th} text-right">m / jour</th><th class="${th} text-right">m / heure</th></tr></thead>
+                        <tbody class="divide-y divide-slate-100">${equipes.map(e => `<tr><td class="${td}">${esc(e.nom)}<span class="block text-[10px] text-slate-400">${esc([...e.affaires].join(', '))}</span></td><td class="${td} ${num}">${e.jours.size}</td><td class="${td} ${num}">${fmtH(e.heures)}</td><td class="${td} ${num}">${fmtM(e.metres)}</td><td class="${td} ${num} font-bold">${e.jours.size ? fmtM(e.metres / e.jours.size) : '-'}</td><td class="${td} ${num}">${e.heures ? fmtM(e.metres / e.heures) : '-'}</td></tr>`).join('') || `<tr><td colspan="6" class="${td} text-slate-400 text-center">Aucune journée saisie.</td></tr>`}</tbody></table>
+                    </div>
+                    <div class="border border-slate-200 rounded-xl overflow-x-auto">
+                        <p class="text-xs font-semibold text-slate-700 px-3 pt-3">Sondages par type <span class="font-normal text-slate-400">(toutes affaires)</span></p>
+                        <table class="w-full text-xs mt-2"><thead class="bg-slate-50 text-slate-500 uppercase text-[10px]"><tr><th class="${th}">Type</th><th class="${th} text-right">Saisis</th><th class="${th} text-right">Exécutés</th><th class="${th} text-right">Refus</th><th class="${th} text-right">Taux de refus</th><th class="${th} text-right">Prof. atteinte</th></tr></thead>
+                        <tbody class="divide-y divide-slate-100">${types.map(e => `<tr><td class="${td}">${esc(e.type)}</td><td class="${td} ${num}">${e.n}</td><td class="${td} ${num}">${e.faits}</td><td class="${td} ${num}">${e.refus}</td><td class="${td} ${num} ${e.faits && e.refus / e.faits > 0.15 ? 'text-rose-600 font-bold' : ''}">${e.faits ? Math.round(e.refus / e.faits * 100) + ' %' : '-'}</td><td class="${td} ${num}" title="Mètres atteints / mètres prévus des sondages exécutés">${e.prevu ? Math.round(e.atteint / e.prevu * 100) + ' %' : '-'}</td></tr>`).join('') || `<tr><td colspan="6" class="${td} text-slate-400 text-center">Aucun sondage.</td></tr>`}</tbody></table>
+                    </div>
+                </div>
+                <div class="border border-slate-200 rounded-xl overflow-x-auto">
+                    <p class="text-xs font-semibold text-slate-700 px-3 pt-3">Par mission <span class="font-normal text-slate-400">(NF P 94-500)</span></p>
+                    <table class="w-full text-xs mt-2"><thead class="bg-slate-50 text-slate-500 uppercase text-[10px]"><tr><th class="${th}">Mission</th><th class="${th} text-right">Affaires</th><th class="${th} text-right">En cours</th><th class="${th} text-right">Avancement moyen</th><th class="${th} text-right">Remises menacées</th><th class="${th} text-right">Retard prévu moyen</th><th class="${th} text-right">Devis HT</th><th class="${th} text-right">Dépenses</th><th class="${th} text-right">Marge</th></tr></thead>
+                    <tbody class="divide-y divide-slate-100">${missions.map(e => {
+                        const marge = e.devis > 0 ? Math.round((e.devis - e.depenses) / e.devis * 100) : null;
+                        return `<tr><td class="${td} font-medium">${esc(e.mission)}</td><td class="${td} ${num}">${e.n}</td><td class="${td} ${num}">${e.ouvertes}</td><td class="${td} ${num}">${e.ouvertes ? Math.round(e.avancement / e.ouvertes) + ' %' : '-'}</td><td class="${td} ${num} ${e.menacees ? 'text-rose-600 font-bold' : ''}">${e.menacees}</td><td class="${td} ${num}">${e.retards.length ? '+' + Math.round(e.retards.reduce((a, x) => a + x, 0) / e.retards.length) + ' j' : '-'}</td><td class="${td} ${num}">${money(e.devis)}</td><td class="${td} ${num}">${money(e.depenses)}</td><td class="${td} ${num} font-bold ${marge !== null && marge < 20 ? 'text-rose-600' : 'text-emerald-700'}">${marge === null ? '-' : marge + ' %'}</td></tr>`;
+                    }).join('')}</tbody></table>
+                </div>`;
+        }
+
+        // PLANNING : onglets Portefeuille / Plan de charge / Par affaire, filtres communs
         function renderGlobalPlanning() {
+            const sel = $('pf-manager');
+            const prev = sel.value;
+            const managers = [...new Set(appData.projects.map(p => p.manager).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+            sel.innerHTML = `<option value="">Tous les chefs de projet</option>` + managers.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+            sel.value = managers.includes(prev) ? prev : '';
+            document.querySelectorAll('.planning-tab').forEach(b => {
+                const on = b.dataset.ptab === planningTab;
+                b.classList.toggle('bg-geo-700', on); b.classList.toggle('text-white', on);
+                b.classList.toggle('bg-slate-100', !on); b.classList.toggle('text-slate-700', !on);
+            });
+            $('planning-portefeuille').classList.toggle('hidden', planningTab !== 'portefeuille');
+            $('planning-charge').classList.toggle('hidden', planningTab !== 'charge');
+            $('gantt-schedule-container').classList.toggle('hidden', planningTab !== 'affaires');
+            const nb = chargeAteliers().conflits.length;
+            $('charge-conflits-badge').textContent = nb;
+            $('charge-conflits-badge').classList.toggle('hidden', !nb);
+            const projects = planningProjects();
+            $('pf-count').textContent = `${projects.length} affaire(s)${planningTab === 'charge' ? ' — le plan de charge porte sur toutes les affaires en cours' : ''}`;
+            if (planningTab === 'portefeuille') renderPortefeuille(projects);
+            else if (planningTab === 'charge') renderPlanCharge();
+            else renderPlanningAffaires(projects);
+            icons();
+        }
+
+        // PLANNING PAR AFFAIRE (avancement, Gantt compact du programme, jalons)
+        function renderPlanningAffaires(projects) {
             const container = $('gantt-schedule-container');
-            if (appData.projects.length === 0) {
-                container.innerHTML = `<p class="text-center py-6 text-slate-400 text-xs">Aucune affaire à planifier.</p>`;
+            if (projects.length === 0) {
+                container.innerHTML = `<p class="text-center py-6 text-slate-400 text-xs">Aucune affaire ne correspond aux filtres.</p>`;
                 return;
             }
             const today = todayISO();
-            container.innerHTML = appData.projects.map(p => `
+            container.innerHTML = projects.map(p => `
                 <div class="p-4 bg-slate-50 rounded-xl border border-slate-200">
                     <div class="flex flex-col md:flex-row justify-between md:items-center gap-2 mb-2">
                         <button type="button" onclick="openProjectDetail('${p.id}', 'planning')" class="text-left hover:underline">
@@ -4686,6 +5001,7 @@
                 <td class="px-1 py-1"><input type="number" min="0" step="0.5" class="pl-prof ${inp}" value="${l ? l.profondeur : ''}" placeholder="15"></td>
                 <td class="px-1 py-1"><input type="date" class="pl-debut ${inp}" value="${l ? l.debut : ''}"></td>
                 <td class="px-1 py-1"><input type="date" class="pl-fin ${inp}" value="${l ? l.fin : ''}"></td>
+                <td class="px-1 py-1"><select class="pl-atelier ${inp}"><option value="">—</option>${[...appData.resources].sort((a, b) => (a.type === 'Personnel') - (b.type === 'Personnel')).map(r => `<option value="${r.id}" ${l && l.atelier === r.id ? 'selected' : ''}>${esc(r.name)}${r.type !== 'Matériel' ? ` (${esc(r.type)})` : ''}</option>`).join('')}</select></td>
                 <td class="px-1 py-1"><input type="text" class="pl-obs ${inp}" value="${l ? esc(l.obs) : ''}" placeholder="ex : SPT tous les 1,5 m"></td>
                 <td class="px-1 py-1 text-center"><button type="button" title="Retirer la ligne" class="text-slate-400 hover:text-rose-600 p-1" onclick="this.closest('tr').remove()"><i data-lucide="x" class="w-4 h-4"></i></button></td>`;
             if (l) setSelectValue(tr.querySelector('.pl-type'), l.type);
@@ -4727,7 +5043,8 @@
                 profondeur: Math.max(0, Number(tr.querySelector('.pl-prof').value) || 0),
                 obs: tr.querySelector('.pl-obs').value.trim(),
                 debut: tr.querySelector('.pl-debut').value,
-                fin: tr.querySelector('.pl-fin').value
+                fin: tr.querySelector('.pl-fin').value,
+                atelier: tr.querySelector('.pl-atelier').value
             })).filter(l => l.type && l.nombre > 0);
             const mauvais = lignes.find(l => l.debut && l.fin && l.fin < l.debut);
             if (mauvais) { showToast(`${mauvais.type} : la fin prévue est avant le début`, 'error'); return; }
