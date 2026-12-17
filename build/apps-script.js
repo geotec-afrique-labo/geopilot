@@ -5,6 +5,8 @@
  *                       (Apps Script ne sert qu'un seul fichier HTML, sans dossier lib)
  *   - Login.html      : la page de connexion par identifiant et code d'accès
  *   - Code.gs         : le serveur (connexion, base partagée sur Drive)
+ *   - Droits.gs       : les droits par rôle (copie de droits.js, contrôlés aussi par le serveur)
+ *   - Recap.gs        : le récapitulatif hebdomadaire par e-mail (apps-script/src/recap.js)
  *   - appsscript.json : le manifeste
  * Usage : node build/apps-script.js   (ou npm run build)
  */
@@ -16,7 +18,7 @@ const ROOT = path.join(__dirname, '..');
 const SRC = path.join(ROOT, 'apps-script', 'src');
 const DIST = path.join(ROOT, 'apps-script', 'dist');
 const APP = 'g_opilot_application_de_gestion_g_otechnique.html';
-const MOTEURS = ['geolab.js', 'geofond.js', 'geopressio.js', 'geopieu.js'];
+const MOTEURS = ['geolab.js', 'geofond.js', 'geopressio.js', 'geopieu.js', 'droits.js'];
 
 const lire = f => fs.readFileSync(f, 'utf8');
 const inline = (nom, code) => {
@@ -59,6 +61,8 @@ function construire() {
     fs.mkdirSync(DIST, { recursive: true });
     fs.writeFileSync(path.join(DIST, 'Index.html'), html, 'utf8');
     fs.copyFileSync(path.join(SRC, 'Code.gs'), path.join(DIST, 'Code.gs'));
+    fs.copyFileSync(path.join(ROOT, 'droits.js'), path.join(DIST, 'Droits.gs'));
+    fs.copyFileSync(path.join(SRC, 'recap.js'), path.join(DIST, 'Recap.gs'));
     fs.copyFileSync(path.join(SRC, 'Login.html'), path.join(DIST, 'Login.html'));
     fs.copyFileSync(path.join(SRC, 'appsscript.json'), path.join(DIST, 'appsscript.json'));
     return { html, taille: Buffer.byteLength(html), dist: DIST, version: pkg.version };

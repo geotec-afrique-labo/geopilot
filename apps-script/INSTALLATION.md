@@ -27,9 +27,23 @@ Tout est rangé dans le dossier Drive **APPLICATIONS LABO › VIA CLAUDE › Gé
 
 ## Gérer les accès (feuille « Utilisateurs »)
 
-| Identifiant | Nom et prénom | Code d'accès | Rôle | Actif |
-|---|---|---|---|---|
-| ex. `B.GUEYE` | GUEYE Bassirou | code choisi | Technicien ou Administrateur | Oui / Non |
+| Identifiant | Nom et prénom | Code d'accès | Rôle | Actif | E-mail | Récapitulatif hebdomadaire |
+|---|---|---|---|---|---|---|
+| ex. `B.GUEYE` | GUEYE Bassirou | code choisi | Technicien, Laborantin, Ingénieur, Direction ou Administrateur | Oui / Non | adresse (facultative) | Oui / Non |
+
+### Rôles
+
+| Rôle | Peut modifier |
+|---|---|
+| Technicien | terrain : sondages, programme, journal de chantier, photos, relevés piézométriques |
+| Laborantin | essais de laboratoire (et photos d'échantillons) |
+| Ingénieur | terrain, laboratoire, fiche de l'affaire, jalons, documents et notes de calcul, ressources ; création et suppression d'affaires |
+| Direction | tout, finances comprises |
+| Administrateur | tout, finances comprises |
+
+- Tous les rôles consultent les affaires et impriment les rapports. Les montants (budget, factures, marges) ne s'affichent qu'aux rôles Direction et Administrateur.
+- Le **serveur refuse** tout enregistrement qui modifie une partie interdite au rôle ; le refus est noté dans la feuille **Journal**.
+- ⚠️ **Rôle vide ou inconnu = Technicien.** Avant de mettre à jour une installation existante, vérifiez la colonne « Rôle » de chaque personne.
 
 - **Ajouter une personne :** une nouvelle ligne. L'identifiant ne tient pas compte des majuscules.
 - **Retirer l'accès :** mettre **Non** dans « Actif ». La session en cours est coupée à son prochain enregistrement.
@@ -48,6 +62,24 @@ Tout est rangé dans le dossier Drive **APPLICATIONS LABO › VIA CLAUDE › Gé
    - Si un écran « Google n'a pas validé cette application » s'affiche, cliquez sur **Paramètres avancés**, puis **Accéder à GéoPilot**.
 3. Dans la feuille **Utilisateurs**, saisissez votre **code d'accès** dans la colonne C.
 4. Menu **GéoPilot**, puis **Ouvrir l'application** : l'adresse de l'application s'affiche. C'est elle qu'il faut donner à l'équipe.
+
+## Récapitulatif hebdomadaire par e-mail
+
+Chaque lundi entre 7 h et 8 h, les personnes actives qui ont une adresse dans « E-mail » et **Oui** dans « Récapitulatif hebdomadaire » reçoivent :
+
+- les remises de rapport dépassées et celles des 14 prochains jours ;
+- les jalons en retard et ceux de la semaine ;
+- les sondages en refus et les essais de laboratoire en attente ;
+- le matériel dont l'étalonnage est expiré ou expire dans les 30 jours ;
+- les factures échues non réglées (rôles Direction et Administrateur seulement).
+
+Menu **GéoPilot** du Google Sheet :
+
+- **Programmer le récapitulatif du lundi** : active l'envoi automatique. Google demande une fois l'autorisation d'envoyer des e-mails.
+- **Envoyer le récapitulatif maintenant** : envoi immédiat, pour essayer.
+- **Arrêter le récapitulatif du lundi** : coupe l'envoi automatique.
+
+Après une mise à jour, lancez une fois **Installer / vérifier** : les en-têtes de la feuille « Utilisateurs » sont complétés (les lignes existantes ne changent pas).
 
 ## Mettre à jour l'application
 

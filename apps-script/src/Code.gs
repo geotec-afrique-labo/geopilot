@@ -3,14 +3,20 @@
  * ------------------------------------------------------------------------------
  * Fichiers du projet Apps Script (générés par « npm run build ») :
  *   - Code.gs         ce fichier : serveur, connexion par code et base de données partagée
+ *   - Droits.gs       les droits par rôle (même fichier que droits.js de la page)
+ *   - Recap.gs        le contenu du récapitulatif hebdomadaire envoyé par e-mail
  *   - Login.html      la page de connexion (seule page servie sans code)
  *   - Index.html      l'application complète, envoyée seulement après une connexion réussie
  *   - appsscript.json le manifeste
  *
  * Accès protégé par code : la feuille « Utilisateurs » du Sheet liste les personnes autorisées
- * (Identifiant, Nom et prénom, Code d'accès, Rôle, Actif). Sans identifiant et code valides,
+ * (Identifiant, Nom et prénom, Code d'accès, Rôle, Actif, E-mail, Récapitulatif). Sans identifiant et code valides,
  * ni l'application ni les données ne sont envoyées. Après 5 codes faux, l'identifiant est bloqué 15 min.
  * Chaque connexion est notée dans la feuille « Journal ».
+ *
+ * Droits par rôle (Technicien, Laborantin, Ingénieur, Direction, Administrateur) : chaque enregistrement est
+ * comparé à la base en place, et refusé s'il modifie une partie que le rôle ne peut pas modifier (voir droits.js).
+ * Un rôle vide ou inconnu vaut Technicien, le plus restreint.
  *
  * La base est un fichier JSON « GeoPilot-donnees.json » rangé dans le même dossier Drive que le Sheet.
  * Une copie de la base est faite chaque jour dans le sous-dossier « GeoPilot-sauvegardes »
@@ -29,7 +35,7 @@ const TZ = 'Europe/Paris';
 
 const FEUILLE_UTILISATEURS = 'Utilisateurs';
 const FEUILLE_JOURNAL = 'Journal';
-const ENTETES_UTILISATEURS = ['Identifiant', 'Nom et prénom', "Code d'accès", 'Rôle (Technicien / Administrateur)', 'Actif (Oui / Non)'];
+const ENTETES_UTILISATEURS = ['Identifiant', 'Nom et prénom', "Code d'accès", 'Rôle (Technicien / Laborantin / Ingénieur / Direction / Administrateur)', 'Actif (Oui / Non)', 'E-mail', 'Récapitulatif hebdomadaire (Oui / Non)'];
 const ENTETES_JOURNAL = ['Date', 'Identifiant', 'Événement'];
 const SESSION_S = 6 * 3600;   // durée d'une session sans activité (maximum du cache Apps Script)
 const ESSAIS_MAX = 5;         // codes faux avant blocage
@@ -90,7 +96,10 @@ function utilisateur_(identifiant) {
   for (let i = 0; i < lignes.length; i++) {
     const l = lignes[i];
     if (k && cle_(l[0]) === k) {
-      return { id: norm_(l[0]), nom: norm_(l[1]) || norm_(l[0]), code: norm_(l[2]), role: norm_(l[3]) || 'Technicien', actif: cle_(l[4]) !== 'non' };
+      return {
+        id: norm_(l[0]), nom: norm_(l[1]) || norm_(l[0]), code: norm_(l[2]), role: GeoDroits.role(l[3]), actif: cle_(l[4]) !== 'non',
+        email: norm_(l[5]), recap: cle_(l[6]) === 'oui'
+      };
     }
   }
   return null;
@@ -192,7 +201,7 @@ function getRev(token) {
  * Sinon renvoie { conflict: true, rev, json } avec la base à jour.
  */
 function saveDb(token, json, baseRev) {
-  session_(token);
+  const u = session_(token);
   const text = String(json || '');
   if (text.length > MAX_CHARS) throw new Error('Base trop volumineuse (' + Math.round(text.length / 1048576) + ' Mo)');
   const data = JSON.parse(text);
@@ -203,6 +212,13 @@ function saveDb(token, json, baseRev) {
   try {
     const rev = rev_();
     if (Number(baseRev) !== rev) return { conflict: true, rev: rev, json: read_(dbFile_(false)) };
+    // Droits : la base envoyée ne doit modifier que ce que le rôle permet
+    const avant = read_(dbFile_(false));
+    const refus = GeoDroits.controle(u.role, avant ? JSON.parse(avant) : {}, data);
+    if (refus.length) {
+      journal_(u.id, "Refus d'enregistrement : " + refus.map(function (r) { return r.objet; }).slice(0, 5).join(', '));
+      throw new Error('DROITS: ' + GeoDroits.message(u.role, refus));
+    }
     const f = dbFile_(true);
     backup_(f);
     f.setContent(text);
@@ -241,8 +257,12 @@ function photoFile_(id) {
 }
 
 /** Enregistre une photo (image JPEG/PNG en data URL). */
+function droitPhotos_(u) {
+  if (!GeoDroits.peut(u.role, 'terrain') && !GeoDroits.peut(u.role, 'labo')) throw new Error('DROITS: ' + GeoDroits.message(u.role, [{ domaine: 'terrain' }]));
+}
+
 function savePhoto(token, id, dataUrl) {
-  session_(token);
+  droitPhotos_(session_(token));
   const text = String(dataUrl || '');
   if (!/^data:image\/(jpeg|png|webp);base64,/.test(text)) throw new Error('Image invalide');
   if (text.length > PHOTO_MAX) throw new Error('Photo trop volumineuse');
@@ -260,7 +280,7 @@ function getPhoto(token, id) {
 
 /** Met la photo à la corbeille du Drive (récupérable 30 jours). */
 function deletePhoto(token, id) {
-  session_(token);
+  droitPhotos_(session_(token));
   const f = photoFile_(id);
   if (f) f.setTrashed(true);
   return true;
@@ -293,13 +313,18 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu('GéoPilot')
     .addItem("Ouvrir l'application", 'ouvrirApplication')
     .addItem('Installer / vérifier', 'installer')
+    .addSeparator()
+    .addItem('Envoyer le récapitulatif maintenant', 'envoyerRecapMaintenant')
+    .addItem('Programmer le récapitulatif du lundi', 'programmerRecap')
+    .addItem('Arrêter le récapitulatif du lundi', 'arreterRecap')
     .addToUi();
 }
 
 /** Crée les feuilles si besoin, mémorise le Sheet et la base, demande les autorisations. */
 function installer() {
   const ss = classeur_();
-  feuille_(FEUILLE_UTILISATEURS, ENTETES_UTILISATEURS);
+  // En-têtes à jour (rôles, e-mail, récapitulatif) sans toucher aux lignes des utilisateurs
+  feuille_(FEUILLE_UTILISATEURS, ENTETES_UTILISATEURS).getRange(1, 1, 1, ENTETES_UTILISATEURS.length).setValues([ENTETES_UTILISATEURS]).setFontWeight('bold');
   feuille_(FEUILLE_JOURNAL, ENTETES_JOURNAL);
   const f = dbFile_(true);
   const msg = 'Base : ' + f.getName() + ' (version ' + rev_() + '), dossier « ' + dossier_().getName() + ' ».\n' +
@@ -315,4 +340,54 @@ function ouvrirApplication() {
     ? '<p style="font:14px system-ui">Adresse de l\'application :</p><p><a href="' + url + '" target="_blank" style="font:600 14px system-ui">Ouvrir GéoPilot</a></p>'
     : '<p style="font:14px system-ui">L\'application n\'est pas encore déployée (Extensions › Apps Script › Déployer).</p>';
   SpreadsheetApp.getUi().showModelessDialog(HtmlService.createHtmlOutput(html).setWidth(320).setHeight(110), 'GéoPilot');
+}
+
+/* ---------- récapitulatif hebdomadaire par e-mail ---------- */
+/**
+ * Envoie le récapitulatif aux utilisateurs actifs qui ont une adresse e-mail et « Oui » dans la colonne
+ * « Récapitulatif hebdomadaire ». Les factures n'apparaissent qu'aux rôles qui voient les finances.
+ * Lancé chaque lundi par le déclencheur créé avec « Programmer le récapitulatif du lundi ». Renvoie le nombre d'envois.
+ */
+function recapHebdomadaire() {
+  const texte = read_(dbFile_(false));
+  if (!texte) return 0;
+  const data = JSON.parse(texte);
+  const today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  let lien = '';
+  try { lien = ScriptApp.getService().getUrl() || ''; } catch (e) { /* pas encore déployée */ }
+  const lignes = feuille_(FEUILLE_UTILISATEURS, ENTETES_UTILISATEURS).getDataRange().getValues().slice(1);
+  let n = 0;
+  lignes.forEach(function (l) {
+    const u = utilisateur_(l[0]);
+    if (!u || !u.actif || !u.recap || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(u.email)) return;
+    const r = GeoRecap.construire(data, today, { finances: GeoDroits.peut(u.role, 'finances'), lien: lien, destinataire: u.nom });
+    MailApp.sendEmail({ to: u.email, subject: r.sujet, body: r.texte, htmlBody: r.html, name: 'GéoPilot' });
+    n++;
+  });
+  journal_('(automatique)', 'Récapitulatif hebdomadaire envoyé à ' + n + ' personne(s)');
+  return n;
+}
+
+function envoyerRecapMaintenant() {
+  const n = recapHebdomadaire();
+  const msg = n ? 'Récapitulatif envoyé à ' + n + ' personne(s).'
+    : 'Aucun envoi : renseignez la colonne « E-mail » et mettez « Oui » dans « Récapitulatif hebdomadaire » (feuille « ' + FEUILLE_UTILISATEURS + ' »).';
+  try { SpreadsheetApp.getUi().alert('GéoPilot', msg, SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) { Logger.log(msg); }
+  return n;
+}
+
+function arreterRecap_() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'recapHebdomadaire') ScriptApp.deleteTrigger(t); });
+}
+
+/** Un seul déclencheur : chaque lundi entre 7 h et 8 h (heure du projet). */
+function programmerRecap() {
+  arreterRecap_();
+  ScriptApp.newTrigger('recapHebdomadaire').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(7).create();
+  try { SpreadsheetApp.getUi().alert('GéoPilot', 'Le récapitulatif partira chaque lundi entre 7 h et 8 h.', SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) { /* éditeur */ }
+}
+
+function arreterRecap() {
+  arreterRecap_();
+  try { SpreadsheetApp.getUi().alert('GéoPilot', 'Le récapitulatif du lundi est arrêté.', SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) { /* éditeur */ }
 }

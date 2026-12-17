@@ -44,6 +44,8 @@
     <!-- GéoPressio : dépouillement de l'essai pressiométrique NF EN ISO 22476-4 -->
     <script src="geopressio.js"></script>
     <script src="geopieu.js"></script>
+    <!-- GéoDroits : droits par rôle (page et serveur) -->
+    <script src="droits.js"></script>
     <!-- Police Inter : chargée sans bloquer l'affichage, avec repli sur la police du système hors ligne -->
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" media="print" onload="this.media='all'">
     <style>
@@ -51,6 +53,14 @@
 
         /* FICHE AFFAIRE IMPRIMABLE */
         #print-sheet { display: none; }
+        /* DROITS PAR RÔLE : un élément marqué data-droit n'apparaît qu'aux rôles qui ont ce droit */
+        body:not(.droit-terrain) [data-droit="terrain"] { display: none !important; }
+        body:not(.droit-labo) [data-droit="labo"] { display: none !important; }
+        body:not(.droit-etudes) [data-droit="etudes"] { display: none !important; }
+        body:not(.droit-ressources) [data-droit="ressources"] { display: none !important; }
+        body:not(.droit-finances) [data-droit="finances"] { display: none !important; }
+        body:not(.droit-admin) [data-droit="admin"] { display: none !important; }
+        body:not(.droit-terrain):not(.droit-labo) [data-droit="terrain labo"] { display: none !important; }
         .ps-sheet { color: #1e293b; font-size: 11px; line-height: 1.45; background: #fff; }
         .ps-sheet .ps-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; border-bottom: 2px solid #1e4b7a; padding-bottom: 8px; margin-bottom: 12px; }
         .ps-sheet .ps-id { display: flex; align-items: center; gap: 14px; min-width: 0; }
@@ -159,7 +169,7 @@
                 <i data-lucide="arrow-down-from-line" class="w-5 h-5 text-amber-400"></i>
                 <span>GéoPieu · Pieux</span>
             </button>
-            <button onclick="navigate('financial')" id="nav-financial" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-slate-300 hover:text-white hover:bg-white/5">
+            <button data-droit="finances" onclick="navigate('financial')" id="nav-financial" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-slate-300 hover:text-white hover:bg-white/5">
                 <i data-lucide="wallet" class="w-5 h-5 text-lime-400"></i>
                 <span>Suivi Financier</span>
             </button>
@@ -195,15 +205,15 @@
 
         <!-- Profil & Sauvegarde sécurisée -->
         <div class="p-3 border-t border-geo-500/30 flex items-center justify-between text-xs text-slate-300">
-            <div class="flex items-center gap-2">
+            <button type="button" onclick="openProfilModal()" title="Profil et droits" class="flex items-center gap-2 text-left rounded-lg hover:bg-white/10 pr-2 transition">
                 <div class="w-8 h-8 rounded-full bg-geo-500 flex items-center justify-center font-bold text-white border border-geo-400">
                     GP
                 </div>
                 <div>
                     <p class="font-medium text-white text-[12px]">Bureau d'Études</p>
-                    <p class="text-[10px] text-slate-400">GéoPilot V2.4</p>
+                    <p id="profil-role" class="text-[10px] text-slate-400">GéoPilot</p>
                 </div>
-            </div>
+            </button>
             <button onclick="openBackupModal()" title="Sauvegarde & Sécurité" class="p-1.5 rounded hover:bg-white/10 text-slate-300 hover:text-white transition">
                 <i data-lucide="shield-check" class="w-5 h-5 text-emerald-400"></i>
             </button>
@@ -232,7 +242,7 @@
                     <input type="text" id="global-search" oninput="handleGlobalSearch(this.value)" placeholder="Rechercher projet, client, code..." class="w-full pl-9 pr-4 py-1.5 text-xs bg-slate-100 hover:bg-slate-100/80 focus:bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-geo-500 focus:border-transparent transition">
                 </div>
                 
-                <button onclick="openNewProjectModal()" class="bg-geo-500 hover:bg-geo-600 text-white text-xs font-medium py-2 px-3.5 rounded-lg flex items-center gap-1.5 shadow transition">
+                <button data-droit="etudes" onclick="openNewProjectModal()" class="bg-geo-500 hover:bg-geo-600 text-white text-xs font-medium py-2 px-3.5 rounded-lg flex items-center gap-1.5 shadow transition">
                     <i data-lucide="plus-circle" class="w-4 h-4"></i>
                     <span class="hidden sm:inline">Nouveau Projet</span>
                 </button>
@@ -261,7 +271,7 @@
                             <i data-lucide="folder" class="w-6 h-6"></i>
                         </div>
                     </div>
-                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div data-droit="finances" class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
                         <div>
                             <p class="text-xs font-medium text-slate-500">CA Total Engagé</p>
                             <h3 id="kpi-ca-engage" class="text-2xl font-bold text-slate-800 mt-1">0 FCFA</h3>
@@ -271,7 +281,7 @@
                             <i data-lucide="circle-dollar-sign" class="w-6 h-6"></i>
                         </div>
                     </div>
-                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div data-droit="finances" class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
                         <div>
                             <p class="text-xs font-medium text-slate-500">Total Facturé</p>
                             <h3 id="kpi-facture" class="text-2xl font-bold text-slate-800 mt-1">0 FCFA</h3>
@@ -281,7 +291,7 @@
                             <i data-lucide="receipt" class="w-6 h-6"></i>
                         </div>
                     </div>
-                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div data-droit="finances" class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
                         <div>
                             <p class="text-xs font-medium text-slate-500">Marge Moyenne</p>
                             <h3 id="kpi-marge" class="text-2xl font-bold text-slate-800 mt-1">0%</h3>
@@ -409,7 +419,7 @@
 
                     <div class="flex items-center gap-2">
                         <span id="projects-count" class="text-[11px] text-slate-500"></span>
-                        <button onclick="openNewProjectModal()" class="bg-geo-500 hover:bg-geo-600 text-white text-xs font-medium py-1.5 px-3 rounded-lg flex items-center gap-1 shadow">
+                        <button data-droit="etudes" onclick="openNewProjectModal()" class="bg-geo-500 hover:bg-geo-600 text-white text-xs font-medium py-1.5 px-3 rounded-lg flex items-center gap-1 shadow">
                             <i data-lucide="plus" class="w-4 h-4"></i> Créer une affaire
                         </button>
                     </div>
@@ -427,7 +437,7 @@
                                     <th class="px-4 py-3">Type Normé</th>
                                     <th class="px-4 py-3">Chef de Projet</th>
                                     <th class="px-4 py-3">Échéance</th>
-                                    <th class="px-4 py-3">Budget</th>
+                                    <th data-droit="finances" class="px-4 py-3">Budget</th>
                                     <th class="px-4 py-3">Avancement</th>
                                     <th class="px-4 py-3">Statut</th>
                                     <th class="px-4 py-3 text-center">Fiche unique</th>
@@ -459,10 +469,10 @@
                             <p id="detail-client-loc" class="text-xs text-slate-500 mt-0.5">Client: SNCF Réseau | Localisation: Lyon Part-Dieu</p>
                         </div>
                         <div class="flex items-center gap-2">
-                            <button onclick="editCurrentProject()" class="text-xs font-medium px-3 py-2 border border-slate-200 hover:bg-slate-50 rounded-lg flex items-center gap-1.5 text-slate-700">
+                            <button data-droit="etudes" onclick="editCurrentProject()" class="text-xs font-medium px-3 py-2 border border-slate-200 hover:bg-slate-50 rounded-lg flex items-center gap-1.5 text-slate-700">
                                 <i data-lucide="edit-3" class="w-4 h-4"></i> Modifier
                             </button>
-                            <button onclick="deleteCurrentProject()" class="text-xs font-medium px-3 py-2 border border-rose-200 hover:bg-rose-50 rounded-lg flex items-center gap-1.5 text-rose-600">
+                            <button data-droit="etudes" onclick="deleteCurrentProject()" class="text-xs font-medium px-3 py-2 border border-rose-200 hover:bg-rose-50 rounded-lg flex items-center gap-1.5 text-rose-600">
                                 <i data-lucide="trash-2" class="w-4 h-4"></i> Supprimer
                             </button>
                             <button onclick="exportProjectReportPDF()" class="text-xs font-medium px-3.5 py-2 bg-geo-accent hover:bg-geo-accentHover text-white rounded-lg flex items-center gap-1.5 shadow">
@@ -476,8 +486,9 @@
                         <button onclick="switchTab('general')" id="tab-btn-general" class="tab-btn py-2 border-b-2 border-geo-500 text-geo-500 font-semibold">Général & Contexte</button>
                         <button onclick="switchTab('technical')" id="tab-btn-technical" class="tab-btn py-2 border-b-2 border-transparent text-slate-500 hover:text-slate-800">Technique (Sondages & Labo)</button>
                         <button onclick="switchTab('planning')" id="tab-btn-planning" class="tab-btn py-2 border-b-2 border-transparent text-slate-500 hover:text-slate-800">Jalons & Planning</button>
-                        <button onclick="switchTab('financial')" id="tab-btn-financial" class="tab-btn py-2 border-b-2 border-transparent text-slate-500 hover:text-slate-800">Finances & Factures</button>
+                        <button data-droit="finances" onclick="switchTab('financial')" id="tab-btn-financial" class="tab-btn py-2 border-b-2 border-transparent text-slate-500 hover:text-slate-800">Finances & Factures</button>
                         <button onclick="switchTab('docs')" id="tab-btn-docs" class="tab-btn py-2 border-b-2 border-transparent text-slate-500 hover:text-slate-800">Documents & PV</button>
+                        <button onclick="switchTab('history')" id="tab-btn-history" class="tab-btn py-2 border-b-2 border-transparent text-slate-500 hover:text-slate-800">Historique</button>
                     </div>
                 </div>
 
@@ -546,7 +557,7 @@
                                 <h4 class="text-sm font-semibold text-slate-800">Programme général de reconnaissance</h4>
                                 <p class="text-xs text-slate-500">Programme prévu au marché, avancement et sondages restants</p>
                             </div>
-                            <button onclick="openProgrammeModal()" class="bg-geo-500 hover:bg-geo-600 text-white text-xs px-3 py-1.5 rounded-lg flex items-center gap-1">
+                            <button data-droit="terrain" onclick="openProgrammeModal()" class="bg-geo-500 hover:bg-geo-600 text-white text-xs px-3 py-1.5 rounded-lg flex items-center gap-1">
                                 <i data-lucide="list-checks" class="w-3.5 h-3.5"></i> Définir le programme
                             </button>
                         </div>
@@ -560,7 +571,7 @@
                                 <h4 class="text-sm font-semibold text-slate-800">Programme de reconnaissance géotechnique in-situ</h4>
                                 <p class="text-xs text-slate-500">Forages, essais pressiométriques, pénétromètres, carottages</p>
                             </div>
-                            <button onclick="openNewSondageModal()" class="bg-geo-500 hover:bg-geo-600 text-white text-xs px-3 py-1.5 rounded-lg flex items-center gap-1">
+                            <button data-droit="terrain" onclick="openNewSondageModal()" class="bg-geo-500 hover:bg-geo-600 text-white text-xs px-3 py-1.5 rounded-lg flex items-center gap-1">
                                 <i data-lucide="plus" class="w-3.5 h-3.5"></i> Ajouter un sondage
                             </button>
                         </div>
@@ -606,7 +617,7 @@
                                 <h4 class="text-sm font-semibold text-slate-800">Suivi piézométrique</h4>
                                 <p class="text-xs text-slate-500">Relevés datés des niveaux d'eau et niveau de calcul proposé</p>
                             </div>
-                            <button onclick="openPiezoModal()" class="bg-geo-500 hover:bg-geo-600 text-white text-xs px-3 py-1.5 rounded-lg flex items-center gap-1"><i data-lucide="droplets" class="w-3.5 h-3.5"></i> Ajouter un relevé</button>
+                            <button data-droit="terrain" onclick="openPiezoModal()" class="bg-geo-500 hover:bg-geo-600 text-white text-xs px-3 py-1.5 rounded-lg flex items-center gap-1"><i data-lucide="droplets" class="w-3.5 h-3.5"></i> Ajouter un relevé</button>
                         </div>
                         <div id="detail-piezo" class="space-y-3"></div>
                     </div>
@@ -619,10 +630,10 @@
                                 <p class="text-xs text-slate-500">Identification, mécanique des sols, compressibilité, portance</p>
                             </div>
                             <div class="flex gap-2">
-                                <button onclick="glOpenForProject()" class="bg-cyan-600 hover:bg-cyan-700 text-white text-xs px-3 py-1.5 rounded-lg flex items-center gap-1">
+                                <button data-droit="labo" onclick="glOpenForProject()" class="bg-cyan-600 hover:bg-cyan-700 text-white text-xs px-3 py-1.5 rounded-lg flex items-center gap-1">
                                     <i data-lucide="flask-conical" class="w-3.5 h-3.5"></i> Classer un sol (GéoLab)
                                 </button>
-                                <button onclick="openNewLaboModal()" class="bg-geo-500 hover:bg-geo-600 text-white text-xs px-3 py-1.5 rounded-lg flex items-center gap-1">
+                                <button data-droit="labo" onclick="openNewLaboModal()" class="bg-geo-500 hover:bg-geo-600 text-white text-xs px-3 py-1.5 rounded-lg flex items-center gap-1">
                                     <i data-lucide="plus" class="w-3.5 h-3.5"></i> Programmer essai labo
                                 </button>
                             </div>
@@ -654,7 +665,7 @@
                                 <h4 class="text-sm font-semibold text-slate-800">Photos d'échantillons</h4>
                                 <p class="text-xs text-slate-500">Cliquez sur une photo pour l'agrandir ; faites-la glisser ou utilisez les flèches pour changer l'ordre du rapport</p>
                             </div>
-                            <button onclick="openPhotoModal()" class="bg-geo-500 hover:bg-geo-600 text-white text-xs px-3 py-1.5 rounded-lg flex items-center gap-1">
+                            <button data-droit="terrain labo" onclick="openPhotoModal()" class="bg-geo-500 hover:bg-geo-600 text-white text-xs px-3 py-1.5 rounded-lg flex items-center gap-1">
                                 <i data-lucide="camera" class="w-3.5 h-3.5"></i> Ajouter des photos
                             </button>
                         </div>
@@ -670,7 +681,7 @@
                                 <h4 class="text-sm font-semibold text-slate-800">Chronologie et jalons contractuels</h4>
                                 <p class="text-xs text-slate-500">Surveillance des échéances de livraison et phases de travail</p>
                             </div>
-                            <button onclick="openNewMilestoneModal()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg flex items-center gap-1">
+                            <button data-droit="etudes" onclick="openNewMilestoneModal()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg flex items-center gap-1">
                                 <i data-lucide="plus" class="w-3.5 h-3.5"></i> Ajouter jalon
                             </button>
                         </div>
@@ -686,7 +697,7 @@
                                 <h4 class="text-sm font-semibold text-slate-800">Horaires de travail</h4>
                                 <p class="text-xs text-slate-500">Journal de chantier : heures, équipe, travaux et mètres réalisés chaque jour</p>
                             </div>
-                            <button onclick="openJournalModal()" class="bg-geo-500 hover:bg-geo-600 text-white text-xs px-3 py-1.5 rounded-lg flex items-center gap-1">
+                            <button data-droit="terrain" onclick="openJournalModal()" class="bg-geo-500 hover:bg-geo-600 text-white text-xs px-3 py-1.5 rounded-lg flex items-center gap-1">
                                 <i data-lucide="clock" class="w-3.5 h-3.5"></i> Saisir une journée
                             </button>
                         </div>
@@ -718,7 +729,7 @@
                     <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
                         <div class="flex items-center justify-between">
                             <h4 class="text-sm font-semibold text-slate-800">Factures et Situations</h4>
-                            <button onclick="openNewInvoiceModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3 py-1.5 rounded-lg flex items-center gap-1 shadow">
+                            <button data-droit="finances" onclick="openNewInvoiceModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3 py-1.5 rounded-lg flex items-center gap-1 shadow">
                                 <i data-lucide="plus" class="w-3.5 h-3.5"></i> Émettre situation / Facture
                             </button>
                         </div>
@@ -743,6 +754,16 @@
                 </div>
 
                 <!-- CONTENU DE L'ONGLET 5: DOCUMENTS -->
+                <div id="tab-content-history" class="hidden space-y-5">
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+                        <div>
+                            <h4 class="text-sm font-semibold text-slate-800">Historique des modifications</h4>
+                            <p class="text-xs text-slate-500">Qui a modifié quoi et quand ; « Revenir avant » remet un élément dans son état précédent (les 60 dernières modifications de l'affaire sont gardées)</p>
+                        </div>
+                        <div id="detail-historique" class="space-y-1.5"></div>
+                    </div>
+                </div>
+
                 <div id="tab-content-docs" class="hidden space-y-5">
                     <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
                         <div class="flex items-center justify-between">
@@ -757,7 +778,7 @@
                                 <button onclick="gpiOpenForProject()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs px-3 py-1.5 rounded-lg flex items-center gap-1">
                                     <i data-lucide="arrow-down-from-line" class="w-3.5 h-3.5"></i> Calculer un pieu (GéoPieu)
                                 </button>
-                                <button onclick="openNewDocModal()" class="bg-geo-500 hover:bg-geo-600 text-white text-xs px-3 py-1.5 rounded-lg flex items-center gap-1">
+                                <button data-droit="etudes" onclick="openNewDocModal()" class="bg-geo-500 hover:bg-geo-600 text-white text-xs px-3 py-1.5 rounded-lg flex items-center gap-1">
                                     <i data-lucide="upload" class="w-3.5 h-3.5"></i> Déposer un document
                                 </button>
                             </div>
@@ -880,7 +901,7 @@
                         <h3 class="text-base font-bold text-slate-800">Gestion des Ressources Géotechniques</h3>
                         <p class="text-xs text-slate-500">Équipes d'ingénieurs, sondeurs qualifiés, ateliers de forage et laboratoires partenaires</p>
                     </div>
-                    <button onclick="openNewResourceModal()" class="bg-geo-500 hover:bg-geo-600 text-white text-xs font-medium py-2 px-3.5 rounded-lg flex items-center gap-1.5 shadow">
+                    <button data-droit="ressources" onclick="openNewResourceModal()" class="bg-geo-500 hover:bg-geo-600 text-white text-xs font-medium py-2 px-3.5 rounded-lg flex items-center gap-1.5 shadow">
                         <i data-lucide="plus" class="w-4 h-4"></i> Ajouter une ressource
                     </button>
                 </div>
@@ -957,7 +978,7 @@
                         <button type="button" onclick="glLoadExample()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg flex items-center gap-1"><i data-lucide="flask-conical" class="w-3.5 h-3.5"></i> Exemple</button>
                         <button type="button" onclick="glReset()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg flex items-center gap-1"><i data-lucide="eraser" class="w-3.5 h-3.5"></i> Nouvelle fiche</button>
                         <button type="button" onclick="glPrint()" class="text-xs border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 px-3 py-1.5 rounded-lg flex items-center gap-1"><i data-lucide="printer" class="w-3.5 h-3.5"></i> Fiche d'essai PDF</button>
-                        <button type="button" onclick="glSave()" class="text-xs bg-geo-500 hover:bg-geo-600 text-white px-3 py-1.5 rounded-lg flex items-center gap-1 shadow"><i data-lucide="save" class="w-3.5 h-3.5"></i> Enregistrer dans le projet</button>
+                        <button type="button" data-droit="labo" onclick="glSave()" class="text-xs bg-geo-500 hover:bg-geo-600 text-white px-3 py-1.5 rounded-lg flex items-center gap-1 shadow"><i data-lucide="save" class="w-3.5 h-3.5"></i> Enregistrer dans le projet</button>
                     </div>
                 </div>
 
@@ -1136,7 +1157,7 @@
                         <button type="button" onclick="gpPrint()" class="text-xs border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 px-3 py-1.5 rounded-lg flex items-center gap-1"><i data-lucide="printer" class="w-3.5 h-3.5"></i> Rapport PDF</button>
                         <button type="button" onclick="gpToGeoFond()" class="text-xs bg-orange-600 hover:bg-orange-700 text-white px-3 py-1.5 rounded-lg flex items-center gap-1 shadow"><i data-lucide="building-2" class="w-3.5 h-3.5"></i> Envoyer vers GéoFond</button>
                         <button type="button" onclick="gpToGeoPieu()" class="text-xs bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-lg flex items-center gap-1 shadow"><i data-lucide="arrow-down-from-line" class="w-3.5 h-3.5"></i> Envoyer vers GéoPieu</button>
-                        <button type="button" onclick="gpSave()" class="text-xs bg-geo-500 hover:bg-geo-600 text-white px-3 py-1.5 rounded-lg flex items-center gap-1 shadow"><i data-lucide="save" class="w-3.5 h-3.5"></i> Enregistrer dans le sondage</button>
+                        <button type="button" data-droit="terrain" onclick="gpSave()" class="text-xs bg-geo-500 hover:bg-geo-600 text-white px-3 py-1.5 rounded-lg flex items-center gap-1 shadow"><i data-lucide="save" class="w-3.5 h-3.5"></i> Enregistrer dans le sondage</button>
                     </div>
                 </div>
 
@@ -1244,7 +1265,7 @@
                         <button type="button" onclick="gfLoadExample()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg flex items-center gap-1"><i data-lucide="flask-conical" class="w-3.5 h-3.5"></i> Exemple</button>
                         <button type="button" onclick="gfReset()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg flex items-center gap-1"><i data-lucide="eraser" class="w-3.5 h-3.5"></i> Nouvelle note</button>
                         <button type="button" onclick="gfPrint()" class="text-xs border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 px-3 py-1.5 rounded-lg flex items-center gap-1"><i data-lucide="printer" class="w-3.5 h-3.5"></i> Note de calcul PDF</button>
-                        <button type="button" onclick="gfSave()" class="text-xs bg-geo-500 hover:bg-geo-600 text-white px-3 py-1.5 rounded-lg flex items-center gap-1 shadow"><i data-lucide="save" class="w-3.5 h-3.5"></i> Enregistrer dans le projet</button>
+                        <button type="button" data-droit="etudes" onclick="gfSave()" class="text-xs bg-geo-500 hover:bg-geo-600 text-white px-3 py-1.5 rounded-lg flex items-center gap-1 shadow"><i data-lucide="save" class="w-3.5 h-3.5"></i> Enregistrer dans le projet</button>
                     </div>
                 </div>
 
@@ -1382,7 +1403,7 @@
                         <button type="button" onclick="gpiLoadExample()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg flex items-center gap-1"><i data-lucide="flask-conical" class="w-3.5 h-3.5"></i> Exemple</button>
                         <button type="button" onclick="gpiReset()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg flex items-center gap-1"><i data-lucide="eraser" class="w-3.5 h-3.5"></i> Nouvelle note</button>
                         <button type="button" onclick="gpiPrint()" class="text-xs border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 px-3 py-1.5 rounded-lg flex items-center gap-1"><i data-lucide="printer" class="w-3.5 h-3.5"></i> Note de calcul PDF</button>
-                        <button type="button" onclick="gpiSave()" class="text-xs bg-geo-500 hover:bg-geo-600 text-white px-3 py-1.5 rounded-lg flex items-center gap-1 shadow"><i data-lucide="save" class="w-3.5 h-3.5"></i> Enregistrer dans le projet</button>
+                        <button type="button" data-droit="etudes" onclick="gpiSave()" class="text-xs bg-geo-500 hover:bg-geo-600 text-white px-3 py-1.5 rounded-lg flex items-center gap-1 shadow"><i data-lucide="save" class="w-3.5 h-3.5"></i> Enregistrer dans le projet</button>
                     </div>
                 </div>
 
@@ -1808,6 +1829,32 @@
         </div>
     </div>
 
+    <!-- MODAL: PROFIL ET DROITS -->
+    <div id="modal-profil" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b pb-3 mb-4">
+                <h3 class="font-bold text-slate-800 text-sm">Profil et droits</h3>
+                <button onclick="closeModal('modal-profil')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="form-profil" onsubmit="handleProfilSubmit(event)" class="space-y-4 text-xs">
+                <p id="pf-enligne" class="hidden p-3 rounded-lg bg-sky-50 border border-sky-200 text-sky-900">Version partagée : le nom et le rôle viennent de la feuille « Utilisateurs » du Google Sheet ; le serveur refuse toute modification qui sort des droits du rôle.</p>
+                <div id="pf-local" class="space-y-3">
+                    <p class="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900">Page autonome sur ce poste : le profil sert à signer l'historique et à adapter l'affichage. Il ne protège pas les données (n'importe qui peut le changer) ; seule la version partagée Apps Script contrôle réellement les droits.</p>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div><label class="block font-medium text-slate-700 mb-1">Nom affiché dans l'historique</label><input id="pf-nom" type="text" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none"></div>
+                        <div><label class="block font-medium text-slate-700 mb-1">Rôle</label><select id="pf-role" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none"></select></div>
+                    </div>
+                </div>
+                <table class="w-full"><thead class="text-[10px] uppercase text-slate-500 text-left"><tr><th class="py-1">Rôle</th><th class="py-1">Peut modifier</th></tr></thead><tbody id="pf-droits"></tbody></table>
+                <p class="text-[10px] text-slate-500">Tous les rôles peuvent consulter les affaires et imprimer les rapports. Les montants (budget, factures, marges) ne sont affichés qu'aux rôles Direction et Administrateur.</p>
+                <div class="flex justify-end gap-2 pt-3 border-t">
+                    <button type="button" onclick="closeModal('modal-profil')" class="px-4 py-2 border rounded-lg">Fermer</button>
+                    <button type="submit" class="px-4 py-2 bg-geo-500 text-white rounded-lg font-medium">Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- MODAL: RELEVÉ PIÉZOMÉTRIQUE -->
     <div id="modal-piezo" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden">
         <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
@@ -1962,14 +2009,14 @@
                     <p class="text-slate-500 text-[11px]">Chargez le fichier exporté pour synchroniser ce terminal avec les dernières données du bureau.</p>
                     <input type="file" id="backup-file-input" accept=".json" class="block w-full text-slate-500 file:mr-4 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-geo-50 file:text-geo-700 hover:file:bg-geo-100">
                     <input type="password" id="import-password" autocomplete="off" placeholder="Mot de passe de l'archive (si elle est chiffrée)" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-geo-500 outline-none bg-white">
-                    <button onclick="importDataJSON()" class="w-full py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg font-medium flex items-center justify-center gap-2">
+                    <button data-droit="admin" onclick="importDataJSON()" class="w-full py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg font-medium flex items-center justify-center gap-2">
                         <i data-lucide="upload" class="w-4 h-4"></i> Importer et Écraser
                     </button>
                 </div>
 
                 <div class="pt-2 border-t flex justify-between items-center text-[11px] text-slate-400">
                     <span>État : Données persistées localement</span>
-                    <button onclick="resetDefaultData()" class="text-rose-500 hover:underline">Réinitialiser démo</button>
+                    <button data-droit="admin" onclick="resetDefaultData()" class="text-rose-500 hover:underline">Réinitialiser démo</button>
                 </div>
             </div>
         </div>
@@ -2328,10 +2375,10 @@
                             </div>
                             <div class="space-y-1.5">
                                 <label class="inline-flex items-center gap-1 px-2.5 py-1.5 border rounded-lg hover:bg-slate-50 cursor-pointer text-slate-700">
-                                    <i data-lucide="image-plus" class="w-3.5 h-3.5"></i> <span id="report-logo-pick">Insérer un logo</span>
+                                    <i data-lucide="image-plus" class="w-3.5 h-3.5"></i> <span id="report-logo-pick" data-droit="ressources">Insérer un logo</span>
                                     <input type="file" id="report-logo-file" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="onReportLogoFile(this)">
                                 </label>
-                                <button type="button" id="report-logo-remove" onclick="removeReportLogo()" class="hidden block text-rose-600 hover:underline">Retirer le logo</button>
+                                <button type="button" id="report-logo-remove" data-droit="ressources" onclick="removeReportLogo()" class="hidden block text-rose-600 hover:underline">Retirer le logo</button>
                             </div>
                         </div>
                         <p class="text-[10px] text-slate-400 mt-1">PNG (fond transparent conseillé) ou JPEG. Repris sur tous les rapports et fiches.</p>
@@ -2622,6 +2669,8 @@
         // INITIALISATION
         window.addEventListener('DOMContentLoaded', () => {
             loadDatabase();
+            histReset();
+            appliquerDroits();
             if (window.Chart) initCharts();
             setupProjectSort();
             setupModalBehaviour();
@@ -2698,6 +2747,13 @@
                         // Saisie GéoLab complète, pour rouvrir et recalculer l'essai
                         calc: (l.calc && typeof l.calc === 'object' && !Array.isArray(l.calc)) ? JSON.parse(JSON.stringify(l.calc)) : null
                     })),
+                    // Historique des modifications (qui, quand, quoi, état d'avant pour le retour arrière)
+                    historique: list(p.historique).map(h => ({
+                        id: id(h.id, 'h'), t: num(h.t), par: str(h.par), action: str(h.action), liste: str(h.liste), itemId: str(h.itemId), libelle: str(h.libelle),
+                        champs: list(h.champs).map(c => ({ k: str(c.k), de: str(c.de), a: str(c.a) })),
+                        avant: h.avant && typeof h.avant === 'object' ? JSON.parse(JSON.stringify(h.avant)) : null,
+                        apres: h.apres && typeof h.apres === 'object' ? JSON.parse(JSON.stringify(h.apres)) : null
+                    })).slice(0, 60),
                     // Système de coordonnées de l'implantation et relevés piézométriques
                     crs: str(p.crs),
                     piezo: list(p.piezo).map(r => ({ id: id(r.id, 'pz'), date: date(r.date), ouvrage: str(r.ouvrage), prof: nn(r.prof), obs: str(r.obs) })).filter(r => r.prof !== null),
@@ -2800,16 +2856,19 @@
         }
 
         // Enregistre puis rafraîchit tous les écrans concernés par une modification
+        // Renvoie false si le rôle ne permet pas la modification (la base est alors remise en état)
         function commit(project) {
-            if (project) project.updatedAt = Date.now();
-            saveDatabase();
+            const ok = avantEnregistrement(project);
+            if (ok) saveDatabase();
             renderAllViews();
-            if (currentView === 'project-detail') renderProjectDetail();
+            if (currentView === 'project-detail') { if (currentProject()) renderProjectDetail(); else navigate('projects'); }
             icons();
+            return ok;
         }
 
         // NAVIGATION ENTRE VUES
         function navigate(viewName) {
+            if (viewName === 'financial' && typeof peut === 'function' && !peut('finances')) viewName = 'dashboard';
             const sections = ['dashboard', 'projects', 'project-detail', 'planning', 'technical', 'geolab', 'geopressio', 'geofond', 'geopieu', 'financial', 'resources', 'alerts', 'reporting'];
             sections.forEach(s => {
                 const el = $(`view-${s}`);
@@ -3115,6 +3174,7 @@
             });
 
             alerts.push(...alertesLot3());
+            if (!peut('finances')) alerts.splice(0, alerts.length, ...alerts.filter(a => a.tab !== 'financial'));
             chargeAteliers().conflits.forEach(c => {
                 alerts.push({
                     title: `Double affectation : ${c.res.name}`,
@@ -3185,7 +3245,7 @@
                 tbody.innerHTML = `<tr><td colspan="10" class="text-center py-8 text-slate-400">
                     ${hasCriteria
                         ? `Aucun projet géotechnique ne correspond aux critères. <button type="button" onclick="clearProjectFilters()" class="text-geo-500 font-medium hover:underline ml-1">Effacer les filtres</button>`
-                        : `Aucune affaire enregistrée. <button type="button" onclick="openNewProjectModal()" class="text-geo-500 font-medium hover:underline ml-1">Créer une affaire</button>`}
+                        : `Aucune affaire enregistrée. <button type="button" data-droit="etudes" onclick="openNewProjectModal()" class="text-geo-500 font-medium hover:underline ml-1">Créer une affaire</button>`}
                 </td></tr>`;
                 return;
             }
@@ -3201,7 +3261,7 @@
                     <td class="px-4 py-3"><span class="badge-${getBadgeClass(p.mission)} text-[10px] font-bold px-2 py-0.5 rounded">${esc(p.mission)}</span></td>
                     <td class="px-4 py-3 text-slate-600">${esc(p.manager)}</td>
                     <td class="px-4 py-3 font-mono text-[11px]">${formatDate(p.deadline)}</td>
-                    <td class="px-4 py-3 font-mono font-medium whitespace-nowrap">${money(p.budget)}</td>
+                    <td data-droit="finances" class="px-4 py-3 font-mono font-medium whitespace-nowrap">${money(p.budget)}</td>
                     <td class="px-4 py-3">
                         <div class="flex items-center gap-2">
                             <div class="w-16 bg-slate-200 h-1.5 rounded-full overflow-hidden">
@@ -3266,6 +3326,7 @@
             renderProjectSondages(p);
             renderImplantation(p);
             renderPiezo(p);
+            renderHistorique(p);
             renderProjectLabo(p);
             renderPhotos(p);
             renderProjectMilestones(p);
@@ -3276,8 +3337,8 @@
         }
 
         function switchTab(tabKey) {
-            const tabs = ['general', 'technical', 'planning', 'financial', 'docs'];
-            if (!tabs.includes(tabKey)) tabKey = 'general';
+            const tabs = ['general', 'technical', 'planning', 'financial', 'docs', 'history'];
+            if (!tabs.includes(tabKey) || (tabKey === 'financial' && !peut('finances'))) tabKey = 'general';
             tabs.forEach(k => {
                 const content = $(`tab-content-${k}`);
                 const btn = $(`tab-btn-${k}`);
@@ -3295,10 +3356,12 @@
         }
 
         // Boutons Modifier / Supprimer d'une ligne de tableau
+        const ROW_DROITS = { openSondageModal: 'terrain', openJournalModal: 'terrain', openPiezoModal: 'terrain', openLaboModal: 'labo', openInvoiceModal: 'finances' };
         function rowActions(editFn, deleteFn, id, extra = '') {
+            const dd = ROW_DROITS[editFn] ? ` data-droit="${ROW_DROITS[editFn]}"` : '';
             return `<td class="px-3 py-2 text-right whitespace-nowrap">${extra}
-                <button type="button" title="Modifier" onclick="${editFn}('${id}')" class="text-slate-500 hover:text-geo-500 p-1"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-                <button type="button" title="Supprimer" onclick="${deleteFn}('${id}')" class="text-rose-500 hover:text-rose-700 p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                <button type="button" title="Modifier"${dd} onclick="${editFn}('${id}')" class="text-slate-500 hover:text-geo-500 p-1"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                <button type="button" title="Supprimer"${dd} onclick="${deleteFn}('${id}')" class="text-rose-500 hover:text-rose-700 p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
             </td>`;
         }
 
@@ -3316,7 +3379,7 @@
                     <td class="px-3 py-2 font-mono font-semibold ${s.profReelle >= s.profPrevue ? 'text-emerald-600' : 'text-slate-700'}">${s.profReelle} m</td>
                     <td class="px-3 py-2 font-mono text-[11px] text-slate-500">${formatDate(s.date)}</td>
                     <td class="px-3 py-2"><span class="px-2 py-0.5 rounded text-[10px] font-medium ${getSondageStateBadge(s.state)}">${esc(s.state)}</span></td>
-                    ${rowActions('openSondageModal', 'deleteSondage', s.id, `<button type="button" title="Log de sondage (coupe, eau, SPT, pressiomètre)" onclick="openSondageLog('${s.id}')" class="${sondageHasLog(s) ? 'text-geo-600' : 'text-slate-400'} hover:text-geo-700 p-1"><i data-lucide="layers" class="w-3.5 h-3.5"></i></button>` + ((s.calc || /pressio/i.test(s.type)) ? `<button type="button" title="${s.calc ? 'Rouvrir les essais dans GéoPressio' : 'Dépouiller les essais dans GéoPressio'}" onclick="gpOpenFromSondage('${s.id}')" class="${s.calc ? 'text-violet-600' : 'text-slate-400'} hover:text-violet-700 p-1"><i data-lucide="gauge" class="w-3.5 h-3.5"></i></button>` : ''))}
+                    ${rowActions('openSondageModal', 'deleteSondage', s.id, `<button type="button" title="Log de sondage (coupe, eau, SPT, pressiomètre)" onclick="openSondageLog('${s.id}')" class="${sondageHasLog(s) ? 'text-geo-600' : 'text-slate-400'} hover:text-geo-700 p-1"><i data-lucide="layers" class="w-3.5 h-3.5"></i></button>` + ((s.calc || /pressio/i.test(s.type)) ? `<button type="button" title="${s.calc ? 'Rouvrir les essais dans GéoPressio' : 'Dépouiller les essais dans GéoPressio'}" data-droit="terrain" onclick="gpOpenFromSondage('${s.id}')" class="${s.calc ? 'text-violet-600' : 'text-slate-400'} hover:text-violet-700 p-1"><i data-lucide="gauge" class="w-3.5 h-3.5"></i></button>` : ''))}
                 </tr>
             `).join('');
         }
@@ -3335,7 +3398,7 @@
                     <td class="px-3 py-2 font-mono text-[11px]">${formatDate(l.date)}</td>
                     <td class="px-3 py-2 font-mono text-slate-700">${esc(l.params) || 'En attente résultats'}</td>
                     <td class="px-3 py-2"><span class="px-2 py-0.5 rounded text-[10px] font-medium ${l.status === 'Conforme' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${esc(l.status)}</span>${verifBadge(l)}</td>
-                    ${rowActions('openLaboModal', 'deleteLabo', l.id, `<button type="button" title="${l.calc ? 'Rouvrir dans GéoLab' : 'Saisir les résultats dans GéoLab'}" onclick="glOpenFromLabo('${l.id}')" class="${l.calc ? 'text-cyan-600' : 'text-slate-400'} hover:text-cyan-700 p-1"><i data-lucide="flask-conical" class="w-3.5 h-3.5"></i></button>`)}
+                    ${rowActions('openLaboModal', 'deleteLabo', l.id, `<button type="button" title="${l.calc ? 'Rouvrir dans GéoLab' : 'Saisir les résultats dans GéoLab'}" data-droit="labo" onclick="glOpenFromLabo('${l.id}')" class="${l.calc ? 'text-cyan-600' : 'text-slate-400'} hover:text-cyan-700 p-1"><i data-lucide="flask-conical" class="w-3.5 h-3.5"></i></button>`)}
                 </tr>
             `).join('');
         }
@@ -3352,7 +3415,7 @@
                 return `
                 <div class="flex items-center justify-between p-3 rounded-lg border ${late ? 'border-rose-200 bg-rose-50/50' : 'border-slate-200'} hover:bg-slate-50 transition">
                     <div class="flex items-center gap-3">
-                        <button type="button" title="${m.done ? 'Marquer comme non atteint' : 'Marquer comme atteint'}" onclick="toggleMilestone('${m.id}')" class="w-5 h-5 rounded border ${m.done ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300 bg-white'} flex items-center justify-center flex-shrink-0">
+                        <button type="button" title="${m.done ? 'Marquer comme non atteint' : 'Marquer comme atteint'}" data-droit="etudes" onclick="toggleMilestone('${m.id}')" class="w-5 h-5 rounded border ${m.done ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300 bg-white'} flex items-center justify-center flex-shrink-0">
                             ${m.done ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
                         </button>
                         <div>
@@ -3361,8 +3424,8 @@
                         </div>
                     </div>
                     <div class="whitespace-nowrap">
-                        <button type="button" title="Modifier" onclick="openMilestoneModal('${m.id}')" class="text-slate-400 hover:text-geo-500 p-1"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-                        <button type="button" title="Supprimer" onclick="deleteMilestone('${m.id}')" class="text-slate-400 hover:text-rose-600 p-1"><i data-lucide="trash" class="w-3.5 h-3.5"></i></button>
+                        <button type="button" title="Modifier" data-droit="etudes" onclick="openMilestoneModal('${m.id}')" class="text-slate-400 hover:text-geo-500 p-1"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                        <button type="button" title="Supprimer" data-droit="etudes" onclick="deleteMilestone('${m.id}')" class="text-slate-400 hover:text-rose-600 p-1"><i data-lucide="trash" class="w-3.5 h-3.5"></i></button>
                     </div>
                 </div>`;
             }).join('');
@@ -3389,7 +3452,7 @@
                     <td class="px-3 py-2 font-mono font-bold whitespace-nowrap">${money(inv.amount)}</td>
                     <td class="px-3 py-2"><span class="px-2 py-0.5 rounded text-[10px] font-medium ${getInvoiceBadge(invoiceStatus(inv))}">${esc(invoiceStatus(inv))}</span></td>
                     ${rowActions('openInvoiceModal', 'deleteInvoice', inv.id, inv.status === 'Payée' ? '' :
-                        `<button type="button" title="Marquer comme réglée" onclick="markInvoicePaid('${inv.id}')" class="text-emerald-600 hover:text-emerald-800 p-1"><i data-lucide="circle-check" class="w-3.5 h-3.5"></i></button>`)}
+                        `<button type="button" title="Marquer comme réglée" data-droit="finances" onclick="markInvoicePaid('${inv.id}')" class="text-emerald-600 hover:text-emerald-800 p-1"><i data-lucide="circle-check" class="w-3.5 h-3.5"></i></button>`)}
                 </tr>
             `).join('');
         }
@@ -3416,7 +3479,7 @@
                         ${d.calc && d.calc.module === 'geopieu' ? `<button type="button" title="Rouvrir dans GéoPieu" onclick="gpiOpenFromDoc('${d.id}')" class="p-1.5 text-amber-500 hover:text-amber-700 rounded"><i data-lucide="arrow-down-from-line" class="w-4 h-4"></i></button>`
                             : d.calc ? `<button type="button" title="Rouvrir dans GéoFond" onclick="gfOpenFromDoc('${d.id}')" class="p-1.5 text-orange-500 hover:text-orange-700 rounded"><i data-lucide="building-2" class="w-4 h-4"></i></button>` : ''}
                         <button type="button" title="Télécharger" onclick="downloadFakeFile('${d.id}')" class="p-1.5 text-slate-500 hover:text-geo-500 rounded"><i data-lucide="download" class="w-4 h-4"></i></button>
-                        <button type="button" title="Supprimer" onclick="deleteDoc('${d.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        <button type="button" title="Supprimer" data-droit="etudes" onclick="deleteDoc('${d.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
                     </div>
                 </div>
             `).join('');
@@ -3675,10 +3738,10 @@
                 </div>
                 <div class="border border-slate-200 rounded-xl overflow-x-auto">
                     <p class="text-xs font-semibold text-slate-700 px-3 pt-3">Par mission <span class="font-normal text-slate-400">(NF P 94-500)</span></p>
-                    <table class="w-full text-xs mt-2"><thead class="bg-slate-50 text-slate-500 uppercase text-[10px]"><tr><th class="${th}">Mission</th><th class="${th} text-right">Affaires</th><th class="${th} text-right">En cours</th><th class="${th} text-right">Avancement moyen</th><th class="${th} text-right">Remises menacées</th><th class="${th} text-right">Retard prévu moyen</th><th class="${th} text-right">Devis HT</th><th class="${th} text-right">Dépenses</th><th class="${th} text-right">Marge</th></tr></thead>
+                    <table class="w-full text-xs mt-2"><thead class="bg-slate-50 text-slate-500 uppercase text-[10px]"><tr><th class="${th}">Mission</th><th class="${th} text-right">Affaires</th><th class="${th} text-right">En cours</th><th class="${th} text-right">Avancement moyen</th><th class="${th} text-right">Remises menacées</th><th class="${th} text-right">Retard prévu moyen</th><th data-droit="finances" class="${th} text-right">Devis HT</th><th data-droit="finances" class="${th} text-right">Dépenses</th><th data-droit="finances" class="${th} text-right">Marge</th></tr></thead>
                     <tbody class="divide-y divide-slate-100">${missions.map(e => {
                         const marge = e.devis > 0 ? Math.round((e.devis - e.depenses) / e.devis * 100) : null;
-                        return `<tr><td class="${td} font-medium">${esc(e.mission)}</td><td class="${td} ${num}">${e.n}</td><td class="${td} ${num}">${e.ouvertes}</td><td class="${td} ${num}">${e.ouvertes ? Math.round(e.avancement / e.ouvertes) + ' %' : '-'}</td><td class="${td} ${num} ${e.menacees ? 'text-rose-600 font-bold' : ''}">${e.menacees}</td><td class="${td} ${num}">${e.retards.length ? '+' + Math.round(e.retards.reduce((a, x) => a + x, 0) / e.retards.length) + ' j' : '-'}</td><td class="${td} ${num}">${money(e.devis)}</td><td class="${td} ${num}">${money(e.depenses)}</td><td class="${td} ${num} font-bold ${marge !== null && marge < 20 ? 'text-rose-600' : 'text-emerald-700'}">${marge === null ? '-' : marge + ' %'}</td></tr>`;
+                        return `<tr><td class="${td} font-medium">${esc(e.mission)}</td><td class="${td} ${num}">${e.n}</td><td class="${td} ${num}">${e.ouvertes}</td><td class="${td} ${num}">${e.ouvertes ? Math.round(e.avancement / e.ouvertes) + ' %' : '-'}</td><td class="${td} ${num} ${e.menacees ? 'text-rose-600 font-bold' : ''}">${e.menacees}</td><td class="${td} ${num}">${e.retards.length ? '+' + Math.round(e.retards.reduce((a, x) => a + x, 0) / e.retards.length) + ' j' : '-'}</td><td data-droit="finances" class="${td} ${num}">${money(e.devis)}</td><td data-droit="finances" class="${td} ${num}">${money(e.depenses)}</td><td data-droit="finances" class="${td} ${num} font-bold ${marge !== null && marge < 20 ? 'text-rose-600' : 'text-emerald-700'}">${marge === null ? '-' : marge + ' %'}</td></tr>`;
                     }).join('')}</tbody></table>
                 </div>`;
         }
@@ -3898,8 +3961,8 @@
                         ${projs.length ? `<p class="text-[11px] text-slate-500 mt-2">Affaires : ${projs.map(p => `<button type="button" title="${esc(p.title)}" onclick="openProjectDetail('${p.id}')" class="font-mono text-geo-600 hover:underline mr-1.5">${esc(p.code)}</button>`).join('')}</p>` : ''}
                     </div>
                     <div class="flex items-center justify-end gap-1 pt-4 mt-4 border-t border-slate-100">
-                        <button type="button" title="Modifier" onclick="openResourceModal('${r.id}')" class="text-slate-400 hover:text-geo-500 p-1"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                        <button type="button" title="Supprimer" onclick="deleteResource('${r.id}')" class="text-slate-400 hover:text-rose-600 p-1"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        <button type="button" title="Modifier" data-droit="ressources" onclick="openResourceModal('${r.id}')" class="text-slate-400 hover:text-geo-500 p-1"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                        <button type="button" title="Supprimer" data-droit="ressources" onclick="deleteResource('${r.id}')" class="text-slate-400 hover:text-rose-600 p-1"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
                     </div>
                 </div>
             `; }).join('');
@@ -4156,7 +4219,7 @@
             if (existing) Object.assign(existing, data);
             else p[listName].push({ id: uid(kind.charAt(0)), ...data });
             editing[kind] = null;
-            commit(p);
+            if (!commit(p)) return;
             showToast(existing ? updatedMsg : addedMsg);
         }
 
@@ -4168,7 +4231,7 @@
             if (idx === -1) return;
             const [item] = p[listName].splice(idx, 1);
             const projectId = p.id;
-            commit(p);
+            if (!commit(p)) return;
             showToast(message, 'success', {
                 label: 'Annuler',
                 fn: () => {
@@ -4632,6 +4695,7 @@
                 const ids = Object.keys(photoFiles);
                 for (const k of ids) { try { await PhotoStore.put(k, photoFiles[k]); } catch (err) { /* repris plus tard */ } }
                 appData = incoming;
+                histSilence = true;
                 currentProjectId = null;
                 input.value = '';
                 $('import-password').value = '';
@@ -4652,6 +4716,7 @@
             });
             if (!ok) return;
             appData = normalizeData(DEFAULT_DATA);
+            histSilence = true;
             currentProjectId = null;
             closeModal('modal-backup');
             navigate('dashboard');
@@ -4672,6 +4737,249 @@
             });
             downloadFile("﻿" + rows.join('\n') + '\n', `geopilot_projets_${todayISO()}.csv`, 'text/csv;charset=utf-8;');
             showToast("Export CSV généré");
+        }
+
+        // =====================================================================
+        // ÉQUIPE (lot 4) : rôles et droits, historique des modifications avec retour arrière
+        // =====================================================================
+        const PROFIL_KEY = 'geopilot_profil';
+        const enLigne = () => !!(window.google && google.script && google.script.run);
+        // Utilisateur courant : session Apps Script, sinon profil choisi sur ce poste (page autonome)
+        function utilisateurCourant() {
+            if (enLigne()) {
+                const s = window.GEOPILOT_SESSION || {};
+                return { nom: s.nom || s.id || '', role: GeoDroits.role(s.role) };
+            }
+            let p = null;
+            try { p = JSON.parse(localStorage.getItem(PROFIL_KEY) || 'null'); } catch (e) { /* stockage indisponible */ }
+            return { nom: (p && p.nom) || '', role: p && p.role ? GeoDroits.role(p.role) : 'Administrateur' };
+        }
+        const peut = domaine => domaine === 'admin'
+            ? GeoDroits.domaines(utilisateurCourant().role).length === Object.keys(GeoDroits.DOMAINES).length
+            : GeoDroits.peut(utilisateurCourant().role, domaine);
+
+        // Boutons réservés : masqués quand le rôle ne le permet pas (le contrôle réel se fait à l'enregistrement)
+        function appliquerDroits() {
+            const doms = [...Object.keys(GeoDroits.DOMAINES), 'admin'];
+            doms.forEach(d => document.body.classList.toggle('droit-' + d, peut(d)));
+            const u = utilisateurCourant();
+            const el = $('profil-role');
+            if (el) el.textContent = `${u.nom ? u.nom + ' · ' : ''}${u.role}`;
+            if (!peut('finances') && ['financial'].includes(currentView)) navigate('dashboard');
+        }
+
+        // ---------- instantané de la base : sert au contrôle des droits et à l'historique ----------
+        let histSnap = null;
+        let histSilence = false;   // remplacement complet (import, démo) : pas d'entrée d'historique
+        let histContexte = '';     // préfixe des entrées (retour arrière)
+        function histReset() {
+            histSnap = {
+                projects: new Map(appData.projects.map(p => [p.id, JSON.stringify(p)])),
+                order: appData.projects.map(p => p.id),
+                resources: JSON.stringify(appData.resources),
+                settings: JSON.stringify(appData.settings || {})
+            };
+        }
+        function histChangements() {
+            const out = [];
+            appData.projects.forEach(p => {
+                const s = histSnap.projects.get(p.id);
+                if (s !== JSON.stringify(p)) out.push({ avant: s ? JSON.parse(s) : null, apres: p });
+            });
+            histSnap.projects.forEach((s, id) => { if (!appData.projects.some(p => p.id === id)) out.push({ avant: JSON.parse(s), apres: null }); });
+            return out;
+        }
+        // Remet la base dans l'état de l'instantané (modification refusée)
+        function histRestaurer() {
+            appData.projects = histSnap.order.map(id => JSON.parse(histSnap.projects.get(id)));
+            appData.resources = JSON.parse(histSnap.resources);
+            appData.settings = JSON.parse(histSnap.settings);
+        }
+        // Contrôle des droits avant tout enregistrement : false (et base remise en état) si le rôle ne le permet pas
+        function controlerDroits(changes) {
+            const u = utilisateurCourant();
+            const avant = { projects: changes.filter(c => c.avant).map(c => c.avant), resources: JSON.parse(histSnap.resources), settings: JSON.parse(histSnap.settings) };
+            const apres = { projects: changes.filter(c => c.apres).map(c => c.apres), resources: appData.resources, settings: appData.settings };
+            const refus = GeoDroits.controle(u.role, avant, apres);
+            if (!refus.length) return true;
+            histRestaurer();
+            showToast(GeoDroits.message(u.role, refus) + ' Modification annulée.', 'error');
+            return false;
+        }
+
+        const HIST_LISTES = { sondages: 'Sondage', labo: 'Essai', milestones: 'Jalon', invoices: 'Facture', documents: 'Document', journal: 'Journée', photos: 'Photo', piezo: 'Relevé piézométrique' };
+        const HIST_IGNORE = ['updatedAt', 'progress', 'historique'];
+        const HIST_MAX = 60;
+        const HIST_CHAMPS = {
+            title: 'intitulé', client: 'client', location: 'localisation', mission: 'mission', manager: 'chef de projet', deadline: 'échéance',
+            budget: 'budget', expenses: 'dépenses', status: 'statut', desc: 'description', progressAuto: 'avancement calculé', programme: 'programme',
+            crs: 'système de coordonnées', resourceIds: 'ressources affectées', technician: 'technicien', partner: 'partenaire', contact: 'contact',
+            nappe: 'nappe', seisme: 'sismicité', argiles: 'argiles', name: 'repère', type: 'type', profPrevue: 'profondeur prévue', profReelle: 'profondeur atteinte',
+            state: 'état', date: 'date', obs: 'observations', calc: 'saisie de calcul', passes: 'coupe', spt: 'SPT', eau: "niveau d'eau",
+            x: 'X', y: 'Y', z: 'Z', xp: 'X prévu', yp: 'Y prévu', sample: 'échantillon', params: 'résultats', etat: 'contrôle', materiel: 'matériel',
+            verifPar: 'vérifié par', validPar: 'validé par', amount: 'montant', due: 'échéance', num: 'numéro', label: 'libellé', done: 'atteint',
+            debut: 'début', fin: 'fin', duree: 'durée', metres: 'mètres', equipe: 'équipe', activite: 'travaux', inReport: 'inclus au rapport',
+            prof: 'profondeur', ouvrage: 'ouvrage', category: 'catégorie', filename: 'fichier', caption: 'légende'
+        };
+        const jsonEq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+        const histLabel = x => x.name || x.sample || x.title || x.num || x.label || x.caption || (x.date ? formatDate(x.date) : '') || x.id;
+        const histVal = v => {
+            if (v === null || v === undefined || v === '') return '—';
+            if (typeof v === 'boolean') return v ? 'oui' : 'non';
+            if (typeof v === 'object') return '…';
+            const s = String(v);
+            return s.length > 40 ? s.slice(0, 39) + '…' : s;
+        };
+        const histChamps = (a, b) => [...new Set([...Object.keys(a || {}), ...Object.keys(b || {})])]
+            .filter(k => !HIST_IGNORE.includes(k) && k !== 'id' && !jsonEq(a[k], b[k]));
+
+        function journaliser(changes) {
+            const par = utilisateurCourant().nom || 'ce poste';
+            const t = Date.now();
+            changes.forEach(({ avant, apres }) => {
+                if (!apres) return; // affaire supprimée : son historique part avec elle
+                const entrees = [];
+                if (!avant) entrees.push({ action: 'ajout', liste: '', itemId: '', libelle: `Affaire ${apres.code} créée` });
+                else {
+                    const champs = histChamps(avant, apres).filter(k => !HIST_LISTES[k]);
+                    if (champs.length) entrees.push({
+                        action: 'modif', liste: '', itemId: '', libelle: "Fiche de l'affaire",
+                        champs: champs.map(k => ({ k: HIST_CHAMPS[k] || k, de: histVal(avant[k]), a: histVal(apres[k]) })),
+                        avant: Object.fromEntries(champs.map(k => [k, avant[k] === undefined ? null : avant[k]])),
+                        apres: Object.fromEntries(champs.map(k => [k, apres[k] === undefined ? null : apres[k]]))
+                    });
+                    Object.keys(HIST_LISTES).forEach(liste => {
+                        const A = new Map((avant[liste] || []).map(x => [x.id, x])), N = new Map((apres[liste] || []).map(x => [x.id, x]));
+                        let n = 0;
+                        N.forEach((x, id) => {
+                            const o = A.get(id);
+                            const libelle = `${HIST_LISTES[liste]} ${histLabel(x)}`;
+                            if (!o) { entrees.push({ action: 'ajout', liste, itemId: id, libelle, apres: x }); n++; }
+                            else if (!jsonEq(o, x)) {
+                                const ch = histChamps(o, x);
+                                entrees.push({ action: 'modif', liste, itemId: id, libelle, champs: ch.map(k => ({ k: HIST_CHAMPS[k] || k, de: histVal(o[k]), a: histVal(x[k]) })), avant: o, apres: x });
+                                n++;
+                            }
+                        });
+                        A.forEach((o, id) => { if (!N.has(id)) { entrees.push({ action: 'suppr', liste, itemId: id, libelle: `${HIST_LISTES[liste]} ${histLabel(o)}`, avant: o }); n++; } });
+                        if (!n && !jsonEq((avant[liste] || []).map(x => x.id), (apres[liste] || []).map(x => x.id))) {
+                            entrees.push({ action: 'ordre', liste, itemId: '', libelle: `Ordre des ${HIST_LISTES[liste].toLowerCase()}s modifié` });
+                        }
+                    });
+                }
+                if (!entrees.length) return;
+                const ctx = histContexte;
+                apres.historique = [...entrees.reverse().map(e => ({ id: uid('h'), t, par, ...e, libelle: ctx ? `${ctx} — ${e.libelle}` : e.libelle })), ...(apres.historique || [])].slice(0, HIST_MAX);
+            });
+        }
+
+        // Appelé par commit() : droits, historique, nouvel instantané. false si la modification est refusée.
+        function avantEnregistrement(project) {
+            if (!histSnap) histReset();
+            const changes = histChangements();
+            if (!changes.length && JSON.stringify(appData.resources) === histSnap.resources && JSON.stringify(appData.settings || {}) === histSnap.settings) return true;
+            if (!controlerDroits(changes)) return false;
+            if (!histSilence) journaliser(changes);
+            histSilence = false;
+            histContexte = '';
+            if (project) project.updatedAt = Date.now();
+            histReset();
+            return true;
+        }
+
+        // ---------- onglet Historique d'une affaire ----------
+        const HIST_ACTIONS = { ajout: ['Ajout', 'bg-emerald-100 text-emerald-800'], modif: ['Modification', 'bg-sky-100 text-sky-800'], suppr: ['Suppression', 'bg-rose-100 text-rose-800'], ordre: ['Ordre', 'bg-slate-100 text-slate-600'] };
+        const histDomaine = liste => liste ? ({ sondages: 'terrain', journal: 'terrain', piezo: 'terrain', photos: 'terrain', labo: 'labo', milestones: 'etudes', documents: 'etudes', invoices: 'finances' }[liste]) : 'etudes';
+        function histAnnulable(e) {
+            if (e.action === 'ordre' || e.liste === 'photos') return false;   // l'image d'une photo supprimée n'est plus disponible
+            if (e.liste === '' && e.action !== 'modif') return false;
+            if (e.liste === '' && e.avant && ['budget', 'expenses'].some(k => k in e.avant) && !peut('finances')) return false;
+            return peut(histDomaine(e.liste));
+        }
+
+        function renderHistorique(p) {
+            const box = $('detail-historique');
+            if (!box) return;
+            const h = p.historique || [];
+            if (!h.length) {
+                box.innerHTML = `<p class="text-center py-6 text-slate-400 text-xs">Aucune modification enregistrée depuis la mise en service de l'historique.</p>`;
+                return;
+            }
+            let jour = '';
+            box.innerHTML = h.map(e => {
+                const d = new Date(e.t);
+                const j = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+                const titre = j !== jour ? `<p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 pt-3 first:pt-0">${esc(j)}</p>` : '';
+                jour = j;
+                const [lib, cls] = HIST_ACTIONS[e.action] || ['', 'bg-slate-100'];
+                const champs = (e.champs || []).slice(0, 6).map(c => `<span class="inline-block mr-3"><span class="text-slate-500">${esc(c.k)}</span> ${esc(c.de)} → <strong>${esc(c.a)}</strong></span>`).join('')
+                    + ((e.champs || []).length > 6 ? `<span class="text-slate-400">+${e.champs.length - 6} autre(s)</span>` : '');
+                return `${titre}<div class="flex items-start justify-between gap-3 p-2.5 rounded-lg border border-slate-200 hover:bg-slate-50">
+                    <div class="min-w-0 flex-1">
+                        <p class="text-xs text-slate-800"><span class="font-mono text-slate-400 mr-2">${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span><span class="px-1.5 py-0.5 rounded text-[10px] font-medium mr-1.5 ${cls}">${lib}</span>${esc(e.libelle)} <span class="text-slate-400">· ${esc(e.par)}</span></p>
+                        ${champs ? `<p class="text-[11px] mt-1 text-slate-700">${champs}</p>` : ''}
+                    </div>
+                    ${histAnnulable(e) ? `<button type="button" onclick="annulerHistorique('${e.id}')" class="flex-shrink-0 text-[11px] text-geo-600 hover:text-geo-800 whitespace-nowrap flex items-center gap-1"><i data-lucide="undo-2" class="w-3.5 h-3.5"></i> Revenir avant</button>` : ''}
+                </div>`;
+            }).join('');
+        }
+
+        async function annulerHistorique(hid) {
+            const p = currentProject();
+            const e = p && (p.historique || []).find(x => x.id === hid);
+            if (!e || !histAnnulable(e)) return;
+            const clone = x => JSON.parse(JSON.stringify(x));
+            let modifieDepuis = false;
+            if (e.liste === '') modifieDepuis = Object.keys(e.apres || {}).some(k => !jsonEq(p[k] === undefined ? null : p[k], e.apres[k]));
+            else {
+                const cur = p[e.liste].find(x => x.id === e.itemId);
+                if (e.action === 'suppr' && cur) { showToast(`${e.libelle} existe déjà : rien à restaurer`, 'error'); return; }
+                if (e.action !== 'suppr') {
+                    if (!cur) { showToast(`${e.libelle} a été supprimé depuis : retour arrière impossible`, 'error'); return; }
+                    modifieDepuis = !jsonEq(cur, e.apres);
+                }
+            }
+            const quoi = e.action === 'ajout' ? `supprimer ${e.libelle}` : e.action === 'suppr' ? `restaurer ${e.libelle}` : `remettre ${e.libelle} dans son état d'avant cette modification`;
+            const ok = await confirmDialog({
+                title: 'Revenir en arrière ?',
+                message: `Cela va ${quoi}.${modifieDepuis ? ' Attention : il a été modifié depuis, ces modifications plus récentes seront aussi annulées.' : ''}`,
+                confirmLabel: 'Revenir en arrière'
+            });
+            if (!ok) return;
+            if (e.liste === '') Object.assign(p, clone(e.avant));
+            else {
+                const liste = p[e.liste];
+                const i = liste.findIndex(x => x.id === e.itemId);
+                if (e.action === 'ajout') liste.splice(i, 1);
+                else if (e.action === 'modif') liste.splice(i, 1, clone(e.avant));
+                else liste.push(clone(e.avant));
+            }
+            histContexte = 'Retour arrière';
+            commit(p);
+            showToast('Retour arrière effectué (il figure à son tour dans l’historique)');
+        }
+
+        // ---------- profil du poste (page autonome, sans serveur) ----------
+        function openProfilModal() {
+            const u = utilisateurCourant();
+            $('pf-nom').value = u.nom;
+            $('pf-role').innerHTML = Object.keys(GeoDroits.ROLES).map(r => `<option ${r === u.role ? 'selected' : ''}>${r}</option>`).join('');
+            $('pf-enligne').classList.toggle('hidden', !enLigne());
+            $('pf-local').classList.toggle('hidden', enLigne());
+            $('pf-droits').innerHTML = Object.keys(GeoDroits.ROLES).map(r => `<tr class="border-b border-slate-100"><td class="py-1 pr-2 font-medium">${r}</td><td class="py-1 text-slate-600">${GeoDroits.ROLES[r].map(d => GeoDroits.DOMAINES[d]).join(' ; ')}</td></tr>`).join('');
+            openModal('modal-profil');
+        }
+        function handleProfilSubmit(e) {
+            e.preventDefault();
+            if (!enLigne()) {
+                try { localStorage.setItem(PROFIL_KEY, JSON.stringify({ nom: $('pf-nom').value.trim(), role: $('pf-role').value })); } catch (err) { /* stockage indisponible */ }
+            }
+            closeModal('modal-profil');
+            appliquerDroits();
+            renderAllViews();
+            if (currentView === 'project-detail') renderProjectDetail();
+            icons();
+            showToast(`Profil : ${utilisateurCourant().role}`);
         }
 
         // =====================================================================
@@ -5623,8 +5931,8 @@
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
                         <p class="text-xs font-semibold text-slate-700 flex items-center gap-1.5"><i data-lucide="gantt-chart" class="w-3.5 h-3.5 text-geo-500"></i> Diagramme de Gantt du programme</p>
                         <span class="flex items-center gap-3">
-                            <button type="button" onclick="freezeProgrammeReference()" class="text-[11px] text-slate-600 hover:underline flex items-center gap-1" title="Enregistre les dates actuelles comme planning signé ; le Gantt affiche ensuite l'écart en jours"><i data-lucide="lock" class="w-3 h-3"></i> ${pg.reference ? `Référence du ${formatDate(pg.reference.date)} · mettre à jour` : 'Figer le planning de référence'}</button>
-                            <button type="button" onclick="openProgrammeModal()" class="text-[11px] text-geo-600 hover:underline">Dates prévues…</button>
+                            <button type="button" data-droit="terrain" onclick="freezeProgrammeReference()" class="text-[11px] text-slate-600 hover:underline flex items-center gap-1" title="Enregistre les dates actuelles comme planning signé ; le Gantt affiche ensuite l'écart en jours"><i data-lucide="lock" class="w-3 h-3"></i> ${pg.reference ? `Référence du ${formatDate(pg.reference.date)} · mettre à jour` : 'Figer le planning de référence'}</button>
+                            <button type="button" data-droit="terrain" onclick="openProgrammeModal()" class="text-[11px] text-geo-600 hover:underline">Dates prévues…</button>
                         </span>
                     </div>
                     ${programmeGantt(p)}
@@ -5815,7 +6123,7 @@
         function renderJournal(p) {
             const box = $('detail-journal');
             const pg = p.programme;
-            const prevus = `<p class="text-xs text-slate-600 mb-3 flex flex-wrap items-center gap-1.5"><i data-lucide="calendar-clock" class="w-3.5 h-3.5 text-slate-400"></i> Horaires prévus : ${pg.horaires ? `<strong>${esc(pg.horaires)}</strong>` : '<span class="text-slate-400">non renseignés</span>'} <button type="button" onclick="openProgrammeModal()" class="text-geo-600 hover:underline ml-1">Modifier</button></p>`;
+            const prevus = `<p class="text-xs text-slate-600 mb-3 flex flex-wrap items-center gap-1.5"><i data-lucide="calendar-clock" class="w-3.5 h-3.5 text-slate-400"></i> Horaires prévus : ${pg.horaires ? `<strong>${esc(pg.horaires)}</strong>` : '<span class="text-slate-400">non renseignés</span>'} <button type="button" data-droit="terrain" onclick="openProgrammeModal()" class="text-geo-600 hover:underline ml-1">Modifier</button></p>`;
             if (!p.journal.length) {
                 box.innerHTML = prevus + `<p class="text-center py-4 text-slate-400 text-xs">Aucune journée saisie. Cliquez sur « Saisir une journée » après chaque journée de chantier.</p>`;
                 return;
@@ -6033,8 +6341,8 @@
                             ${ph.inReport ? '' : '<span class="text-[10px] bg-slate-800/70 text-white px-1.5 py-0.5 rounded">hors rapport</span>'}
                         </span>
                         ${n > 1 ? `<span class="absolute top-1.5 right-1.5 flex gap-1">
-                            <button type="button" title="Avancer d'une place" onclick="movePhoto('${ph.id}', -1)" ${i === 0 ? 'disabled' : ''} class="${arrow}"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
-                            <button type="button" title="Reculer d'une place" onclick="movePhoto('${ph.id}', 1)" ${i === n - 1 ? 'disabled' : ''} class="${arrow}"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+                            <button type="button" title="Avancer d'une place" data-droit="terrain labo" onclick="movePhoto('${ph.id}', -1)" ${i === 0 ? 'disabled' : ''} class="${arrow}"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+                            <button type="button" title="Reculer d'une place" data-droit="terrain labo" onclick="movePhoto('${ph.id}', 1)" ${i === n - 1 ? 'disabled' : ''} class="${arrow}"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
                         </span>` : ''}
                     </div>
                     <figcaption class="p-2 flex items-start justify-between gap-1">
@@ -6043,9 +6351,9 @@
                             <span class="block text-[10px] text-slate-500 font-mono truncate">${esc(photoLegende(ph)) || formatDate(ph.date)}</span>
                         </span>
                         <span class="flex-shrink-0 whitespace-nowrap">
-                            <button type="button" title="Rogner / retoucher" onclick="openPhotoEditor('${ph.id}')" class="text-slate-400 hover:text-geo-500 p-0.5"><i data-lucide="crop" class="w-3.5 h-3.5"></i></button>
-                            <button type="button" title="Modifier la légende" onclick="openPhotoModal('${ph.id}')" class="text-slate-400 hover:text-geo-500 p-0.5"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-                            <button type="button" title="Supprimer" onclick="deletePhoto('${ph.id}')" class="text-slate-400 hover:text-rose-600 p-0.5"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                            <button type="button" title="Rogner / retoucher" data-droit="terrain labo" onclick="openPhotoEditor('${ph.id}')" class="text-slate-400 hover:text-geo-500 p-0.5"><i data-lucide="crop" class="w-3.5 h-3.5"></i></button>
+                            <button type="button" title="Modifier la légende" data-droit="terrain labo" onclick="openPhotoModal('${ph.id}')" class="text-slate-400 hover:text-geo-500 p-0.5"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                            <button type="button" title="Supprimer" data-droit="terrain labo" onclick="deletePhoto('${ph.id}')" class="text-slate-400 hover:text-rose-600 p-0.5"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                         </span>
                     </figcaption>
                 </figure>`).join('');
@@ -6603,7 +6911,7 @@
 
         function buildPrintSheet(p, opts) {
             opts = opts || { sections: new Set(REPORT_PRESETS.interne), title: REPORT_TITLES.interne, note: '' };
-            const has = key => opts.sections.has(key);
+            const has = key => opts.sections.has(key) && (!['facturation', 'rentabilite'].includes(key) || peut('finances'));
             const v = x => esc(x) || '<span class="ps-empty">Non renseigné</span>';
             const table = (heads, rows, empty) => rows.length
                 ? `<table><thead><tr>${heads.map(h => `<th${h.startsWith('>') ? ' class="ps-num"' : ''}>${esc(h.replace(/^>/, ''))}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`
@@ -6814,7 +7122,7 @@
             if (!p) return;
             const prefs = loadReportPrefs();
 
-            $('report-sections').innerHTML = REPORT_SECTIONS.map(s => `
+            $('report-sections').innerHTML = REPORT_SECTIONS.filter(s => !['facturation', 'rentabilite'].includes(s.key) || peut('finances')).map(s => `
                 <label class="flex items-start gap-2 p-1.5 rounded-lg hover:bg-slate-50 cursor-pointer">
                     <input type="checkbox" value="${s.key}" ${prefs.sections.includes(s.key) ? 'checked' : ''} onchange="onReportSectionsChange()" class="mt-0.5 rounded border-slate-300 ${s.internal ? 'accent-amber-600' : ''}">
                     <span>
@@ -6873,8 +7181,10 @@
         }
 
         function setReportLogo(id, message, undoId) {
+            if (!peut('ressources')) { showToast(GeoDroits.message(utilisateurCourant().role, [{ domaine: 'ressources' }]), 'error'); return; }
             appData.settings.logoId = id;
             saveDatabase();
+            histReset();
             renderReportLogoPicker();
             renderReportPreview();
             if (!message) return;

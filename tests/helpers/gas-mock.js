@@ -83,11 +83,24 @@ function creerServeur({ utilisateurs = [['ADMIN', 'Admin Test', '1234', 'Adminis
             getFolderById: id => { if (!dossiers.has(id)) throw new Error('introuvable'); return dossierObj(id); }
         }
     };
+    // Envois d'e-mails et déclencheurs, mémorisés pour les tests
+    const mails = [], declencheurs = [];
+    ctx.MailApp = { sendEmail: o => { mails.push(o); } };
+    ctx.ScriptApp = {
+        WeekDay: { MONDAY: 'MONDAY' },
+        getService: () => ({ getUrl: () => 'https://script.example/exec' }),
+        getProjectTriggers: () => declencheurs.slice(),
+        deleteTrigger: t => { declencheurs.splice(declencheurs.indexOf(t), 1); },
+        newTrigger: fn => { const o = { fn }; const b = { timeBased: () => b, onWeekDay: j => { o.jour = j; return b; }, atHour: h => { o.heure = h; return b; }, create: () => { const t = { ...o, getHandlerFunction: () => o.fn }; declencheurs.push(t); return t; } }; return b; }
+    };
     vm.createContext(ctx);
-    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', '..', 'apps-script', 'src', 'Code.gs'), 'utf8'), ctx, { filename: 'Code.gs' });
+    // Fichiers du projet Apps Script, dans l'ordre de chargement
+    const racine = path.join(__dirname, '..', '..');
+    [['droits.js', 'Droits.gs'], [path.join('apps-script', 'src', 'recap.js'), 'Recap.gs'], [path.join('apps-script', 'src', 'Code.gs'), 'Code.gs']]
+        .forEach(([f, nom]) => vm.runInContext(fs.readFileSync(path.join(racine, f), 'utf8'), ctx, { filename: nom }));
     const sauvegardes = () => [...fichiers.values()].filter(f => f.dossier && f.dossier !== APP && !f.corbeille).map(f => f.nom).sort();
     const connecter = (id = 'ADMIN', code = '1234') => ctx.connexion(id, code, false).token;
-    return { ctx, fichiers, proprietes, cache, feuilles, sauvegardes, connecter, APP, deposer: (nom, contenu) => creerFichier(nom, contenu, APP) };
+    return { ctx, mails, declencheurs, fichiers, proprietes, cache, feuilles, sauvegardes, connecter, APP, deposer: (nom, contenu) => creerFichier(nom, contenu, APP) };
 }
 
 module.exports = { creerServeur };

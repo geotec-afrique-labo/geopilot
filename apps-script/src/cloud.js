@@ -16,6 +16,7 @@
     const META_KEY = 'geopilot_cloud_meta';
     const TOKEN_KEY = 'geopilot_token';
     const session = window.GEOPILOT_SESSION || { token: null, nom: '', role: '' };
+    window.GEOPILOT_SESSION = session; // lu par l'application : nom pour l'historique, rôle pour les droits
     const rawCall = (fn, ...args) => new Promise((ok, ko) => google.script.run.withSuccessHandler(ok).withFailureHandler(ko)[fn](...args));
     const estSession = e => /SESSION_EXPIREE/.test((e && e.message) || String(e));
     // Toute demande au serveur porte le jeton de session ; session expirée → nouveau code demandé, puis nouvel essai
@@ -71,6 +72,7 @@
                     try { sessionStorage.setItem(TOKEN_KEY, r.token); } catch (e) { /* rien */ }
                     Object.assign(session, { token: r.token, id: r.id, nom: r.nom, role: r.role });
                     etiquette();
+                    if (typeof appliquerDroits === 'function') { appliquerDroits(); rerender(); }
                     voile.remove(); attente = null; resolve();
                 }).catch(e => {
                     btn.disabled = false;
@@ -122,6 +124,7 @@
     }
     function apply(data) {
         appData = normalizeData(clone(data));
+        if (typeof histReset === 'function') histReset(); // données reçues : ni contrôle ni historique à refaire
         localSave();
         rerender();
     }
@@ -164,7 +167,7 @@
                 const m = GeoSync.merge(base, local, server || { currency: local.currency, projects: [], resources: [] });
                 apply(m.data);
                 if (m.conflits.length) {
-                    showToast(`Modifié en même temps par un collègue : ${m.conflits.map(c => c.libelle || c.id).join(', ')}. Version la plus récente conservée.`, 'error');
+                    showToast(`Modifié en même temps par un collègue : ${m.conflits.map(c => `${c.libelle || c.id} (${(c.details || []).slice(0, 3).join(' ; ')})`).join(', ')}. Pour ces valeurs, la version la plus récente est conservée ; tout le reste est fusionné.`, 'error');
                 } else showToast('Modifications d\'un collègue fusionnées avec les vôtres');
                 st.pending = !m.identiqueServeur;
                 st.again = st.again || st.pending;
@@ -174,6 +177,14 @@
                 status(st.pending ? 'Enregistrement…' : 'Enregistré sur le serveur', 'ok', st.pending);
             }
         } catch (e) {
+            if (/DROITS:/.test((e && e.message) || String(e))) {
+                // Refus du serveur : la modification sort des droits du rôle ; on revient à la base du serveur
+                showToast(String(e.message || e).replace(/^.*DROITS:\s*/, '') + ' Modification annulée.', 'error');
+                try { const r = await call('loadDb'); const server = adoptServer(r.rev, r.json); if (server) apply(server); } catch (err) { /* nouvel essai au prochain passage */ }
+                st.pending = false;
+                status('Modification refusée par le serveur', 'err');
+                return;
+            }
             st.pending = true;
             status('Hors connexion : modifications gardées sur ce poste', 'err', true);
             console.error('GéoPilot : échec de l\'enregistrement', e);
