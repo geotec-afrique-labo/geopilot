@@ -61,10 +61,15 @@ function creerServeur({ utilisateurs = [['ADMIN', 'Admin Test', '1234', 'Adminis
         // getRange(ligne, colonne[, lignes, colonnes]) : écriture cellule par cellule
         getRange: (r, c) => {
             const ecrire = (v) => { const t = feuilles.get(nom); v.forEach((ligne, i) => { while (t.length < r + i) t.push([]); const l = t[r - 1 + i]; ligne.forEach((x, j) => { while (l.length < c - 1 + j) l.push(''); l[c - 1 + j] = x; }); }); };
-            return { setValues: v => { ecrire(v); return { setFontWeight: () => {} }; }, setValue: x => { ecrire([[x]]); } };
+            return { setValues: v => { ecrire(v); return { setFontWeight: () => {} }; }, setValue: x => { ecrire([[x]]); },
+                setDataValidation: regle => { listes.set(nom + '!' + c, { ligne: r, ...regle }); } };
         },
-        setFrozenRows: () => {}
+        setFrozenRows: () => {},
+        getMaxRows: () => 1000
     });
+    // Menus déroulants posés par setDataValidation (clé : « feuille!colonne »)
+    const listes = new Map();
+    const nouvelleListe = () => { const r = {}; const b = { requireValueInList: (v, menu) => { r.valeurs = v; r.menu = menu; return b; }, setAllowInvalid: x => { r.autreValeur = x; return b; }, setHelpText: t => { r.aide = t; return b; }, build: () => r }; return b; };
     const classeur = {
         getId: () => SHEET,
         getSheetByName: nom => (feuilles.has(nom) ? feuilleObj(nom) : null),
@@ -96,7 +101,7 @@ function creerServeur({ utilisateurs = [['ADMIN', 'Admin Test', '1234', 'Adminis
             newBlob: (octets, type, nom) => ({ getBytes: () => octets.slice(), getContentType: () => type, getName: () => nom })
         },
         ContentService: { MimeType: { JSON: 'application/json' }, createTextOutput: t => { const o = { getContent: () => t, setMimeType: () => o }; return o; } },
-        SpreadsheetApp: { getActiveSpreadsheet: () => classeur, openById: () => classeur },
+        SpreadsheetApp: { getActiveSpreadsheet: () => classeur, openById: () => classeur, newDataValidation: nouvelleListe },
         DriveApp: {
             getFileById: id => { if (!fichiers.has(id)) throw new Error('introuvable'); return fichier(id); },
             getRootFolder: () => dossierObj(RACINE),
@@ -124,7 +129,7 @@ function creerServeur({ utilisateurs = [['ADMIN', 'Admin Test', '1234', 'Adminis
     const connecter = (id = 'ADMIN', code = '1234') => ctx.connexion(id, code, false).token;
     // Appel du point d'accès de l'application de terrain, comme le ferait fetch
     const post = (fn, ...args) => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify({ fn, args }) } }).getContent());
-    return { ctx, post, mails, RACINE, SHEET, dossiers, declencheurs, fichiers, proprietes, cache, feuilles, sauvegardes, connecter, APP, deposer: (nom, contenu) => creerFichier(nom, contenu, APP) };
+    return { ctx, post, mails, listes, RACINE, SHEET, dossiers, declencheurs, fichiers, proprietes, cache, feuilles, sauvegardes, connecter, APP, deposer: (nom, contenu) => creerFichier(nom, contenu, APP) };
 }
 
 module.exports = { creerServeur };

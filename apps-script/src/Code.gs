@@ -456,7 +456,9 @@ function installer(silencieux) {
   if (!parents.hasNext() || parents.next().getId() === racine.getId()) fichierSheet.moveTo(racine.createFolder('GéoPilot'));
   feuilleParametres_();
   // En-têtes à jour (rôles, e-mail, récapitulatif) sans toucher aux lignes des utilisateurs
-  feuille_(FEUILLE_UTILISATEURS, ENTETES_UTILISATEURS).getRange(1, 1, 1, ENTETES_UTILISATEURS.length).setValues([ENTETES_UTILISATEURS]).setFontWeight('bold');
+  const u = feuille_(FEUILLE_UTILISATEURS, ENTETES_UTILISATEURS);
+  u.getRange(1, 1, 1, ENTETES_UTILISATEURS.length).setValues([ENTETES_UTILISATEURS]).setFontWeight('bold');
+  listesUtilisateurs_(u);
   feuille_(FEUILLE_JOURNAL, ENTETES_JOURNAL);
   const f = dbFile_(true);
   const msg = 'Base : ' + f.getName() + ' (version ' + rev_() + '), dossier « ' + dossier_().getName() + ' ».\n' +
@@ -464,6 +466,16 @@ function installer(silencieux) {
   Logger.log(msg);
   if (silencieux !== true) { try { SpreadsheetApp.getUi().alert('GéoPilot est prêt', msg, SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) { /* lancé depuis l'éditeur */ } }
   return ss.getId();
+}
+
+// Menus déroulants de la feuille « Utilisateurs » : les cinq rôles, Oui / Non (remplacent les listes d'une version précédente)
+function listesUtilisateurs_(u) {
+  const liste = valeurs => SpreadsheetApp.newDataValidation().requireValueInList(valeurs, true).setAllowInvalid(false)
+    .setHelpText('Choisissez : ' + valeurs.join(', ')).build();
+  const n = Math.max(u.getMaxRows() - 1, 1);
+  u.getRange(2, 4, n, 1).setDataValidation(liste(Object.keys(GeoDroits.ROLES)));
+  u.getRange(2, 5, n, 1).setDataValidation(liste(['Oui', 'Non']));
+  u.getRange(2, 7, n, 1).setDataValidation(liste(['Oui', 'Non']));
 }
 
 function ouvrirApplication() {

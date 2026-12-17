@@ -21,6 +21,10 @@ test('copie du modèle à la racine du Drive : dossier GéoPilot créé, aucun l
     assert.equal(s.dossiers.get(dossier).nom, 'GéoPilot');
     assert.equal(s.fichiers.get(s.proprietes.DB_FILE_ID).dossier, dossier, 'base rangée à côté du Sheet');
     assert.equal(e.installe, true);
+    // Menu déroulant des rôles : les cinq rôles, même si une version précédente n'en proposait que deux
+    assert.deepEqual([...s.listes.get('Utilisateurs!4').valeurs], ['Technicien', 'Laborantin', 'Ingénieur', 'Direction', 'Administrateur']);
+    assert.equal(s.listes.get('Utilisateurs!4').ligne, 2, 'en-tête non touché');
+    assert.deepEqual([...s.listes.get('Utilisateurs!5').valeurs], ['Oui', 'Non']);
     assert.equal(e.compte, 'responsable@example.com');
     assert.deepEqual(e.administrateurs, []);
     assert.deepEqual(s.feuilles.get('Paramètres').map(l => l[0]), ['Paramètre', 'Nom de la structure', 'Dossier Drive des PDF', 'Copie des PDF par e-mail', "Nom de l'expéditeur des e-mails", 'Jour du récapitulatif', 'Heure du récapitulatif']);
