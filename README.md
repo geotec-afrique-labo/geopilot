@@ -29,9 +29,11 @@ Gestion des projets géotechniques (missions NF P 94-500, sondages, laboratoire,
 g_opilot_application_de_gestion_g_otechnique.html   application (interface)
 geolab.js · geopressio.js · geofond.js · geopieu.js  moteurs de calcul (sans interface, testés sous Node)
 droits.js                                             droits par rôle, partagés par la page et le serveur Apps Script
+xlsx.js                                               exports Excel (.xlsx écrit sans bibliothèque)
 lib/                                                  Tailwind, Chart.js, Lucide (copies locales)
 apps-script/src/                                      serveur Apps Script (Code.gs), connexion (Login.html), synchronisation (cloud.js, sync.js), récapitulatif hebdomadaire (recap.js)
 build/apps-script.js                                  construit apps-script/dist/ (un seul Index.html)
+build/terrain.js                                      construit terrain-dist/ : application de terrain installable, hors ligne
 tests/                                                tests node:test
 validation/                                           cas de vérification et dossier de validation
 .github/workflows/                                    tests à chaque envoi, déploiement Apps Script (manuel)

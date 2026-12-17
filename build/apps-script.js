@@ -18,7 +18,7 @@ const ROOT = path.join(__dirname, '..');
 const SRC = path.join(ROOT, 'apps-script', 'src');
 const DIST = path.join(ROOT, 'apps-script', 'dist');
 const APP = 'g_opilot_application_de_gestion_g_otechnique.html';
-const MOTEURS = ['geolab.js', 'geofond.js', 'geopressio.js', 'geopieu.js', 'droits.js'];
+const MOTEURS = ['geolab.js', 'geofond.js', 'geopressio.js', 'geopieu.js', 'droits.js', 'xlsx.js'];
 
 const lire = f => fs.readFileSync(f, 'utf8');
 const inline = (nom, code) => {

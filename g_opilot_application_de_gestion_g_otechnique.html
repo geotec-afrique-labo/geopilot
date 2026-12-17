@@ -46,6 +46,7 @@
     <script src="geopieu.js"></script>
     <!-- GéoDroits : droits par rôle (page et serveur) -->
     <script src="droits.js"></script>
+    <script src="xlsx.js"></script>
     <!-- Police Inter : chargée sans bloquer l'affichage, avec repli sur la police du système hors ligne -->
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" media="print" onload="this.media='all'">
     <style>
@@ -474,6 +475,9 @@
                             </button>
                             <button data-droit="etudes" onclick="deleteCurrentProject()" class="text-xs font-medium px-3 py-2 border border-rose-200 hover:bg-rose-50 rounded-lg flex items-center gap-1.5 text-rose-600">
                                 <i data-lucide="trash-2" class="w-4 h-4"></i> Supprimer
+                            </button>
+                            <button onclick="exportAffaireExcel()" title="Classeur Excel : programme, sondages, journal, laboratoire, piézométrie" class="text-xs font-medium px-3 py-2 border border-emerald-200 hover:bg-emerald-50 rounded-lg flex items-center gap-1.5 text-emerald-700">
+                                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Excel
                             </button>
                             <button onclick="exportProjectReportPDF()" class="text-xs font-medium px-3.5 py-2 bg-geo-accent hover:bg-geo-accentHover text-white rounded-lg flex items-center gap-1.5 shadow">
                                 <i data-lucide="file-text" class="w-4 h-4"></i> Exporter Fiche Affaire
@@ -949,10 +953,13 @@
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div class="border border-slate-200 p-4 rounded-xl">
-                            <h4 class="font-semibold text-slate-800 text-xs mb-2">Export CSV des Projets</h4>
-                            <p class="text-slate-500 text-xs mb-4">Export complet de la base des projets avec états financiers et techniques pour tableur.</p>
+                            <h4 class="font-semibold text-slate-800 text-xs mb-2">Exports tableur</h4>
+                            <p class="text-slate-500 text-xs mb-4">Classeur Excel de toutes les affaires : liste, programme, journal de chantier, registre du laboratoire, sondages et piézométrie.</p>
+                            <button onclick="exportRegistresExcel()" class="w-full py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs rounded-lg flex items-center justify-center gap-2 mb-2">
+                                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Télécharger les registres (Excel)
+                            </button>
                             <button onclick="exportProjectsCSV()" class="w-full py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs rounded-lg flex items-center justify-center gap-2">
-                                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Télécharger projects.csv
+                                <i data-lucide="file-text" class="w-4 h-4"></i> Liste des affaires (CSV)
                             </button>
                         </div>
 
@@ -1965,8 +1972,10 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block font-medium text-slate-700 mb-1">Fichier simulé (Nom de fichier)</label>
-                    <input type="text" id="doc-filename" placeholder="GEO-2026-RAPPORT-FINAL.pdf" class="w-full p-2 border rounded-lg outline-none">
+                    <label class="block font-medium text-slate-700 mb-1">Fichier PDF</label>
+                    <input type="file" id="doc-file" accept="application/pdf,.pdf" onchange="docFichierInfo()" class="w-full p-1.5 border rounded-lg outline-none text-xs file:mr-2 file:px-2 file:py-1 file:border-0 file:rounded file:bg-slate-100">
+                    <p id="doc-file-info" class="text-[10px] mt-1 text-slate-500"></p>
+                    <p class="text-[10px] text-slate-400">Sans fichier, seule la référence du document est enregistrée.</p>
                 </div>
                 <div class="flex justify-end gap-2 pt-3 border-t">
                     <button type="button" onclick="closeModal('modal-doc')" class="px-4 py-2 border rounded-lg">Annuler</button>
@@ -2767,6 +2776,8 @@
                     documents: list(p.documents).map(d => ({
                         id: id(d.id, 'd'), title: str(d.title), category: str(d.category),
                         filename: str(d.filename), date: date(d.date),
+                        // Pièce jointe PDF : rangée à part (PhotoStore, Drive), comme les photos
+                        fichier: /^[A-Za-z0-9_-]{1,80}$/.test(String(d.fichier || '')) ? d.fichier : '', taille: Math.max(0, Math.round(num(d.taille))),
                         // Saisie GéoFond complète d'une note de calcul, pour la rouvrir
                         calc: (d.calc && typeof d.calc === 'object' && !Array.isArray(d.calc)) ? JSON.parse(JSON.stringify(d.calc)) : null
                     })),
@@ -3472,13 +3483,14 @@
                         <div>
                             <p class="font-semibold text-xs text-slate-800">${esc(d.title)}</p>
                             <span class="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded mr-2">${esc(d.category)}</span>
-                            <span class="text-[10px] text-slate-400 font-mono">${esc(d.filename || 'document.pdf')}${d.date ? ` · ${formatDate(d.date)}` : ''}</span>
+                            <span class="text-[10px] text-slate-400 font-mono">${esc(d.filename || 'document.pdf')}${d.taille ? ` · ${tailleLisible(d.taille)}` : ''}${d.date ? ` · ${formatDate(d.date)}` : ''}</span>
+                            ${d.fichier ? '<span class="text-[10px] bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded ml-1">PDF joint</span>' : (d.calc ? '' : '<span class="text-[10px] text-slate-400 ml-1">référence seule</span>')}
                         </div>
                     </div>
                     <div class="flex items-center gap-1">
                         ${d.calc && d.calc.module === 'geopieu' ? `<button type="button" title="Rouvrir dans GéoPieu" onclick="gpiOpenFromDoc('${d.id}')" class="p-1.5 text-amber-500 hover:text-amber-700 rounded"><i data-lucide="arrow-down-from-line" class="w-4 h-4"></i></button>`
                             : d.calc ? `<button type="button" title="Rouvrir dans GéoFond" onclick="gfOpenFromDoc('${d.id}')" class="p-1.5 text-orange-500 hover:text-orange-700 rounded"><i data-lucide="building-2" class="w-4 h-4"></i></button>` : ''}
-                        <button type="button" title="Télécharger" onclick="downloadFakeFile('${d.id}')" class="p-1.5 text-slate-500 hover:text-geo-500 rounded"><i data-lucide="download" class="w-4 h-4"></i></button>
+                        <button type="button" title="${d.fichier ? 'Télécharger le PDF' : d.calc ? 'Imprimer la note de calcul' : 'Aucun fichier joint'}" onclick="downloadFakeFile('${d.id}')" class="p-1.5 text-slate-500 hover:text-geo-500 rounded"><i data-lucide="download" class="w-4 h-4"></i></button>
                         <button type="button" title="Supprimer" data-droit="etudes" onclick="deleteDoc('${d.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
                     </div>
                 </div>
@@ -4458,19 +4470,41 @@
         // DOCUMENTS
         function openNewDocModal() {
             $('form-doc').reset();
+            docFichierInfo();
             openModal('modal-doc');
         }
 
-        function handleDocSubmit(e) {
+        async function handleDocSubmit(e) {
             e.preventDefault();
+            if (!peut('etudes')) { showToast(GeoDroits.message(utilisateurCourant().role, [{ domaine: 'etudes' }]), 'error'); return; }
+            const f = $('doc-file').files[0];
+            let fichier = '', taille = 0, contenu = '';
+            if (f) {
+                if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') { showToast('Seuls les fichiers PDF sont acceptés', 'error'); return; }
+                if (f.size > PDF_MAX) { showToast('Fichier trop lourd : 10 Mo au plus', 'error'); return; }
+                const btn = e.submitter || $('form-doc').querySelector('[type=submit]');
+                btn.disabled = true;
+                try {
+                    const v = await lireDataUrl(f);
+                    if (!/^data:application\/pdf;base64,/.test(v)) throw new Error('fichier illisible');
+                    fichier = uid('pdf'); taille = f.size; contenu = v;
+                } catch (err) {
+                    showToast('Lecture du PDF impossible : ' + err.message, 'error'); return;
+                } finally { btn.disabled = false; }
+            }
             closeModal('modal-doc');
             editing.doc = null;
             saveItem('documents', 'doc', {
                 title: $('doc-title').value.trim(),
                 category: $('doc-category').value,
-                filename: $('doc-filename').value.trim() || 'document.pdf',
+                filename: f ? f.name : 'document.pdf',
+                fichier, taille,
                 date: todayISO()
-            }, "Document ajouté au dossier d'affaire", "Document mis à jour");
+            }, f ? "PDF ajouté au dossier d'affaire" : "Document ajouté au dossier d'affaire", "Document mis à jour");
+            // Fichier rangé après la fiche du document : le Drive le nomme « code de l'affaire + nom d'origine »
+            if (contenu) {
+                try { await PhotoStore.put(fichier, contenu); } catch (err) { showToast("PDF gardé sur ce poste : il partira vers le Drive dès que le serveur répondra", 'error'); }
+            }
         }
 
         function deleteDoc(id) { removeItem('documents', id, "Document supprimé"); }
@@ -4481,6 +4515,7 @@
             // Une note de calcul GéoFond est régénérée à partir de sa saisie
             if (d && d.calc && d.calc.module === 'geofond') { gfOpenFromDoc(id); setTimeout(gfPrint, 150); return; }
             if (d && d.calc && d.calc.module === 'geopieu') { gpiOpenFromDoc(id); setTimeout(gpiPrint, 150); return; }
+            if (d && d.fichier) { telechargerPieceJointe(d); return; }
             showToast(`Téléchargement de : ${(d && d.filename) || 'fichier.pdf'}`);
         }
 
@@ -4724,16 +4759,144 @@
             showToast("Base restaurée avec les projets de démo");
         }
 
+        // =====================================================================
+        // LOT 5 : EXPORTS EXCEL ET PIÈCES JOINTES PDF
+        // =====================================================================
+        const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+        const nomRessource = id => (appData.resources.find(r => r.id === id) || {}).name || id || '';
+        const nomSondage = (p, v) => (p.sondages.find(s => s.id === v) || {}).name || v || '';
+        const arrondi = (v, n = 2) => (v === null || v === undefined || v === '') ? '' : Math.round(Number(v) * 10 ** n) / 10 ** n;
+        const avecAffaire = (p, ligne, global) => global ? [p.code].concat(ligne) : ligne;
+        const colAffaire = global => global ? [{ titre: 'Affaire', largeur: 14 }] : [];
+
+        function xlsProgramme(projets, global) {
+            return {
+                nom: 'Programme',
+                colonnes: colAffaire(global).concat([{ titre: 'Type de sondage', largeur: 26 }, { titre: 'Nombre', largeur: 9 }, { titre: 'Profondeur (m)', largeur: 13 },
+                    { titre: 'Atelier', largeur: 24 }, { titre: 'Début prévu', largeur: 12 }, { titre: 'Fin prévue', largeur: 12 }, { titre: 'Observations', largeur: 40 }]),
+                lignes: projets.flatMap(p => p.programme.lignes.map(l => avecAffaire(p, [l.type, l.nombre, l.profondeur, nomRessource(l.atelier), l.debut, l.fin, l.obs], global)))
+            };
+        }
+        function xlsSondages(projets, global) {
+            return {
+                nom: 'Sondages',
+                colonnes: colAffaire(global).concat([{ titre: 'Sondage', largeur: 11 }, { titre: 'Type', largeur: 16 }, { titre: 'État', largeur: 16 }, { titre: 'Prof. prévue (m)', largeur: 14 },
+                    { titre: 'Prof. atteinte (m)', largeur: 15 }, { titre: 'Date', largeur: 12 }, { titre: 'X', largeur: 12 }, { titre: 'Y', largeur: 12 }, { titre: 'Z (m)', largeur: 9 },
+                    { titre: "Niveau d'eau (m)", largeur: 14 }, { titre: 'Passes décrites', largeur: 14 }, { titre: 'Observations', largeur: 40 }]),
+                lignes: projets.flatMap(p => p.sondages.map(s => avecAffaire(p, [s.name, s.type, s.state, s.profPrevue, s.profReelle, s.date, arrondi(s.x, 3), arrondi(s.y, 3), arrondi(s.z), arrondi(s.eau), s.passes.length, s.obs], global)))
+            };
+        }
+        function xlsJournal(projets, global) {
+            return {
+                nom: 'Journal de chantier',
+                colonnes: colAffaire(global).concat([{ titre: 'Date', largeur: 12 }, { titre: 'Début', largeur: 8 }, { titre: 'Fin', largeur: 8 }, { titre: 'Pause (min)', largeur: 11 },
+                    { titre: 'Heures travaillées', largeur: 16 }, { titre: 'Équipe', largeur: 24 }, { titre: 'Activité', largeur: 40 }, { titre: 'Mètres forés', largeur: 12 }]),
+                lignes: projets.flatMap(p => p.journal.slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''))
+                    .map(j => avecAffaire(p, [j.date, j.debut, j.fin, j.pause, arrondi(journalHeures(j)), j.equipe, j.activite, j.metres], global)))
+            };
+        }
+        function xlsLabo(projets, global) {
+            return {
+                nom: global ? 'Registre laboratoire' : 'Laboratoire',
+                colonnes: colAffaire(global).concat([{ titre: 'Échantillon', largeur: 14 }, { titre: 'Sondage', largeur: 10 }, { titre: "Type d'essai", largeur: 26 }, { titre: 'Date', largeur: 12 },
+                    { titre: 'Statut', largeur: 16 }, { titre: 'Contrôle', largeur: 10 }, { titre: 'Vérifié par', largeur: 16 }, { titre: 'Vérifié le', largeur: 12 },
+                    { titre: 'Validé par', largeur: 16 }, { titre: 'Validé le', largeur: 12 }, { titre: 'Matériel', largeur: 22 }, { titre: 'Étalonnage valable jusqu’au', largeur: 14 }, { titre: 'Résultats', largeur: 44 }]),
+                lignes: projets.flatMap(p => p.labo.map(l => {
+                    const mat = appData.resources.find(r => r.id === l.materiel);
+                    return avecAffaire(p, [l.sample, nomSondage(p, l.sondage), l.type, l.date, l.status, l.etat, l.verifPar, l.verifLe, l.validPar, l.validLe, mat ? mat.name : l.materiel, mat ? mat.etalonnage : '', l.params], global);
+                }))
+            };
+        }
+        function xlsPiezo(projets, global) {
+            return {
+                nom: 'Piézométrie',
+                colonnes: colAffaire(global).concat([{ titre: 'Date', largeur: 12 }, { titre: 'Ouvrage', largeur: 14 }, { titre: 'Profondeur de l’eau (m)', largeur: 18 }, { titre: 'Observations', largeur: 40 }]),
+                lignes: projets.flatMap(p => p.piezo.map(r => avecAffaire(p, [r.date, r.ouvrage, r.prof, r.obs], global)))
+            };
+        }
+        function xlsAffaires(projets) {
+            const fin = peut('finances');
+            const cols = [{ titre: 'Code', largeur: 14 }, { titre: 'Intitulé', largeur: 40 }, { titre: 'Client', largeur: 24 }, { titre: 'Localisation', largeur: 22 }, { titre: 'Mission', largeur: 9 },
+                { titre: 'Chef de projet', largeur: 18 }, { titre: 'Échéance', largeur: 12 }, { titre: 'Statut', largeur: 18 }, { titre: 'Avancement (%)', largeur: 13 },
+                { titre: 'Sondages exécutés', largeur: 15 }, { titre: 'Essais labo', largeur: 11 }];
+            if (fin) cols.push({ titre: `Budget HT (${CURRENCY})`, largeur: 16 }, { titre: `Dépenses HT (${CURRENCY})`, largeur: 16 }, { titre: `Facturé HT (${CURRENCY})`, largeur: 16 }, { titre: `Encaissé HT (${CURRENCY})`, largeur: 16 });
+            return {
+                nom: 'Affaires', colonnes: cols,
+                lignes: projets.map(p => {
+                    const l = [p.code, p.title, p.client, p.location, p.mission, p.manager, p.deadline, p.status, p.progress,
+                        p.sondages.filter(sondageExecute).length, p.labo.length];
+                    if (fin) l.push(p.budget, p.expenses, p.invoices.reduce((a, i) => a + i.amount, 0), p.invoices.filter(i => i.status === 'Payée').reduce((a, i) => a + i.amount, 0));
+                    return l;
+                })
+            };
+        }
+        function telechargerXlsx(feuilles, nom) {
+            try {
+                downloadFile(GeoXlsx.classeur(feuilles), nom, XLSX_MIME);
+                showToast('Classeur Excel généré');
+            } catch (e) {
+                console.error(e);
+                showToast("Export Excel impossible : " + e.message, 'error');
+            }
+        }
+        // Classeur d'une affaire : fiche, programme, sondages, journal, laboratoire, piézométrie (factures pour la direction)
+        function exportAffaireExcel() {
+            const p = currentProject();
+            if (!p) return;
+            const fiche = [['Code', p.code], ['Intitulé', p.title], ['Client', p.client], ['Localisation', p.location], ['Mission', p.mission], ['Chef de projet', p.manager],
+                ['Technicien', p.technician], ['Échéance de remise', p.deadline], ['Statut', p.status], ['Avancement (%)', p.progress],
+                ['Démarrage prévu', p.programme.demarrage], ['Système de coordonnées', p.crs], ['Contexte sismique', p.seisme], ['Nappe', p.nappe], ['Exporté le', todayISO()]];
+            if (peut('finances')) fiche.push([`Budget HT (${CURRENCY})`, p.budget], [`Dépenses HT (${CURRENCY})`, p.expenses]);
+            const feuilles = [
+                { nom: 'Fiche', colonnes: [{ titre: 'Rubrique', largeur: 24 }, { titre: 'Valeur', largeur: 50 }], lignes: fiche },
+                xlsProgramme([p]), xlsSondages([p]), xlsJournal([p]), xlsLabo([p]), xlsPiezo([p]),
+                { nom: 'Jalons', colonnes: [{ titre: 'Jalon', largeur: 36 }, { titre: 'Date', largeur: 12 }, { titre: 'Fait', largeur: 8 }], lignes: p.milestones.map(m => [m.title, m.date, m.done]) }
+            ];
+            if (peut('finances')) feuilles.push({ nom: 'Factures', colonnes: [{ titre: 'N°', largeur: 14 }, { titre: 'Libellé', largeur: 36 }, { titre: `Montant HT (${CURRENCY})`, largeur: 18 }, { titre: 'Émise le', largeur: 12 }, { titre: 'Échéance', largeur: 12 }, { titre: 'Statut', largeur: 12 }],
+                lignes: p.invoices.map(i => [i.num, i.label, i.amount, i.date, i.due, i.status]) });
+            telechargerXlsx(feuilles, `${(p.code || 'affaire').replace(/[^\w.-]+/g, '_')}_${todayISO()}.xlsx`);
+        }
+        // Registres de toutes les affaires : liste, programme, journal, registre du laboratoire
+        function exportRegistresExcel() {
+            const ps = appData.projects;
+            if (!ps.length) { showToast('Aucune affaire à exporter', 'error'); return; }
+            telechargerXlsx([xlsAffaires(ps), xlsProgramme(ps, true), xlsJournal(ps, true), xlsLabo(ps, true), xlsSondages(ps, true), xlsPiezo(ps, true)], `geopilot_registres_${todayISO()}.xlsx`);
+        }
+
+        // ---------- pièces jointes PDF (rangées comme les photos : sur ce poste et dans le Drive) ----------
+        const PDF_MAX = 10 * 1024 * 1024;
+        const lireDataUrl = file => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ko(r.error); r.readAsDataURL(file); });
+        function docFichierInfo() {
+            const f = $('doc-file').files[0], info = $('doc-file-info');
+            info.className = 'text-[10px] mt-1 text-slate-500';
+            if (!f) { info.textContent = 'PDF, 10 Mo au plus. Le fichier est gardé sur ce poste et, dans la version partagée, rangé dans le Drive.'; return; }
+            if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') { info.textContent = 'Seuls les fichiers PDF sont acceptés.'; info.className = 'text-[10px] mt-1 text-rose-600'; return; }
+            if (f.size > PDF_MAX) { info.textContent = `Fichier trop lourd (${(f.size / 1048576).toFixed(1)} Mo) : 10 Mo au plus.`; info.className = 'text-[10px] mt-1 text-rose-600'; return; }
+            info.textContent = `${f.name} · ${tailleLisible(f.size)}`;
+            if (!$('doc-title').value.trim()) $('doc-title').value = f.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ');
+        }
+        const tailleLisible = o => o ? (o >= 1048576 ? (o / 1048576).toFixed(1) + ' Mo' : Math.max(1, Math.round(o / 1024)) + ' Ko') : '';
+        async function telechargerPieceJointe(d) {
+            showToast('Ouverture du fichier…');
+            const v = await PhotoStore.get(d.fichier);
+            if (!v) { showToast("Fichier introuvable sur ce poste et sur le serveur (il n'a peut-être pas encore été envoyé depuis le poste qui l'a déposé)", 'error'); return; }
+            const b = atob(v.slice(v.indexOf(',') + 1)), u = new Uint8Array(b.length);
+            for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+            downloadFile(u, d.filename || 'document.pdf', 'application/pdf');
+        }
+
         // EXPORT CSV
         function exportProjectsCSV() {
             const cell = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
-            const rows = [["Code", "Intitule", "Client", "Localisation", "Mission", "ChefDeProjet", "Echeance", "BudgetHT_FCFA", "DepensesHT_FCFA", "FactureHT_FCFA", "Avancement", "Statut"].join(';')];
+            // Montants seulement pour les rôles qui voient les finances
+            const fin = peut('finances');
+            const rows = [["Code", "Intitule", "Client", "Localisation", "Mission", "ChefDeProjet", "Echeance"].concat(fin ? ["BudgetHT_FCFA", "DepensesHT_FCFA", "FactureHT_FCFA"] : [], ["Avancement", "Statut"]).join(';')];
             appData.projects.forEach(p => {
                 const facture = p.invoices.reduce((acc, inv) => acc + inv.amount, 0);
                 rows.push([
                     cell(p.code), cell(p.title), cell(p.client), cell(p.location), cell(p.mission), cell(p.manager),
-                    cell(p.deadline), p.budget, p.expenses, facture, cell(p.progress + '%'), cell(p.status)
-                ].join(';'));
+                    cell(p.deadline)].concat(fin ? [p.budget, p.expenses, facture] : [], [cell(p.progress + '%'), cell(p.status)]
+                ).join(';'));
             });
             downloadFile("﻿" + rows.join('\n') + '\n', `geopilot_projets_${todayISO()}.csv`, 'text/csv;charset=utf-8;');
             showToast("Export CSV généré");
@@ -4743,7 +4906,7 @@
         // ÉQUIPE (lot 4) : rôles et droits, historique des modifications avec retour arrière
         // =====================================================================
         const PROFIL_KEY = 'geopilot_profil';
-        const enLigne = () => !!(window.google && google.script && google.script.run);
+        const enLigne = () => !!((window.google && google.script && google.script.run) || window.GEOPILOT_SERVEUR);
         // Utilisateur courant : session Apps Script, sinon profil choisi sur ce poste (page autonome)
         function utilisateurCourant() {
             if (enLigne()) {

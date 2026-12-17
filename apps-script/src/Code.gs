@@ -5,6 +5,7 @@
  *   - Code.gs         ce fichier : serveur, connexion par code et base de données partagée
  *   - Droits.gs       les droits par rôle (même fichier que droits.js de la page)
  *   - Recap.gs        le contenu du récapitulatif hebdomadaire envoyé par e-mail
+ *   - Index.html contient aussi xlsx.js (exports Excel)
  *   - Login.html      la page de connexion (seule page servie sans code)
  *   - Index.html      l'application complète, envoyée seulement après une connexion réussie
  *   - appsscript.json le manifeste
@@ -17,6 +18,9 @@
  * Droits par rôle (Technicien, Laborantin, Ingénieur, Direction, Administrateur) : chaque enregistrement est
  * comparé à la base en place, et refusé s'il modifie une partie que le rôle ne peut pas modifier (voir droits.js).
  * Un rôle vide ou inconnu vaut Technicien, le plus restreint.
+ *
+ * Application de terrain (page installable hors ligne, construite par « npm run build:terrain ») : elle appelle doPost,
+ * qui n'expose que les fonctions de la liste API_TERRAIN, avec les mêmes contrôles de session et de droits.
  *
  * La base est un fichier JSON « GeoPilot-donnees.json » rangé dans le même dossier Drive que le Sheet.
  * Une copie de la base est faite chaque jour dans le sous-dossier « GeoPilot-sauvegardes »
@@ -47,6 +51,39 @@ function doGet() {
   return HtmlService.createHtmlOutputFromFile('Login')
     .setTitle('GéoPilot – Gestion des projets géotechniques')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+/*
+ * Point d'accès de l'application de terrain (page installable hors ligne, servie depuis un autre site).
+ * Requête POST, corps JSON { fn, args } ; réponse JSON { ok: true, r } ou { ok: false, err }.
+ * Seules les fonctions ci-dessous sont appelables, avec les mêmes contrôles (session, droits) que la page Apps Script ;
+ * la connexion ne renvoie jamais l'application elle-même.
+ */
+const API_TERRAIN = {
+  connexion: function (a) { return connexion(a[0], a[1], false); },
+  deconnexion: function (a) { return deconnexion(a[0]); },
+  getRev: function (a) { return getRev(a[0]); },
+  loadDb: function (a) { return loadDb(a[0]); },
+  saveDb: function (a) { return saveDb(a[0], a[1], a[2]); },
+  savePhoto: function (a) { return savePhoto(a[0], a[1], a[2]); },
+  getPhoto: function (a) { return getPhoto(a[0], a[1]); },
+  deletePhoto: function (a) { return deletePhoto(a[0], a[1]); },
+  saveFichier: function (a) { return saveFichier(a[0], a[1], a[2], a[3]); },
+  getFichier: function (a) { return getFichier(a[0], a[1]); },
+  deleteFichier: function (a) { return deleteFichier(a[0], a[1]); }
+};
+
+function doPost(e) {
+  let out;
+  try {
+    const q = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    const fn = Object.prototype.hasOwnProperty.call(API_TERRAIN, q.fn) ? API_TERRAIN[q.fn] : null;
+    if (!fn) throw new Error('Fonction inconnue');
+    out = { ok: true, r: fn(Array.isArray(q.args) ? q.args : []) };
+  } catch (err) {
+    out = { ok: false, err: String((err && err.message) || err) };
+  }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
 /* ---------- Google Sheet et dossier de l'application ---------- */
@@ -282,6 +319,69 @@ function getPhoto(token, id) {
 function deletePhoto(token, id) {
   droitPhotos_(session_(token));
   const f = photoFile_(id);
+  if (f) f.setTrashed(true);
+  return true;
+}
+
+/* ---------- pièces jointes PDF des affaires (une par fichier, rangées dans le Drive) ---------- */
+const FICHIER_FOLDER = 'GeoPilot-documents';
+const FICHIER_MAX = 14 * 1024 * 1024; // data URL d'un PDF de 10 Mo
+
+function fichierFolder_() {
+  const id = props_().getProperty('FICHIER_FOLDER_ID');
+  if (id) {
+    try {
+      const d = DriveApp.getFolderById(id);
+      if (!d.isTrashed || !d.isTrashed()) return d;
+    } catch (e) { /* dossier supprimé : on le recrée */ }
+  }
+  const parent = dossier_();
+  const it = parent.getFoldersByName(FICHIER_FOLDER);
+  const d = it.hasNext() ? it.next() : parent.createFolder(FICHIER_FOLDER);
+  props_().setProperty('FICHIER_FOLDER_ID', d.getId());
+  return d;
+}
+
+// Le fichier du Drive s'appelle « identifiant - nom d'origine.pdf » : lisible dans le Drive, retrouvé par son identifiant
+function fichier_(id) {
+  if (!PHOTO_ID.test(String(id))) throw new Error('Identifiant de fichier invalide');
+  const it = fichierFolder_().getFiles();
+  while (it.hasNext()) {
+    const f = it.next();
+    const n = f.getName();
+    if (!f.isTrashed() && (n === id + '.pdf' || n.indexOf(id + ' - ') === 0)) return f;
+  }
+  return null;
+}
+
+/** Enregistre un PDF (data URL) dans le Drive. Réservé aux rôles qui gèrent les documents. */
+function saveFichier(token, id, dataUrl, nom) {
+  const u = session_(token);
+  if (!GeoDroits.peut(u.role, 'etudes')) throw new Error('DROITS: ' + GeoDroits.message(u.role, [{ domaine: 'etudes' }]));
+  const text = String(dataUrl || '');
+  const m = /^data:application\/pdf;base64,(.+)$/.exec(text);
+  if (!m) throw new Error('PDF invalide');
+  if (text.length > FICHIER_MAX) throw new Error('PDF trop volumineux (10 Mo au plus)');
+  if (!PHOTO_ID.test(String(id))) throw new Error('Identifiant de fichier invalide');
+  const propre = String(nom || 'document.pdf').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').slice(0, 120).replace(/\.pdf$/i, '');
+  const ancien = fichier_(id);
+  if (ancien) ancien.setTrashed(true);
+  fichierFolder_().createFile(Utilities.newBlob(Utilities.base64Decode(m[1]), 'application/pdf', id + ' - ' + propre + '.pdf'));
+  return true;
+}
+
+/** Contenu d'un PDF (data URL), ou null s'il n'est pas sur le serveur. */
+function getFichier(token, id) {
+  session_(token);
+  const f = fichier_(id);
+  return f ? 'data:application/pdf;base64,' + Utilities.base64Encode(f.getBlob().getBytes()) : null;
+}
+
+/** Met le PDF à la corbeille du Drive (récupérable 30 jours). */
+function deleteFichier(token, id) {
+  const u = session_(token);
+  if (!GeoDroits.peut(u.role, 'etudes')) throw new Error('DROITS: ' + GeoDroits.message(u.role, [{ domaine: 'etudes' }]));
+  const f = fichier_(id);
   if (f) f.setTrashed(true);
   return true;
 }

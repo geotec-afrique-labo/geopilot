@@ -50,7 +50,24 @@
     // Champs tenus à jour par l'application elle-même, ou ouverts à tous
     const LIBRES = ['updatedAt', 'progress', 'historique'];
     const domainesChamp = k => LIBRES.includes(k) ? null : (LISTES[k] || ['etudes']);
-    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    // Valeurs par défaut que l'application donne d'elle-même à un champ absent (base enregistrée par une version
+    // précédente, sans les champs ajoutés depuis) : les compléter n'est pas une modification.
+    const DEFAUTS = new Set(['Saisi', 'G1', 'Commande reçue', 'Planifié', 'Demandé', 'Émise', 'Personnel', 'Autre']);
+    const neutre = v => v === undefined || v === null || v === '' || v === 0 || typeof v === 'boolean'
+        || (typeof v === 'string' && DEFAUTS.has(v))
+        || (Array.isArray(v) && v.length === 0)
+        || (!!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).every(k => neutre(v[k])));
+    const objet = v => !!v && typeof v === 'object' && !Array.isArray(v);
+    // Égalité, à ceci près qu'un champ absent d'un côté peut valoir une valeur neutre de l'autre
+    // (ajout ou retrait d'une vraie valeur, ou d'un élément de liste : toujours une modification)
+    function same(a, b) {
+        if (a === undefined) return neutre(b);
+        if (b === undefined) return neutre(a);
+        if (JSON.stringify(a) === JSON.stringify(b)) return true;
+        if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((x, i) => same(x, b[i]));
+        if (objet(a) && objet(b)) return [...new Set([...Object.keys(a), ...Object.keys(b)])].every(k => same(a[k], b[k]));
+        return false;
+    }
     const byId = l => new Map((Array.isArray(l) ? l : []).filter(x => x && typeof x.id === 'string').map(x => [x.id, x]));
 
     /**

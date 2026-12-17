@@ -16,3 +16,6 @@ Gemini/
 
 # Site GitHub Pages (dépôt séparé)
 pages-site/
+
+# Application de terrain construite (npm run build:terrain)
+terrain-dist/

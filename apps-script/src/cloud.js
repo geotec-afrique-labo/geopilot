@@ -8,16 +8,42 @@
  *   - sans connexion, les modifications restent sur ce poste et repartent dès que le serveur répond ;
  *   - toutes les 45 s (et au retour sur l'onglet), les modifications des collègues sont récupérées.
  * Le navigateur garde une copie de travail (clé STORAGE_KEY) et la dernière version commune (META_KEY).
+ *
+ * Deux façons de joindre le serveur :
+ *   - page servie par Apps Script : google.script.run ;
+ *   - application de terrain (page installable hors ligne, window.GEOPILOT_SERVEUR = adresse /exec) : requêtes POST
+ *     vers doPost. L'identité et le jeton restent alors sur l'appareil, pour rouvrir l'application sans réseau.
  */
 (function () {
     'use strict';
-    if (!(window.google && google.script && google.script.run) || !window.GeoSync) return;
+    const GAS = !!(window.google && google.script && google.script.run);
+    const DISTANT = GAS ? '' : String(window.GEOPILOT_SERVEUR || '');
+    if (!(GAS || DISTANT) || !window.GeoSync) return;
 
     const META_KEY = 'geopilot_cloud_meta';
     const TOKEN_KEY = 'geopilot_token';
+    const IDENT_KEY = 'geopilot_identite'; // application de terrain : { token, id, nom, role }
     const session = window.GEOPILOT_SESSION || { token: null, nom: '', role: '' };
+    if (DISTANT && !session.token) { try { Object.assign(session, JSON.parse(localStorage.getItem(IDENT_KEY) || 'null') || {}); } catch (e) { /* rien */ } }
     window.GEOPILOT_SESSION = session; // lu par l'application : nom pour l'historique, rôle pour les droits
-    const rawCall = (fn, ...args) => new Promise((ok, ko) => google.script.run.withSuccessHandler(ok).withFailureHandler(ko)[fn](...args));
+    const memoriser = () => {
+        try {
+            if (DISTANT) localStorage.setItem(IDENT_KEY, JSON.stringify({ token: session.token, id: session.id, nom: session.nom, role: session.role }));
+            else sessionStorage.setItem(TOKEN_KEY, session.token);
+        } catch (e) { /* rien */ }
+    };
+    const HORS_RESEAU = 'HORS_RESEAU';
+    const rawCall = DISTANT ? async (fn, ...args) => {
+        let rep;
+        try {
+            rep = await fetch(DISTANT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }), redirect: 'follow', credentials: 'omit', cache: 'no-store' });
+        } catch (e) { throw new Error(HORS_RESEAU); }
+        if (!rep.ok) throw new Error('Serveur indisponible (erreur ' + rep.status + ')');
+        let o;
+        try { o = await rep.json(); } catch (e) { throw new Error("Réponse du serveur illisible : vérifiez l'adresse du serveur et son déploiement"); }
+        if (!o.ok) throw new Error(o.err);
+        return o.r;
+    } : (fn, ...args) => new Promise((ok, ko) => google.script.run.withSuccessHandler(ok).withFailureHandler(ko)[fn](...args));
     const estSession = e => /SESSION_EXPIREE/.test((e && e.message) || String(e));
     // Toute demande au serveur porte le jeton de session ; session expirée → nouveau code demandé, puis nouvel essai
     async function call(fn, ...args) {
@@ -69,14 +95,16 @@
                 ev.preventDefault();
                 btn.disabled = true; errBox.style.display = 'none';
                 rawCall('connexion', form.ident.value, form.code.value, false).then(r => {
-                    try { sessionStorage.setItem(TOKEN_KEY, r.token); } catch (e) { /* rien */ }
                     Object.assign(session, { token: r.token, id: r.id, nom: r.nom, role: r.role });
+                    memoriser();
                     etiquette();
                     if (typeof appliquerDroits === 'function') { appliquerDroits(); rerender(); }
                     voile.remove(); attente = null; resolve();
                 }).catch(e => {
                     btn.disabled = false;
-                    errBox.textContent = (e && e.message) || String(e); errBox.style.display = 'block';
+                    const m = (e && e.message) || String(e);
+                    errBox.textContent = m === HORS_RESEAU ? 'Pas de réseau : la connexion demande Internet. Réessayez quand le réseau revient.' : m;
+                    errBox.style.display = 'block';
                     form.code.select();
                 });
             });
@@ -98,7 +126,7 @@
         clearTimeout(st.timer); clearTimeout(st.retry); clearInterval(st.poll);
         rawCall('deconnexion', session.token).catch(() => {});
         // Aucune donnée ne reste dans ce navigateur après la déconnexion
-        try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(META_KEY); sessionStorage.removeItem(TOKEN_KEY); } catch (e) { /* rien */ }
+        try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(META_KEY); localStorage.removeItem(IDENT_KEY); sessionStorage.removeItem(TOKEN_KEY); } catch (e) { /* rien */ }
         session.token = null;
         appData = normalizeData({ currency: appData.currency, projects: [], resources: [] });
         try { rerender(); } catch (e) { /* rien */ }
@@ -179,14 +207,20 @@
         } catch (e) {
             if (/DROITS:/.test((e && e.message) || String(e))) {
                 // Refus du serveur : la modification sort des droits du rôle ; on revient à la base du serveur
-                showToast(String(e.message || e).replace(/^.*DROITS:\s*/, '') + ' Modification annulée.', 'error');
+                // Les saisies refusées restent récupérables : copie gardée sur l'appareil et téléchargeable (format sauvegarde)
+                const copie = JSON.stringify(envoi);
+                try { localStorage.setItem('geopilot_saisies_refusees', copie); } catch (err) { /* stockage plein */ }
+                showToast(String(e.message || e).replace(/^.*DROITS:\s*/, '') + ' Modifications non enregistrées sur le serveur.', 'error', {
+                    label: 'Télécharger mes saisies',
+                    fn: () => downloadFile(copie, `geopilot_saisies_refusees_${todayISO()}.json`, 'application/json')
+                });
                 try { const r = await call('loadDb'); const server = adoptServer(r.rev, r.json); if (server) apply(server); } catch (err) { /* nouvel essai au prochain passage */ }
                 st.pending = false;
                 status('Modification refusée par le serveur', 'err');
                 return;
             }
             st.pending = true;
-            status('Hors connexion : modifications gardées sur ce poste', 'err', true);
+            status(DISTANT ? 'Hors réseau : modifications gardées sur cet appareil' : 'Hors connexion : modifications gardées sur ce poste', 'err', true);
             console.error('GéoPilot : échec de l\'enregistrement', e);
             st.retry = setTimeout(push, 15000);
         } finally {
@@ -237,11 +271,17 @@
             st.ready = true;
             saveMeta();
             // Photos d'échantillons : rangées dans le Drive, partagées avec les collègues
+            // Pièces jointes PDF (identifiants « pdf_… ») : même mécanisme, rangées dans le dossier des documents
             if (typeof PhotoStore !== 'undefined' && !PhotoStore.hasRemote()) {
+                const pdf = id => /^pdf_/.test(id);
+                const nomPdf = id => {
+                    for (const p of appData.projects) { const d = p.documents.find(x => x.fichier === id); if (d) return p.code + ' ' + (d.filename || d.title); }
+                    return 'document.pdf';
+                };
                 PhotoStore.setRemote({
-                    put: (id, v) => call('savePhoto', id, v),
-                    get: id => call('getPhoto', id),
-                    remove: id => call('deletePhoto', id)
+                    put: (id, v) => pdf(id) ? call('saveFichier', id, v, nomPdf(id)) : call('savePhoto', id, v),
+                    get: id => call(pdf(id) ? 'getFichier' : 'getPhoto', id),
+                    remove: id => call(pdf(id) ? 'deleteFichier' : 'deletePhoto', id)
                 });
                 if (typeof currentView !== 'undefined' && currentView === 'project-detail') renderProjectDetail();
             }
@@ -251,7 +291,7 @@
             if (!st.ecoute) { st.ecoute = true; document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); }); }
         } catch (e) {
             console.error('GéoPilot : base partagée inaccessible', e);
-            status('Serveur inaccessible : travail sur la copie de ce poste', 'err', true);
+            status(DISTANT ? 'Hors réseau : travail sur la copie de cet appareil' : 'Serveur inaccessible : travail sur la copie de ce poste', 'err', true);
             if (!st.stopped) st.retry = setTimeout(start, 20000); // nouvel essai
         }
     }
@@ -275,6 +315,13 @@
         if (!session.token) { connecterPuisDemarrer(); return; } // ouverte sans passer par la page de connexion
         status('Connexion à la base partagée…', 'info', true);
         start();
+    });
+    // Retour du réseau : envoi immédiat (sinon au prochain essai programmé)
+    window.addEventListener('online', () => {
+        if (st.stopped || !session.token) return;
+        if (st.ready) { if (st.pending) push(); else refresh(); }
+        else { clearTimeout(st.retry); start(); }
+        if (typeof PhotoStore !== 'undefined') PhotoStore.flush();
     });
     window.addEventListener('beforeunload', e => { if (st.pending || st.saving) { e.preventDefault(); e.returnValue = ''; } });
 })();

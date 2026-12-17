@@ -108,3 +108,33 @@ test('serveur : envoi du récapitulatif aux seuls inscrits, et déclencheur du l
     s.ctx.arreterRecap();
     assert.equal(s.declencheurs.length, 0);
 });
+
+test("droits : base d'une version précédente complétée par l'application, sans refus ; vraies valeurs toujours contrôlées", () => {
+    // Base enregistrée avant l'ajout de champs (crs, piezo, contrôle des essais, réglages…)
+    const ancienne = { currency: 'FCFA', resources: [{ id: 'r1', name: 'Presse', type: 'Matériel' }], projects: [{
+        id: 'p1', code: 'GEO-1', title: 'Pont', status: 'Essais labo', budget: 1000, updatedAt: 1,
+        sondages: [{ id: 's1', name: 'SP-01', type: 'SP', state: 'Planifié', profPrevue: 15, profReelle: 0 }],
+        labo: [{ id: 'l1', sample: 'SC-01', status: 'En cours' }], invoices: [{ id: 'i1', num: 'FAC-1', amount: 5, status: 'Émise' }]
+    }] };
+    // Même base telle que l'application la complète, plus une saisie de terrain
+    const completee = copie(ancienne);
+    const p = completee.projects[0];
+    Object.assign(p, { crs: '', piezo: [], historique: [{ id: 'h1', libelle: 'Sondage SP-01' }], progressAuto: true, mission: 'G1',
+        programme: { desc: '', horaires: '', demarrage: '', redaction: 0, reference: null, lignes: [] }, updatedAt: 5 });
+    Object.assign(p.sondages[0], { xp: null, yp: null, passes: [], spt: [], calc: null, profReelle: 9.5 });
+    Object.assign(p.labo[0], { etat: 'Saisi', materiel: '', verifPar: '', debut: '', duree: 0 });
+    Object.assign(p.invoices[0], { label: '', due: '' });
+    completee.resources[0].etalonnage = '';
+    completee.settings = { logoId: '' };
+    assert.deepEqual(D.controle('Technicien', ancienne, completee), []);
+    // un champ absent qui reçoit une vraie valeur reste une modification
+    const crs = copie(completee); crs.projects[0].crs = 'UTM 28N';
+    assert.equal(D.controle('Technicien', ancienne, crs)[0].domaine, 'etudes');
+    const valide = copie(completee); valide.projects[0].labo[0].etat = 'Validé';
+    assert.equal(D.controle('Technicien', ancienne, valide)[0].domaine, 'labo');
+    // retirer une liste ou un élément reste une modification
+    const sansFactures = copie(completee); delete sansFactures.projects[0].invoices;
+    assert.equal(D.controle('Technicien', ancienne, sansFactures)[0].domaine, 'finances');
+    const sansEssai = copie(completee); sansEssai.projects[0].labo = [];
+    assert.equal(D.controle('Technicien', ancienne, sansEssai)[0].domaine, 'labo');
+});

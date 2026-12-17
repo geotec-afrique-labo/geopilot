@@ -22,12 +22,19 @@ function creerServeur({ utilisateurs = [['ADMIN', 'Admin Test', '1234', 'Adminis
         return {
             getId: () => id, getName: () => f.nom, getUrl: () => 'https://drive.example/' + id,
             isTrashed: () => f.corbeille, setTrashed: v => { f.corbeille = !!v; },
-            getBlob: () => ({ getDataAsString: () => f.contenu }),
+            getBlob: () => ({ getDataAsString: () => f.contenu, getBytes: () => (f.octets ? Array.from(f.octets) : Array.from(Buffer.from(f.contenu))) }),
+            getMimeType: () => f.type || 'text/plain',
             setContent: c => { f.contenu = String(c); },
             getParents: () => iterateur(f.dossier ? [dossierObj(f.dossier)] : [])
         };
     };
-    const creerFichier = (nom, contenu, dossier) => { const id = 'f' + (++n); fichiers.set(id, { nom, contenu: String(contenu), corbeille: false, dossier }); return fichier(id); };
+    const creerFichier = (nom, contenu, dossier) => {
+        const id = 'f' + (++n);
+        // createFile(blob) : fichier binaire (PDF) ; createFile(nom, texte) : fichier texte
+        if (nom && typeof nom === 'object') fichiers.set(id, { nom: nom.getName(), contenu: '', octets: Buffer.from(nom.getBytes()), type: nom.getContentType(), corbeille: false, dossier });
+        else fichiers.set(id, { nom, contenu: String(contenu), corbeille: false, dossier });
+        return fichier(id);
+    };
     const iterateur = list => { let i = 0; return { hasNext: () => i < list.length, next: () => list[i++] }; };
     function dossierObj(id) {
         return {
@@ -75,7 +82,13 @@ function creerServeur({ utilisateurs = [['ADMIN', 'Admin Test', '1234', 'Adminis
             remove: k => { cache.delete(k); }
         }) },
         LockService: { getScriptLock: () => ({ waitLock: () => {}, releaseLock: () => {} }) },
-        Utilities: { formatDate: (d) => ctx.__today || d.toISOString().slice(0, 10), getUuid: () => 'jeton-' + (++n), sleep: () => {} },
+        Utilities: {
+            formatDate: (d) => ctx.__today || d.toISOString().slice(0, 10), getUuid: () => 'jeton-' + (++n), sleep: () => {},
+            base64Decode: s => Array.from(Buffer.from(s, 'base64')).map(b => (b > 127 ? b - 256 : b)), // octets signés, comme Apps Script
+            base64Encode: o => Buffer.from(o.map(b => b & 255)).toString('base64'),
+            newBlob: (octets, type, nom) => ({ getBytes: () => octets.slice(), getContentType: () => type, getName: () => nom })
+        },
+        ContentService: { MimeType: { JSON: 'application/json' }, createTextOutput: t => { const o = { getContent: () => t, setMimeType: () => o }; return o; } },
         SpreadsheetApp: { getActiveSpreadsheet: () => classeur, openById: () => classeur },
         DriveApp: {
             getFileById: id => { if (!fichiers.has(id)) throw new Error('introuvable'); return fichier(id); },
@@ -100,7 +113,9 @@ function creerServeur({ utilisateurs = [['ADMIN', 'Admin Test', '1234', 'Adminis
         .forEach(([f, nom]) => vm.runInContext(fs.readFileSync(path.join(racine, f), 'utf8'), ctx, { filename: nom }));
     const sauvegardes = () => [...fichiers.values()].filter(f => f.dossier && f.dossier !== APP && !f.corbeille).map(f => f.nom).sort();
     const connecter = (id = 'ADMIN', code = '1234') => ctx.connexion(id, code, false).token;
-    return { ctx, mails, declencheurs, fichiers, proprietes, cache, feuilles, sauvegardes, connecter, APP, deposer: (nom, contenu) => creerFichier(nom, contenu, APP) };
+    // Appel du point d'accès de l'application de terrain, comme le ferait fetch
+    const post = (fn, ...args) => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify({ fn, args }) } }).getContent());
+    return { ctx, post, mails, declencheurs, fichiers, proprietes, cache, feuilles, sauvegardes, connecter, APP, deposer: (nom, contenu) => creerFichier(nom, contenu, APP) };
 }
 
 module.exports = { creerServeur };

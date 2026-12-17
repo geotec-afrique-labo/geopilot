@@ -14,6 +14,8 @@
   - Si deux personnes modifient en même temps, les deux versions sont fusionnées projet par projet.
 - **Sans connexion,** les modifications restent sur le poste et repartent dès que le serveur répond.
 - **Une copie de la base chaque jour,** dans le sous-dossier `GeoPilot-sauvegardes`. Les 60 dernières sont gardées.
+- **Les PDF déposés dans les affaires** (rapports, PV, contrats) sont rangés dans le sous-dossier `GeoPilot-documents`, sous le nom « identifiant - code de l'affaire nom du fichier.pdf ». 10 Mo au plus par fichier.
+- **Une application de terrain** installable sur tablette et utilisable sans réseau (voir plus bas).
 
 ## Où se trouve quoi
 
@@ -81,6 +83,25 @@ Menu **GéoPilot** du Google Sheet :
 
 Après une mise à jour, lancez une fois **Installer / vérifier** : les en-têtes de la feuille « Utilisateurs » sont complétés (les lignes existantes ne changent pas).
 
+## Application de terrain (tablettes, sans réseau)
+
+C'est une copie de GéoPilot que l'on **installe** sur la tablette (« Installer l'application » ou « Ajouter à l'écran d'accueil »). Elle s'ouvre et s'utilise **sans réseau** ; les saisies partent vers la base partagée dès que le réseau revient.
+
+- Même identifiant, même code, mêmes droits et même base que la version Apps Script.
+- Première ouverture : réseau obligatoire, pour se connecter et charger la base.
+- Ensuite, sans réseau : l'application s'ouvre avec la dernière base et l'identité de la personne ; les saisies restent sur l'appareil.
+- Au retour du réseau : envoi automatique et fusion avec les saisies des collègues. Si la session a expiré (6 h sans échange), le code est redemandé ; les saisies sont gardées.
+- Si le serveur refuse des saisies (droits insuffisants), un bouton **Télécharger mes saisies** permet de les récupérer (format sauvegarde, à réimporter par un administrateur).
+- **Déconnexion** efface les données et l'identité de l'appareil : à faire sur une tablette prêtée.
+
+### Construire et publier
+
+```powershell
+npm run build:terrain
+```
+
+Le dossier `terrain-dist/` est à publier tel quel sur un site HTTPS (par exemple un sous-dossier `terrain/` du site GitHub Pages). L'adresse du serveur est lue dans `build/terrain.config.json` : c'est l'adresse `/exec` du déploiement Apps Script. Le serveur doit avoir été mis à jour (`clasp push` puis nouvelle version du même déploiement) pour répondre à l'application de terrain.
+
 ## Mettre à jour l'application
 
 Sur le poste, dans le dossier du projet :
@@ -89,7 +110,7 @@ Sur le poste, dans le dossier du projet :
 npm run build
 ```
 
-Cette commande crée `apps-script/dist/` : `Code.gs`, `Login.html`, `Index.html` et `appsscript.json`.
+Cette commande crée `apps-script/dist/` : `Code.gs`, `Droits.gs`, `Recap.gs`, `Login.html`, `Index.html` et `appsscript.json`.
 
 ```powershell
 npx.cmd clasp push --force
