@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Installer GéoPilot</title>
+    <meta name="description" content="Installer GéoPilot, la gestion des projets géotechniques, avec votre propre compte Google.">
+    <style>
+        :root { --bg: #f1f5f9; --card: #fff; --ink: #1e293b; --brand: #1e4b7a; --muted: #64748b; --line: #e2e8f0; --ok: #047857; }
+        @media (prefers-color-scheme: dark) { :root { --bg: #0f172a; --card: #1e293b; --ink: #e2e8f0; --brand: #7fb0e3; --muted: #94a3b8; --line: #334155; --ok: #6ee7b7; } }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; padding: 24px 16px 48px; }
+        main { max-width: 680px; margin: 0 auto; }
+        h1 { color: var(--brand); font-size: 26px; margin: 8px 0 4px; }
+        h2 { font-size: 17px; margin: 0 0 10px; }
+        p { margin: 6px 0; }
+        .muted { color: var(--muted); }
+        .carte { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-top: 18px; }
+        .bouton { display: inline-block; background: var(--brand); color: #fff; text-decoration: none; font-weight: 600; padding: 12px 20px; border-radius: 10px; margin: 10px 0 4px; }
+        @media (prefers-color-scheme: dark) { .bouton { color: #0f172a; } }
+        .bouton[aria-disabled="true"] { opacity: .45; pointer-events: none; }
+        ol { padding-left: 22px; margin: 6px 0; }
+        li { margin: 6px 0; }
+        a { color: var(--brand); }
+        code { background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; font-size: 13px; }
+        ul.atouts { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
+        ul.atouts li::before { content: "✓ "; color: var(--ok); font-weight: 700; }
+        footer { margin-top: 26px; font-size: 13px; }
+    </style>
+</head>
+<body>
+<main>
+    <p class="muted" style="margin:0">GéoPilot</p>
+    <h1>Installer GéoPilot dans votre structure</h1>
+    <p class="muted">Gestion des projets géotechniques (missions NF P 94-500, sondages, laboratoire, planning, finances, rapports) et suite de calcul GéoLab, GéoPressio, GéoFond, GéoPieu.</p>
+
+    <section class="carte">
+        <h2>Votre GéoPilot, avec votre compte Google</h2>
+        <ul class="atouts">
+            <li>Votre propre copie : personne d'autre n'a accès à vos données.</li>
+            <li>La base, les photos et les PDF sont rangés dans <b>votre Google Drive</b>, dans le dossier de votre choix.</li>
+            <li>Chaque nouveau PDF peut être envoyé par e-mail aux adresses que vous choisissez.</li>
+            <li>Tout se règle sans toucher au code : un assistant, puis l'écran « Paramètres » de l'application.</li>
+            <li>Une application de terrain pour tablette, utilisable sans réseau.</li>
+        </ul>
+        <a id="installer" class="bouton" href="#" aria-disabled="true">Installer GéoPilot</a>
+        <p id="pas-encore" class="muted" style="font-size:13px">Le lien d'installation sera disponible très prochainement.</p>
+        <p class="muted" style="font-size:13px">Il faut un compte Google (Gmail ou Google Workspace) et environ 15 minutes.</p>
+    </section>
+
+    <section class="carte">
+        <h2>Les étapes</h2>
+        <ol>
+            <li>Cliquez sur <b>Installer GéoPilot</b>, choisissez votre compte Google, puis <b>Créer une copie</b>.</li>
+            <li>Dans le Google Sheet qui s'ouvre, menu <b>GéoPilot › Assistant d'installation et paramètres</b>.</li>
+            <li>Suivez les cinq étapes de l'assistant : préparer, compte administrateur, paramètres, publication, récapitulatif.</li>
+            <li>Ajoutez votre équipe dans la feuille <b>Utilisateurs</b> et envoyez-lui les deux liens donnés par l'assistant.</li>
+        </ol>
+        <p class="muted" style="font-size:13px">Si Google affiche « Google n'a pas validé cette application » : <b>Paramètres avancés › Accéder à GéoPilot</b>. C'est votre propre copie qui demande l'accès à votre compte.</p>
+        <p><a href="https://github.com/geotec-afrique-labo/geopilot/blob/main/docs/INSTALLER_GEOPILOT.md">Guide détaillé d'installation</a></p>
+    </section>
+
+    <footer class="muted">
+        <p>Vous êtes chez GEOTEC ? <a href="../">Ouvrir GéoPilot</a>.</p>
+        <p>Code source : <a href="https://github.com/geotec-afrique-labo/geopilot">github.com/geotec-afrique-labo/geopilot</a>.</p>
+    </footer>
+</main>
+<script>
+    // Lien de copie du Google Sheet modèle (vide tant que le modèle n'est pas publié, voir docs/PUBLIER_LE_MODELE.md)
+    var MODELE = '';
+    if (/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+\/copy$/.test(MODELE)) {
+        var b = document.getElementById('installer');
+        b.href = MODELE;
+        b.removeAttribute('aria-disabled');
+        document.getElementById('pas-encore').hidden = true;
+    }
+</script>
+</body>
+</html>

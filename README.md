@@ -27,7 +27,10 @@ Gestion des projets géotechniques (missions NF P 94-500, sondages, laboratoire,
 
 Chaque structure installe sa propre copie avec son compte Google, sans toucher au code : un lien « Créer une copie » du Google Sheet modèle, puis un assistant (menu GéoPilot) pour le compte administrateur, les paramètres (nom, dossier Drive des PDF, copie des PDF par e-mail, récapitulatif) et la publication.
 
+**[➜ Installer GéoPilot](https://geotec-afrique-labo.github.io/geopilot/installer/)** (page d'installation)
+
 - Guide du responsable : [`docs/INSTALLER_GEOPILOT.md`](docs/INSTALLER_GEOPILOT.md)
+- Lanceur de GEOTEC : [geotec-afrique-labo.github.io/geopilot](https://geotec-afrique-labo.github.io/geopilot/) ouvre l'application de GEOTEC (fichier `index.html` à la racine du dépôt, servi par GitHub Pages)
 - Publier le modèle et l'application de terrain : [`docs/PUBLIER_LE_MODELE.md`](docs/PUBLIER_LE_MODELE.md)
 
 ## Organisation du dépôt
